@@ -5,7 +5,6 @@ import com.estundnzettl.core.model.AutoPauseRule
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.EntryType
-import com.estundnzettl.core.model.AutoPauseRule
 import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.SickOnWorkDayMode
 import com.estundnzettl.core.model.UserData

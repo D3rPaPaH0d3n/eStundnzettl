@@ -19,7 +19,7 @@ import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.core.calc.DayBalanceMeta
 import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.buildDayBalanceMetaMap
-import com.estundnzettl.core.calc.calculateMonthlyTargetProgress
+import com.estundnzettl.core.model.PdfDisplayConfig
 import com.estundnzettl.core.calc.getEffectivePdfDisplay
 import com.estundnzettl.core.calc.getEffectiveReportBranding
 import com.estundnzettl.core.calc.isOvernightShift
@@ -112,6 +112,7 @@ class ReportPdfGenerator(
         const val CONTENT_RIGHT = PAGE_W - PAD_R
 
         // Spaltenbreiten (COL in ReportPdfDocument)
+        const val DAY_FOOTER_HEIGHT = 18f
         const val COL_DATE = 60f
         const val COL_TIME = 80f
         const val COL_CODE = 65f
@@ -211,9 +212,13 @@ class ReportPdfGenerator(
     // ─── Haupteinstieg ──────────────────────────────────────────────
 
     fun generate(input: ReportPdfInput): ByteArray {
-        val display = getEffectivePdfDisplay(input.calculationConfig)
-        val rules = resolveEffectiveRules(input.locale, input.calculationConfig)
-        val showOvertimeColumns = rules.overtimeMode != OvertimeMode.NONE
+        val simple = input.userData?.simpleMode == true
+        val display = if (simple) PdfDisplayConfig(
+            showBalance = false, showTargetTime = false, showOvertimeSplit = false,
+            showVacationBalance = false, showOvertimeAccount = false, showWorkCodeColumn = false,
+            showAttachmentsList = false, embedAttachments = false,
+        ) else getEffectivePdfDisplay(input.calculationConfig)
+        val showOvertimeColumns = !simple && resolveEffectiveRules(input.locale, input.calculationConfig).overtimeMode != OvertimeMode.NONE
         val showCode = display.showWorkCodeColumn
         val showBalance = display.showBalance
 
@@ -261,11 +266,13 @@ class ReportPdfGenerator(
             page = null
         }
 
-        fun ensureSpace(needed: Float) {
+        fun ensureSpace(needed: Float): Boolean {
             if (y + needed > contentBottom) {
                 endPage()
                 startPage()
+                return true
             }
+            return false
         }
 
         startPage()
@@ -273,20 +280,19 @@ class ReportPdfGenerator(
         // ── Zeilen ──────────────────────────────────────────────────
         input.entries.forEachIndexed { idx, e ->
             val prev = input.entries.getOrNull(idx - 1)
-            val next = input.entries.getOrNull(idx + 1)
             val row = buildRow(
                 e = e,
                 sameDay = prev?.date == e.date,
-                lastOfDay = next?.date != e.date,
+                showOvernight = !simple,
                 workCodeLabels = workCodeLabels,
                 attachments = attachmentsByEntry[e.id].orEmpty(),
                 meta = dayMeta[e.id],
                 showAttachments = display.showAttachmentsList,
                 projectWidth = projectWidth,
             )
-            ensureSpace(row.height)
+            val newPage = ensureSpace(row.height)
             drawRow(
-                canvas!!, y, row, e,
+                canvas!!, y, row, e, newPage,
                 showCode, showBalance,
                 xDate, xTime, xProject, codeLeft, hoursRight, balanceRight,
             )
@@ -622,7 +628,6 @@ class ReportPdfGenerator(
     private class RowLayout(
         val height: Float,
         val sameDay: Boolean,
-        val lastOfDay: Boolean,
         val timeLine1: String?,
         val timeLine1Paint: TextPaint,
         val timeLine2: String?,
@@ -642,7 +647,7 @@ class ReportPdfGenerator(
     private fun buildRow(
         e: Entry,
         sameDay: Boolean,
-        lastOfDay: Boolean,
+        showOvernight: Boolean,
         workCodeLabels: Map<Int, String>,
         attachments: List<Attachment>,
         meta: DayBalanceMeta?,
@@ -695,7 +700,7 @@ class ReportPdfGenerator(
         }
         val projectLayout = staticLayout(projectText, textPaint(9f, projectColor, bold = true), projectWidth)
 
-        val overnightLayout = if (e.overnight) {
+        val overnightLayout = if (showOvernight && e.overnight) {
             staticLayout(t("reports.overnight"), textPaint(7f, C.textPurple, bold = true), projectWidth)
         } else {
             null
@@ -727,7 +732,7 @@ class ReportPdfGenerator(
         // Saldo
         var balanceText: String? = null
         var balancePaint: TextPaint? = null
-        if (lastOfDay && meta?.showBalance == true) {
+        if (meta?.showBalance == true) {
             balanceText = formatSignedTime(meta.balance)
             balancePaint = textPaint(
                 7.5f,
@@ -750,10 +755,11 @@ class ReportPdfGenerator(
             (attachmentLayout?.let { 2f + it.height.toFloat() } ?: 0f)
         val codeH = codeLayout?.height?.toFloat() ?: 0f
         val contentH = maxOf(timeH, projectH, codeH, textPaint(9f, C.textDark).lineHeight)
-        val height = 4f + contentH + 4f + 0.5f
+        val height = 4f + contentH + 4f + 0.5f +
+            (if (meta?.displayedDayTotal != null) DAY_FOOTER_HEIGHT else 0f)
 
         return RowLayout(
-            height, sameDay, lastOfDay,
+            height, sameDay,
             line1, line1Paint, line2, line2Paint,
             projectLayout, attachmentLayout,
             codeLayout = codeLayout,
@@ -769,6 +775,7 @@ class ReportPdfGenerator(
         top: Float,
         row: RowLayout,
         e: Entry,
+        firstOnPage: Boolean,
         showCode: Boolean,
         showBalance: Boolean,
         xDate: Float,
@@ -791,7 +798,7 @@ class ReportPdfGenerator(
         val contentTop = top + 4f
 
         // Datum (nur erste Zeile des Tages)
-        if (!row.sameDay) {
+        if (!row.sameDay || firstOnPage) {
             val (wd, ds) = formatDateParts(e.date)
             canvas.drawTextTop(wd, xDate, contentTop, textPaint(9f, C.textBlack, bold = true))
             canvas.drawTextTop(ds, xDate + 18f, contentTop, textPaint(9f, C.textMedium))
@@ -839,8 +846,12 @@ class ReportPdfGenerator(
             canvas.drawTextTopRight(row.balanceText, balanceRight, contentTop, row.balancePaint)
         }
 
-        // Untere Trennlinie nur bei letzter Zeile des Tages
-        if (row.lastOfDay) {
+        // The subtotal is part of the final row, so a page break never orphans it.
+        row.meta?.displayedDayTotal?.let { minutes ->
+            val footerTop = top + row.height - DAY_FOOTER_HEIGHT + 3f
+            val paint = textPaint(9f, C.textBlack, bold = true)
+            canvas.drawTextTop(t("reports.dayTotal"), xProject, footerTop, paint)
+            canvas.drawTextTopRight(formatTime(minutes), hoursRight, footerTop, paint)
             val by = top + row.height - 0.25f
             canvas.drawLine(PAD_L, by, CONTENT_RIGHT, by, linePaint(C.borderLight, 0.5f))
         }
@@ -863,9 +874,6 @@ class ReportPdfGenerator(
         val simpleMode = input.userData?.simpleMode == true
         val showSollSection = !simpleMode && showTargetTime
         val showSaldoSection = !simpleMode && showBalance
-        val monthlyProgress = if (input.filterWeek == null) {
-            calculateMonthlyTargetProgress(stats.totalIst, input.userData)
-        } else null
         val overtimeVisible = showOvertimeSplit &&
             (stats.overtimeSplit.mehrarbeit > 0 || stats.overtimeSplit.ueberstunden > 0)
 
@@ -940,7 +948,7 @@ class ReportPdfGenerator(
         }
         // Nächtigungen zählen Tage, nicht Einträge (zwei Baustellen, eine Nacht)
         val overnights = input.entries.filter { it.overnight }.map { it.date }.distinct().size
-        if (overnights > 0) {
+        if (!simpleMode && overnights > 0) {
             leftY += sumRow(
                 canvas, leftY, innerLeft, leftColRight, t("reports.summary.overnights"),
                 overnights.toString(), C.textPurple, C.textPurple,
@@ -951,30 +959,10 @@ class ReportPdfGenerator(
         var rightY = gridTop
         rightY += sumRow(
             canvas, rightY, rightColLeft, innerRight,
-            t("reports.summary.totalActual"), formatTime(stats.totalIst),
+            t(if (simpleMode) "dashboard.total" else "reports.summary.totalActual"), formatTime(stats.totalIst),
         ) + 2f
         canvas?.drawLine(rightColLeft, rightY, innerRight, rightY, linePaint(C.borderLight, 0.5f, dashed = true))
         rightY += 0.5f + 2f
-        if (monthlyProgress != null) {
-            rightY += sumRow(
-                canvas, rightY, rightColLeft, innerRight,
-                t("reports.summary.monthlyTarget"), formatTime(monthlyProgress.targetMinutes),
-                C.textMedium, C.textMedium, valueBold = false,
-            ) + 1f
-            val reached = monthlyProgress.remainingMinutes == 0
-            rightY += sumRow(
-                canvas, rightY, rightColLeft, innerRight,
-                when {
-                    monthlyProgress.exceededMinutes > 0 -> t("reports.summary.monthlyExceeded")
-                    reached -> t("reports.summary.monthlyReached")
-                    else -> t("reports.summary.monthlyRemaining")
-                },
-                if (monthlyProgress.exceededMinutes > 0) formatTime(monthlyProgress.exceededMinutes)
-                else formatTime(monthlyProgress.remainingMinutes),
-                if (reached) C.textGreen else C.textDark,
-                if (reached) C.textGreen else C.textDark,
-            ) + 1f
-        }
         if (showSollSection) {
             rightY += sumRow(
                 canvas, rightY, rightColLeft, innerRight,
@@ -1083,12 +1071,15 @@ class ReportPdfGenerator(
             yy += 0.5f + 3f
             fun days(halfDays: Int): String = formatHalfDays(halfDays, i18n.language) + " " +
                 t(if (halfDays == 2 || halfDays == -2) "reports.vacationBalance.day" else "reports.vacationBalance.days")
+            val opening = vacation.opening
             yy += sumRow(
                 canvas, yy, innerLeft, innerRight,
-                t("reports.vacationBalance.allowance"), days(vacation.allowanceDays * 2),
+                if (opening == null) t("reports.vacationBalance.allowance") else
+                    t("settings.calc.vacationOpening.reportOpening", "date" to formatDateParts(opening.date).second),
+                days(opening?.remainingHalfDays ?: (vacation.allowanceDays * 2)),
                 C.textMedium, C.textBlack, size = 7.5f,
             ) + 1.5f
-            if (vacation.carryoverDays != 0) {
+            if (opening == null && vacation.carryoverDays != 0) {
                 val label = if (vacation.carryoverDays > 0) {
                     t("reports.vacationBalance.carryoverPositive")
                 } else {
@@ -1101,8 +1092,9 @@ class ReportPdfGenerator(
             val monthEnd = formatDateParts(vacation.month.atEndOfMonth().toString()).second
             yy += sumRow(
                 canvas, yy, innerLeft, innerRight,
-                t("reports.vacationBalance.used", "year" to vacation.month.year, "date" to monthEnd),
-                days(vacation.usedHalfDays),
+                if (opening == null) t("reports.vacationBalance.used", "year" to vacation.month.year, "date" to monthEnd)
+                else t("settings.calc.vacationOpening.reportUsed", "date" to monthEnd),
+                days(vacation.usedHalfDays - vacation.usedThroughOpeningHalfDays),
                 C.textMedium, C.textBlack, size = 7.5f,
             ) + 1.5f
             yy += sumRow(

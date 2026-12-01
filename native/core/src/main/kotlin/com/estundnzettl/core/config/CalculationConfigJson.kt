@@ -18,6 +18,8 @@ import com.estundnzettl.core.model.SickOnWorkDayMode
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.calc.normalizeMonthlyTargetMinutes
 import com.estundnzettl.core.calc.parseYearMonthOrNull
+import com.estundnzettl.core.model.VacationOpeningBalance
+import java.time.LocalDate
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -111,6 +113,15 @@ private fun coercePdfDisplay(v: JsonElement?, fallback: PdfDisplayConfig?): PdfD
     )
 }
 
+private fun decodeVacationOpening(v: JsonElement?): VacationOpeningBalance? {
+    val obj = v as? JsonObject ?: return null
+    val date = stringOrNull(obj["date"]) ?: return null
+    if (date.length != 10 || runCatching { LocalDate.parse(date) }.isFailure) return null
+    val halfDays = numberOrNull(obj["remainingHalfDays"]) ?: return null
+    if (halfDays !in 0.0..730.0 || halfDays % 1 != 0.0) return null
+    return VacationOpeningBalance(date, halfDays.toInt())
+}
+
 /** Ungültiger Startmonat wird verworfen; ohne Startmonat rechnet das Konto nicht. */
 private fun coerceOvertimeAccount(v: JsonElement?, fallback: OvertimeAccountConfig?): OvertimeAccountConfig? {
     val obj = v as? JsonObject ?: return fallback
@@ -165,6 +176,7 @@ fun coerceCalculationConfig(value: JsonElement?, fallback: CalculationConfig): C
             ?: fallback.autoPauseRules,
         vacationAllowanceDays = intOrNull(v["vacationAllowanceDays"]) ?: fallback.vacationAllowanceDays,
         vacationCarryoverDays = intOrNull(v["vacationCarryoverDays"]) ?: fallback.vacationCarryoverDays,
+        vacationOpening = decodeVacationOpening(v["vacationOpening"]),
         pdfDisplay = coercePdfDisplay(v["pdfDisplay"], fallback.pdfDisplay),
         overtimeAccount = coerceOvertimeAccount(v["overtimeAccount"], fallback.overtimeAccount),
         configVersion = 1,
@@ -205,6 +217,12 @@ fun CalculationConfig.toJson(): JsonObject = buildJsonObject {
     })
     put("vacationAllowanceDays", vacationAllowanceDays)
     put("vacationCarryoverDays", vacationCarryoverDays)
+    vacationOpening?.let { opening ->
+        put("vacationOpening", buildJsonObject {
+            put("date", opening.date)
+            put("remainingHalfDays", opening.remainingHalfDays)
+        })
+    }
     pdfDisplay?.let { display ->
         put("pdfDisplay", buildJsonObject {
             put("showSummary", display.showSummary)

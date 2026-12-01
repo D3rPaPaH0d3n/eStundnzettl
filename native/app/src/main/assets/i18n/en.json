@@ -1,4 +1,28 @@
 {
+  "setup": {
+    "saveError": "Could not save your setup. Please try again.",
+    "autoBackup": "Back up app data automatically",
+    "backupHint": "Restore entries and settings from this backup. Choose a local folder or Google Drive.",
+    "autoPdf": "Automatically save monthly timesheets as PDFs",
+    "reusePdf": "Use PDF folder: {{folder}}",
+    "reuseBackup": "Use backup folder: {{folder}}",
+    "question": "How do you want to track your hours?",
+    "title": "Set up Pro",
+    "step": "Step {{n}} of {{total}}",
+    "hint": "Changes to settings are saved as you make them. Choose “Later” to leave this step open.",
+    "skip": "Later",
+    "finish": "Finish",
+    "pause": "Continue setup later",
+    "resume": "Resume setup",
+    "start": "Open setup",
+    "profile": "Your profile",
+    "week": "Working week and region",
+    "rules": "Time and calculation rules",
+    "codes": "Activities",
+    "pdf": "Timesheets and PDF",
+    "backup": "Back up app data",
+    "other": "Appearance and other options"
+  },
   "nativeWelcome": {
     "title": "Welcome to the new eStundnzettl!",
     "body": "Hi! Your app has been rebuilt from the ground up — the previous web-based shell is now a true native Android app. Why the switch? The old foundation was a good start, but you could feel it: at launch, while scrolling, on battery. The new version starts faster, runs smoother and is ready for everything ahead. Your data has been migrated automatically — everything is right where it belongs.",
@@ -175,8 +199,10 @@
     }
   },
   "reports": {
+    "dayTotal": "Day total",
     "title": "Timesheet",
     "preview": "Preview",
+    "easyExportButton": "Share or save PDF",
     "exportButton": "Send",
     "fullMonth": "Entire month",
     "layoutPanel": {
@@ -373,10 +399,10 @@
       "badgePrivate": "Your data stays yours",
       "restore": "I already have a backup",
       "demo": "Just take a look (demo)",
-      "simpleStart": "Only record working hours",
-      "simpleStartHint": "Quick start: fill in your profile and start.",
-      "calculatedStart": "With calculation & reports",
-      "calculatedStartHint": "For target/actual time, balance, overtime and reports."
+      "simpleStart": "Easy – record working hours",
+      "simpleStartHint": "Go straight to a new entry. No profile, targets or automatic rules.",
+      "calculatedStart": "Pro – track and analyse working time",
+      "calculatedStartHint": "Set up your working week, leave and calculation rules. Every step is optional."
     },
     "profile": {
       "title": "Tell us who you are",
@@ -393,10 +419,10 @@
     },
     "summary": {
       "title": "All set! 🎉",
-      "bodyRestore": "Your data is back. Let's show you what the app can do.",
+      "bodyRestore": "Check the selected backup before restoring your data.",
       "bodyFresh": "Everything is set up. Now we'll show you in a few clicks where things live.",
       "tourHint": "Quick tour — just a minute",
-      "finishButton": "Go, show me the app"
+      "finishButton": "Restore backup"
     },
     "backup": {
       "titleSetup": "Better safe than sorry",
@@ -540,6 +566,7 @@
       "updateFailed": "Couldn't update entry",
       "deleteFailed": "Couldn't delete entry",
       "deleteAllFailed": "Couldn't delete entries",
+      "requiresProMode": "Switch to Pro mode to edit this entry.",
       "startEqualsEnd": "⚠️ Start and end time must not be equal!",
       "overlap": "⚠️ Time overlap!"
     },
@@ -802,6 +829,7 @@
       },
       "local": {
         "title": "Local backup",
+        "chooseFolder": "Choose folder",
         "activeDaily": "Active (daily)",
         "notConfigured": "Not configured"
       },
@@ -890,6 +918,19 @@
       "days": "days",
       "remainingCarryover": "Remaining / carryover",
       "carryoverHint": "Remaining days from last year or days already used (negative).",
+      "vacationOpening": {
+        "title": "Leave remaining when you started",
+        "set": "Enter remaining leave",
+        "edit": "Change starting balance",
+        "days": "How many days of leave did you have left?",
+        "date": "Balance at the end of",
+        "hint": "Leave up to and including this date is already accounted for. Only later leave in the same year is deducted.",
+        "invalid": "Enter 0 to 365 days in whole or half days, e.g. 5.5.",
+        "summary": "{{days}} days on {{date}}",
+        "reset": "Use annual allowance again",
+        "reportOpening": "Remaining leave on {{date}}",
+        "reportUsed": "Taken since then through {{date}}"
+      },
       "recalcAll": "Recalculate all entries",
       "drawerHolidayWork": "Holiday + work",
       "drawerImportHolidays": "Import holidays",
@@ -1085,9 +1126,9 @@
       "title": "Recording mode",
       "subtitleSimple": "You use eStundnzettl as a simple time list.",
       "subtitleCalculated": "You use eStundnzettl with target/actual time, balance and reports.",
-      "simpleTitle": "Only record working hours",
+      "simpleTitle": "Easy – record working hours",
       "simpleDescription": "Counts the hours you enter. No target time, no balance, no overtime calculation.",
-      "calculatedTitle": "With calculation & reports",
+      "calculatedTitle": "Pro – track and analyse working time",
       "calculatedDescription": "Compares your times with your work schedule and shows balance, extra time and overtime.",
       "noDataLossHint": "Note: This choice does not delete entries and does not overwrite your work schedule.",
       "toastSimple": "Simple recording activated",

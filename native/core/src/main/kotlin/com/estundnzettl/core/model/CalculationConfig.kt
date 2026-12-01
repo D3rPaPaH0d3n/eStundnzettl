@@ -143,6 +143,10 @@ data class HalfDayConfig(
     val customHalfDays: List<String> = emptyList(),
 )
 
+/** Remaining leave at the end of the given ISO date, for its calendar year only. */
+@Serializable
+data class VacationOpeningBalance(val date: String, val remainingHalfDays: Int)
+
 /**
  * Per-User-Übersteuerung der Rechenregeln. Wird aus den Locale-Defaults
  * initialisiert und kann im Onboarding-Baukasten oder im Settings-Tab
@@ -180,4 +184,5 @@ data class CalculationConfig(
 
     // --- META ---
     val configVersion: Int = 1,
+    val vacationOpening: VacationOpeningBalance? = null,
 )

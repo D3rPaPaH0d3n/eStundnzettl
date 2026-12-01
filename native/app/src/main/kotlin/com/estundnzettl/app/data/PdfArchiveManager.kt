@@ -30,7 +30,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale as JavaLocale
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Automatisches monatliches PDF-Archiv — Port von useAutoPdfArchive.ts
@@ -108,7 +108,7 @@ class PdfArchiveManager(
         val anyFailure: Boolean get() = results.any { !it.skipped && it.errors.isNotEmpty() }
     }
 
-    private val isRunning = AtomicBoolean(false)
+    private val runLock = Mutex()
 
     private fun todayStr(): String = LocalDate.now().toString()
 
@@ -126,6 +126,7 @@ class PdfArchiveManager(
         localTarget: Boolean,
         nextcloudTarget: Boolean,
         gdriveTarget: Boolean,
+        rewrite: Boolean,
     ): MonthResult {
         val ym = "%04d-%02d".format(year, month)
         val filename = buildArchiveFilename(year, month, data.userData)
@@ -136,7 +137,7 @@ class PdfArchiveManager(
             data.entries, data.userData, YearMonth.of(year, month),
             currentDate, data.locale, data.calculationConfig,
         )
-        val vacationBalance = calculateVacationBalance(
+        val vacationBalance = if (data.userData?.simpleMode == true) null else calculateVacationBalance(
             data.entries, data.userData, YearMonth.of(year, month), data.locale, data.calculationConfig,
         )
         val newHash = hashMonthContent(
@@ -151,7 +152,7 @@ class PdfArchiveManager(
         val key = hashKey(year, month)
         val prevHash = settings.getString(key)
 
-        if (prevHash == newHash) {
+        if (!rewrite && prevHash == newHash) {
             Log.i(TAG, "Hash unverändert für $ym — kein Export.")
             return MonthResult(ym, skipped = true, filename = filename)
         }
@@ -161,14 +162,19 @@ class PdfArchiveManager(
             return MonthResult(ym, skipped = true, filename = filename)
         }
 
+        // A target change invalidates the previous delivery receipt even if the new write fails.
+        if (rewrite && prevHash != null) settings.setString(key, "")
         val bytes = generateMonthlyPdf(data, year, month, currentDate, overtimeAccount, vacationBalance)
 
         val results = ArrayList<TargetResult>()
         if (localTarget) results.add(writeLocalArchive(filename, bytes))
-        if (nextcloudTarget) results.add(uploadNextcloudArchive(filename, bytes))
+        // The user may have switched mode while the PDF was being rendered.
+        if (nextcloudTarget && settings.getUserData()?.simpleMode == false) {
+            results.add(uploadNextcloudArchive(filename, bytes))
+        }
         if (gdriveTarget) results.add(uploadGDriveArchive(filename, bytes))
 
-        if (results.any { it.ok }) {
+        if (results.isNotEmpty() && results.all { it.ok }) {
             settings.setString(key, newHash)
         }
 
@@ -262,8 +268,14 @@ class PdfArchiveManager(
     // ─── Lokales Ziel (Port von writeLocalArchive) ──────────────────
 
     private suspend fun writeLocalArchive(filename: String, bytes: ByteArray): TargetResult {
-        if (LocalBackupFolder(context, settings).writeArchive(filename, bytes)) {
-            return TargetResult(true, "local", note = "Gewählter Ordner/eStundnzettl/Archiv/")
+        val folder = LocalBackupFolder(context, settings, archive = true)
+        if (folder.treeUri() != null) {
+            return try {
+                if (folder.writeArchive(filename, bytes)) TargetResult(true, "local")
+                else TargetResult(false, "local", error = "PDF-Ordner nicht beschreibbar")
+            } catch (e: SecurityException) {
+                TargetResult(false, "local", error = "Kein Zugriff auf den PDF-Ordner")
+            }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // Stufe 1: Dokumente/eStundnzettl/Archiv/ (im Dateimanager sichtbar)
@@ -331,8 +343,8 @@ class PdfArchiveManager(
 
     // ─── Kompletter Lauf (Port von performRun) ──────────────────────
 
-    suspend fun performRun(data: Data, source: String, force: Boolean = false): RunOutcome {
-        if (!isRunning.compareAndSet(false, true)) {
+    suspend fun performRun(data: Data, source: String, force: Boolean = false, rewrite: Boolean = false): RunOutcome {
+        if (rewrite) runLock.lock() else if (!runLock.tryLock()) {
             Log.i(TAG, "performRun ($source) — bereits laufend, skip.")
             return RunOutcome(ok = false, reason = "already-running")
         }
@@ -343,7 +355,7 @@ class PdfArchiveManager(
                 return RunOutcome(ok = false, reason = "disabled")
             }
             val localTarget = settings.getBoolean(KEY_LOCAL)
-            val nextcloudTarget = settings.getBoolean(KEY_NEXTCLOUD)
+            val nextcloudTarget = data.userData?.simpleMode == false && settings.getBoolean(KEY_NEXTCLOUD)
             val gdriveTarget = settings.getBoolean(KEY_GDRIVE)
             if (!localTarget && !nextcloudTarget && !gdriveTarget) {
                 return RunOutcome(ok = false, reason = "disabled")
@@ -369,14 +381,14 @@ class PdfArchiveManager(
                 if (parts.size == 2 && parts[0] > 0 && parts[1] in 1..12) {
                     Log.i(TAG, "Monats-Übergang erkannt: finalisiere $lastYM")
                     results.add(
-                        runForMonth(data, parts[0], parts[1], localTarget, nextcloudTarget, gdriveTarget),
+                        runForMonth(data, parts[0], parts[1], localTarget, nextcloudTarget, gdriveTarget, rewrite),
                     )
                 }
             }
 
             // Aktueller Monat
             results.add(
-                runForMonth(data, now.year, now.monthValue, localTarget, nextcloudTarget, gdriveTarget),
+                runForMonth(data, now.year, now.monthValue, localTarget, nextcloudTarget, gdriveTarget, rewrite),
             )
 
             // Status-Update
@@ -405,7 +417,7 @@ class PdfArchiveManager(
             }
             return RunOutcome(ok = false, error = msg)
         } finally {
-            isRunning.set(false)
+            runLock.unlock()
         }
     }
 }

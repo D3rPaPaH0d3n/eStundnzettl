@@ -1,4 +1,28 @@
 {
+  "setup": {
+    "saveError": "Einrichtung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    "autoBackup": "App-Daten automatisch sichern",
+    "backupHint": "Damit kannst du Einträge und Einstellungen wiederherstellen. Wähle einen lokalen Ordner oder Google Drive.",
+    "autoPdf": "Monatszettel automatisch als PDF speichern",
+    "reusePdf": "PDF-Ordner mitverwenden: {{folder}}",
+    "reuseBackup": "Sicherungsordner mitverwenden: {{folder}}",
+    "question": "Wie möchtest du deine Stunden erfassen?",
+    "title": "Profi einrichten",
+    "step": "Schritt {{n}} von {{total}}",
+    "hint": "Änderungen an den Einstellungen werden direkt gespeichert. Mit „Später“ bleibt dieser Schritt offen.",
+    "skip": "Später",
+    "finish": "Fertig",
+    "pause": "Einrichtung später fortsetzen",
+    "resume": "Einrichtung fortsetzen",
+    "start": "Einrichtung öffnen",
+    "profile": "Dein Profil",
+    "week": "Arbeitswoche und Region",
+    "rules": "Zeiten und Berechnungsregeln",
+    "codes": "Tätigkeiten",
+    "pdf": "Stundenzettel und PDF",
+    "backup": "App-Daten sichern",
+    "other": "Darstellung und weitere Optionen"
+  },
   "nativeWelcome": {
     "title": "Willkommen in der neuen eStundnzettl!",
     "body": "Servus! Deine App wurde von Grund auf neu gebaut — aus der bisherigen Web-Technik ist eine echte, native Android-App geworden. Warum der Wechsel? Die alte Basis war ein guter Start, aber man hat sie der App angemerkt: beim Öffnen, beim Scrollen, beim Akku. Die neue Version startet schneller, läuft flüssiger und ist bereit für alles, was noch kommt. Deine Daten wurden automatisch übernommen — alles ist noch genau da, wo es hingehört.",
@@ -175,8 +199,10 @@
     }
   },
   "reports": {
+    "dayTotal": "Tagessumme",
     "title": "Stundenzettel",
     "preview": "Vorschau",
+    "easyExportButton": "PDF teilen oder speichern",
     "exportButton": "Senden",
     "fullMonth": "Gesamter Monat",
     "layoutPanel": {
@@ -373,10 +399,10 @@
       "badgePrivate": "Daten bleiben bei dir",
       "restore": "Ich hab schon ein Backup",
       "demo": "Nur mal reinschnuppern (Demo)",
-      "simpleStart": "Nur Arbeitszeiten eintragen",
-      "simpleStartHint": "Schnellstart: Profil ausfüllen und loslegen.",
-      "calculatedStart": "Mit Berechnung & Auswertung",
-      "calculatedStartHint": "Für Soll/Ist, Saldo, Überstunden und Berichte."
+      "simpleStart": "Easy – Arbeitszeiten eintragen",
+      "simpleStartHint": "Direkt zum neuen Eintrag. Ohne Profil, Sollzeiten oder automatische Regeln.",
+      "calculatedStart": "Profi – Arbeitszeit auswerten",
+      "calculatedStartHint": "Mit Arbeitswoche, Urlaub und Berechnungsregeln. Jeder Einrichtungsschritt ist freiwillig."
     },
     "profile": {
       "title": "Sag uns wer du bist",
@@ -393,10 +419,10 @@
     },
     "summary": {
       "title": "Perfekt! 🎉",
-      "bodyRestore": "Deine Daten sind wieder da. Wir zeigen dir kurz, was die App alles kann.",
+      "bodyRestore": "Prüfe den gewählten Stand, bevor du die Daten wiederherstellst.",
       "bodyFresh": "Alles eingerichtet. Jetzt zeigen wir dir in wenigen Klicks, wo du was findest.",
       "tourHint": "Kurze Tour — dauert nur a Minütchen",
-      "finishButton": "Los, zeig mir die App"
+      "finishButton": "Backup wiederherstellen"
     },
     "backup": {
       "titleSetup": "Sicher ist sicher",
@@ -540,6 +566,7 @@
       "updateFailed": "Eintrag konnte nicht aktualisiert werden",
       "deleteFailed": "Eintrag konnte nicht gelöscht werden",
       "deleteAllFailed": "Einträge konnten nicht gelöscht werden",
+      "requiresProMode": "Dieser Eintrag lässt sich im Profi-Modus bearbeiten.",
       "startEqualsEnd": "⚠️ Start- und Endzeit dürfen nicht gleich sein!",
       "overlap": "⚠️ Zeitüberschneidung!"
     },
@@ -802,6 +829,7 @@
       },
       "local": {
         "title": "Lokales Backup",
+        "chooseFolder": "Ordner wählen",
         "activeDaily": "Aktiv (Täglich)",
         "notConfigured": "Nicht konfiguriert"
       },
@@ -890,6 +918,19 @@
       "days": "Tage",
       "remainingCarryover": "Resturlaub / Übertrag",
       "carryoverHint": "Resttage vom Vorjahr oder bereits verbrauchte Tage (negativ).",
+      "vacationOpening": {
+        "title": "Resturlaub beim Einstieg",
+        "set": "Resturlaub eintragen",
+        "edit": "Startstand ändern",
+        "days": "Wie viele Urlaubstage hattest du noch übrig?",
+        "date": "Stand am Tagesende",
+        "hint": "Bis einschließlich dieses Datums ist Urlaub schon berücksichtigt. Nur spätere Urlaubstage in diesem Jahr werden abgezogen.",
+        "invalid": "Gib 0 bis 365 Tage in ganzen oder halben Tagen ein, z. B. 5,5.",
+        "summary": "{{days}} Tage am {{date}}",
+        "reset": "Wieder mit dem Jahresanspruch rechnen",
+        "reportOpening": "Resturlaub am {{date}}",
+        "reportUsed": "Danach genommen bis {{date}}"
+      },
       "recalcAll": "Alle Einträge neu berechnen",
       "drawerHolidayWork": "Feiertag + Arbeit",
       "drawerImportHolidays": "Feiertage importieren",
@@ -1085,9 +1126,9 @@
       "title": "Aufzeichnungsart",
       "subtitleSimple": "Du nutzt eStundnzettl als einfache Stundenliste.",
       "subtitleCalculated": "Du nutzt eStundnzettl mit Soll/Ist, Saldo und Auswertung.",
-      "simpleTitle": "Nur Arbeitszeiten eintragen",
+      "simpleTitle": "Easy – Arbeitszeiten eintragen",
       "simpleDescription": "Zählt deine erfassten Stunden. Keine Sollzeit, kein Saldo, keine Überstundenberechnung.",
-      "calculatedTitle": "Mit Berechnung & Auswertung",
+      "calculatedTitle": "Profi – Arbeitszeit auswerten",
       "calculatedDescription": "Vergleicht deine Zeiten mit deinem Arbeitszeitmodell und zeigt Saldo, Mehrarbeit und Überstunden.",
       "noDataLossHint": "Hinweis: Diese Auswahl löscht keine Einträge und überschreibt dein Arbeitszeitmodell nicht.",
       "toastSimple": "Nur Arbeitszeiten eintragen aktiviert",

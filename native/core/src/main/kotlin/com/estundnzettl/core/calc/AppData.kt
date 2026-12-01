@@ -98,13 +98,15 @@ fun buildEntriesWithHolidays(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): List<Entry> {
-    val holidayMap = getHolidayData(viewYear, locale, config)
     val todayStr = today.toDateString()
     val realEntries = entries.filter { entry ->
         val date = LocalDate.parse(entry.date)
         date.year == viewYear && date.monthValue == viewMonth1Based
     }
 
+    if (userData?.simpleMode == true) return realEntries.filter(Entry::isOrdinaryWork).sortedByDescending { it.date }
+
+    val holidayMap = getHolidayData(viewYear, locale, config)
     val holidayEntries = ArrayList<Entry>()
     val daysInMonth = YearMonth.of(viewYear, viewMonth1Based).lengthOfMonth()
 
@@ -181,13 +183,11 @@ fun deriveAppData(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): AppData {
-    val todayTarget = getTargetMinutesForDate(today.toDateString(), userData?.workDays, locale, config)
-
     val entriesWithHolidays = buildEntriesWithHolidays(
         entries, userData, viewYear, viewMonth1Based, today, locale, config,
     )
 
-    val correctedAllEntries = allEntries?.let {
+    val correctedAllEntries = allEntries?.takeUnless { userData?.simpleMode == true }?.let {
         applyEffectiveDurations(it, userData, locale, config)
     }
 
@@ -201,18 +201,22 @@ fun deriveAppData(
         correctedAllEntries, locale, config,
     )
     val overtime = stats.totalSaldo
+    // Metadaten sind global; Dashboard-Statistiken bleiben monatsbezogen.
+    val metadataEntries = allEntries ?: entries
+    val lastWorkEntry = metadataEntries
+        .filter { if (userData?.simpleMode == true) it.isOrdinaryWork() else it.type == EntryType.WORK }
+        .maxByOrNull { "${it.date}|${it.start.orEmpty()}|${it.end.orEmpty()}|${it.id}" }
+    val uniqueProjects = recentProjects(metadataEntries)
+
+    if (userData?.simpleMode == true) return AppData(
+        entriesWithHolidays, groupedByWeek, stats, overtime = 0, progressPercent = 0.0,
+        todayTarget = 0, lastWorkEntry = lastWorkEntry, uniqueProjects = uniqueProjects,
+    )
+    val todayTarget = getTargetMinutesForDate(today.toDateString(), userData?.workDays, locale, config)
     val progressPercent = min(
         100.0,
         stats.totalIst.toDouble() / (if (stats.totalTarget != 0) stats.totalTarget else 1) * 100.0,
     )
-
-    // Metadaten sind global; Dashboard-Statistiken bleiben monatsbezogen.
-    val metadataEntries = allEntries ?: entries
-    val lastWorkEntry = metadataEntries
-        .filter { it.type == EntryType.WORK }
-        .maxByOrNull { "${it.date}|${it.start.orEmpty()}|${it.end.orEmpty()}|${it.id}" }
-    val uniqueProjects = recentProjects(metadataEntries)
-
     val viewMonth = YearMonth.of(viewYear, viewMonth1Based)
     val overtimeAccount = calculateOvertimeAccount(metadataEntries, userData, viewMonth, today, locale, config)
     val overtimeAccountSuggestion = suggestOvertimeAccount(metadataEntries, userData, today, locale, config)

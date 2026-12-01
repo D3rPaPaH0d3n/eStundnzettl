@@ -39,6 +39,7 @@ import com.estundnzettl.core.calc.DEMO_USER
 import com.estundnzettl.core.calc.DEMO_WORK_CODES
 import com.estundnzettl.core.calc.EntryFormInput
 import com.estundnzettl.core.calc.OvertimeAccountMonth
+import com.estundnzettl.core.calc.isOrdinaryWork
 import com.estundnzettl.core.calc.SaveEntryResult
 import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.WorkCodeDraftResult
@@ -56,7 +57,6 @@ import com.estundnzettl.core.calc.validateWorkCodeDraft
 import com.estundnzettl.core.calc.withPayout
 import com.estundnzettl.core.config.toJson
 import com.estundnzettl.core.locale.AppLocale
-import com.estundnzettl.core.locale.DEFAULT_LOCALE_ID
 import com.estundnzettl.core.locale.getLocale
 import com.estundnzettl.core.locale.holidays.toDateString
 import com.estundnzettl.core.model.Attachment
@@ -67,7 +67,6 @@ import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.OvertimeAccountConfig
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WORK_CODE_PRESETS
-import com.estundnzettl.core.model.WORK_MODELS
 import com.estundnzettl.core.model.WorkCode
 import com.estundnzettl.core.model.WorkModel
 import kotlinx.coroutines.Dispatchers
@@ -258,6 +257,7 @@ data class MainUiState(
     val materialYouEnabled: Boolean = false,
     /** Backup-Analyse, die auf die Import-Entscheidung (ALL/ENTRIES_ONLY) wartet. */
     val pendingImport: BackupAnalysis? = null,
+    val setupProgress: SetupProgress? = null,
     val onboarding: OnboardingUiState = OnboardingUiState(),
     /** Alle Anhänge (Metadaten) — Pendant zum useAttachments-State. */
     val attachments: List<Attachment> = emptyList(),
@@ -396,9 +396,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             allEntries = entriesRepo.getAll()
             reconcileMigratedGoogleAuthorization()
             restoreTimer()
-            // Onboarding zeigen, wenn noch kein Profil existiert (leerer
-            // Name = Onboarding-Check der Web-App).
-            if (_state.value.userData?.name.isNullOrBlank()) {
+            // A name is optional. Do not send existing or restored records back through setup.
+            if (_state.value.userData == null && allEntries.isEmpty()) {
                 _state.update { it.copy(onboarding = OnboardingUiState(active = true)) }
             }
             prepareWhatsNew()
@@ -425,6 +424,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun loadSettings() {
         val userData = settings.getUserData()
+        val setup = SetupProgress.decode(settings.getString(SetupProgress.KEY))
         val localeId = settings.getLocaleId()
         val locale = getLocale(localeId)
         val config = settings.getCalculationConfig(userData?.workDays)
@@ -437,6 +437,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 userData = userData,
+                setupProgress = setup,
                 locale = locale,
                 calculationConfig = config,
                 theme = theme,
@@ -557,7 +558,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
 
     private fun contextualLastEntry(date: String): Entry? =
-        latestEligibleWorkEntry(
+        if (_state.value.userData?.simpleMode == true) {
+            allEntries.asSequence().filter { it.isOrdinaryWork() && it.date <= date }
+                .maxWithOrNull(compareBy({ it.date }, { it.start.orEmpty() }, { it.end.orEmpty() }))
+        } else latestEligibleWorkEntry(
             entries = allEntries,
             targetDate = runCatching { LocalDate.parse(date) }.getOrDefault(LocalDate.now()),
             configuredCodes = _state.value.workCodes,
@@ -577,7 +581,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     formDate = formDate,
                     startTime = start,
                     endTime = end,
-                    pauseDuration = 30,
+                    pauseDuration = if (it.userData?.simpleMode == true) 0 else 30,
                     project = "",
                     code = defaultCode(formDate),
                     codeIsAutomatic = true,
@@ -590,6 +594,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Port von startEdit (useEntryActions). */
     fun startEdit(entry: Entry) {
+        if (_state.value.userData?.simpleMode == true && !entry.isOrdinaryWork()) return
         val isDrive = entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE
         val isSpecial = entry.type == EntryType.VACATION || entry.type == EntryType.SICK ||
             entry.type == EntryType.TIME_COMP
@@ -697,6 +702,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
 
         when (result) {
+            SaveEntryResult.RequiresProMode -> emit(UiMessage("toasts.entry.requiresProMode"))
             is SaveEntryResult.StartEqualsEnd -> emit(UiMessage("toasts.entry.startEqualsEnd"))
             is SaveEntryResult.Overlap -> emit(UiMessage("toasts.entry.overlap"))
             is SaveEntryResult.Success -> viewModelScope.launch {
@@ -714,7 +720,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     persistedLastCode = code
                     runCatching { settings.setRaw("last_code", JsonPrimitive(code)) }
                 }
-                recompute()
+                if (s.userData?.simpleMode == true) setMonth(YearMonth.from(LocalDate.parse(result.entry.date))) else recompute()
                 runCatching { settings.delete(KEY_PENDING_TIMER_CAPTURE) }
                 emit(UiMessage(if (editing) "toasts.entry.updated" else "toasts.entry.saved"))
                 _state.update {
@@ -1023,6 +1029,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val workDays = _state.value.userData?.workDays
                 val fresh = getDefaultCalculationConfig(locale, workDays)
                     .keepingOvertimeAccountOf(_state.value.calculationConfig)
+                    .copy(vacationOpening = _state.value.calculationConfig?.vacationOpening)
                 _state.update { it.copy(calculationConfig = fresh) }
                 settings.setCalculationConfig(fresh)
             }
@@ -1089,27 +1096,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val userData = s.userData ?: UserData()
         if (nextSimpleMode == userData.simpleMode) return
 
-        val targetLocale = if (!nextSimpleMode && s.locale.id == "neutral") {
-            getLocale(DEFAULT_LOCALE_ID)
-        } else {
-            s.locale
-        }
-        val nextWorkDays = if (!nextSimpleMode && userData.workDays?.any { it > 0 } != true) {
-            targetLocale.defaultWorkDays
-        } else {
-            userData.workDays
-        }
-
-        if (!nextSimpleMode && targetLocale.id != s.locale.id) {
-            setLocaleId(targetLocale.id, resetConfig = false)
-        }
-        if (!nextSimpleMode) {
-            val fresh = getDefaultCalculationConfig(targetLocale, nextWorkDays)
-                .keepingOvertimeAccountOf(s.calculationConfig)
-            _state.update { it.copy(calculationConfig = fresh) }
-            viewModelScope.launch { settings.setCalculationConfig(fresh) }
-        }
-        setUserData { it.copy(simpleMode = nextSimpleMode, workDays = nextWorkDays) }
+        // A mode change is a view/entry policy, not a migration or a model reset.
+        setUserData { it.copy(simpleMode = nextSimpleMode) }
         emit(UiMessage(
             if (nextSimpleMode) "settings.recordingMode.toastSimple"
             else "settings.recordingMode.toastCalculated"
@@ -1250,7 +1238,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 entriesRepo.deleteAll()
                 runCatching { attachmentsDir().deleteRecursively() }
                 val resetUser = UserData()
-                settings.setUserData(resetUser)
+                settings.delete(SettingsRepository.Keys.USER)
+                settings.delete(SetupProgress.KEY)
                 runCatching { db.settingsDao().delete("last_code") }
                 refreshAttachments()
                 reloadAfterImport()
@@ -1585,6 +1574,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Gemeinsam mit [com.estundnzettl.app.data.CloudBackupWorker]. */
     private val autoBackup get() = getApplication<EStundnzettlApp>().autoBackup
 
+    private val localPdfFolder by lazy { LocalBackupFolder(getApplication(), settings, archive = true) }
+
+    suspend fun adoptLocalPdfFolder(uri: android.net.Uri): Boolean {
+        if (!localPdfFolder.persist(uri)) return false
+        settings.setBoolean(PdfArchiveManager.KEY_LOCAL, true)
+        onPdfArchiveTargetsChanged()
+        return true
+    }
+
+    suspend fun reuseFolder(forPdf: Boolean): Boolean {
+        val other = if (forPdf) localBackupFolder else localPdfFolder
+        if (!other.hasPersistedTree()) return false
+        val uri = other.treeUri()?.let(android.net.Uri::parse) ?: return false
+        return if (forPdf) adoptLocalPdfFolder(uri) else adoptLocalBackupFolder(uri)
+    }
+
+    suspend fun setEasyAutomaticBackup(enabled: Boolean) {
+        settings.setBoolean(AutoBackupManager.KEY_EASY_AUTO, enabled)
+        if (enabled) scheduleDataProtection()
+    }
+
+    suspend fun chosenFolderLabel(forPdf: Boolean): String? {
+        val uri = (if (forPdf) localPdfFolder else localBackupFolder).treeUri() ?: return null
+        return runCatching { android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(uri)) }.getOrNull()
+    }
+
     suspend fun hasLocalBackupFolder(): Boolean = localBackupFolder.hasPersistedTree()
 
     /** Stores the folder from the system picker and turns local backup on. */
@@ -1838,19 +1853,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onPdfArchiveTargetsChanged() {
         viewModelScope.launch {
             if (allEntries.isEmpty()) return@launch
-            val now = YearMonth.now()
-            settings.setString(
-                PdfArchiveManager.hashKey(now.year, now.monthValue),
-                "",
-            )
-            settings.getString(PdfArchiveManager.KEY_LAST_MONTH)
-                ?.split("-")
-                ?.mapNotNull { it.toIntOrNull() }
-                ?.takeIf { it.size == 2 && it[1] in 1..12 }
-                ?.let { (year, month) ->
-                    settings.setString(PdfArchiveManager.hashKey(year, month), "")
-                }
-            pdfArchive.performRun(pdfArchiveData(), source = "target-change", force = true)
+            pdfArchive.performRun(pdfArchiveData(), source = "target-change", force = true, rewrite = true)
         }
     }
 
@@ -2191,6 +2194,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun onGoogleConnected(scope: String, token: String) {
         val email = googleDrive.fetchAccountEmail(token)
         val accountLabel = email.ifEmpty { "Google" }
+        val activatePdf = scope == GoogleDriveManager.SCOPE_FILE && settings.getUserData()?.simpleMode == true
         if (scope == GoogleDriveManager.SCOPE_APPDATA) {
             // Konto und Aktivierungsflag gehören logisch zusammen. Ein
             // einzelner Batch verhindert den zuvor beobachteten Halbzustand
@@ -2207,10 +2211,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             autoBackup.clearGoogleDriveErrorState()
         } else {
             settings.setRawBatch(
-                mapOf(
-                    GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL to JsonPrimitive(accountLabel),
-                    GoogleDriveManager.KEY_PDF_RECONNECT_REQUIRED to JsonPrimitive(false),
-                )
+                buildMap {
+                    put(GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL, JsonPrimitive(accountLabel))
+                    put(GoogleDriveManager.KEY_PDF_RECONNECT_REQUIRED, JsonPrimitive(false))
+                    if (activatePdf) put(PdfArchiveManager.KEY_GDRIVE, JsonPrimitive(true))
+                },
             )
         }
 
@@ -2222,6 +2227,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         Log.i(GOOGLE_DRIVE_TAG, "Google Drive verbunden (scope=${googleScopeLabel(scope)}, account=$accountLabel)")
         if (scope == GoogleDriveManager.SCOPE_APPDATA) {
             scheduleDataProtection()
+        } else if (activatePdf) {
+            onPdfArchiveTargetsChanged()
         }
     }
 
@@ -2260,39 +2267,65 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(onboarding = transform(it.onboarding)) }
     }
 
-    /** "Nur Arbeitszeiten eintragen" — Simple-Modus-Schnellstart. */
-    fun onboardingStartSimple() {
-        updateOnboarding {
-            it.copy(
-                isRestoreFlow = false,
-                restoreData = null,
-                restoreChoices = emptyList(),
-                simpleMode = true,
-                workDays = List(7) { 0 },
-                localeId = "neutral",
-                workCodePresetId = "allgemein",
-                calcConfig = getBlankCalculationConfig(List(7) { 0 }),
-                customCalc = false,
-                step = 1,
-            )
+    fun onboardingStartSimple() = startRecordingMode(easy = true)
+    fun onboardingStartNew() = startRecordingMode(easy = false)
+
+    private var startingRecordingMode = false
+    private fun startRecordingMode(easy: Boolean) {
+        if (startingRecordingMode || !_state.value.onboarding.active) return
+        startingRecordingMode = true
+        viewModelScope.launch {
+            try {
+                val days = List(7) { 0 }
+                val user = UserData(simpleMode = easy, workDays = days)
+                // No proposed weekly hours, inferred region, cloud consent or holiday allowance.
+                val values = mutableMapOf<String, kotlinx.serialization.json.JsonElement>(
+                    SettingsRepository.Keys.USER to user.toJson(),
+                    SettingsRepository.Keys.LOCALE to JsonPrimitive("neutral"),
+                    SettingsRepository.Keys.CALCULATION_CONFIG to getBlankCalculationConfig(days)
+                        .copy(vacationAllowanceDays = 0).toJson(),
+                )
+                if (!easy) values[SetupProgress.KEY] = JsonPrimitive(SetupProgress().encode())
+                settings.setRawBatch(values)
+                loadSettings()
+                recompute()
+                if (easy) startNewEntry()
+                _state.update { it.copy(onboarding = OnboardingUiState(), view = if (easy) "add" else "setup") }
+            } catch (e: java.io.IOException) {
+                emit(UiMessage("setup.saveError"))
+            } catch (e: android.database.SQLException) {
+                emit(UiMessage("setup.saveError"))
+            } finally {
+                startingRecordingMode = false
+            }
         }
     }
 
-    fun onboardingStartNew() {
-        updateOnboarding {
-            it.copy(
-                isRestoreFlow = false,
-                restoreData = null,
-                restoreChoices = emptyList(),
-                simpleMode = false,
-                customCalc = false,
-                step = 1,
-            )
-        }
+    fun openSetup() {
+        if (_state.value.userData?.simpleMode == true) return
+        val progress = _state.value.setupProgress?.takeUnless { it.finished } ?: SetupProgress()
+        saveSetup(progress, "setup")
+    }
+
+    fun advanceSetup(confirm: Boolean) {
+        if (_state.value.view != "setup") return
+        val (progress, leave) = (_state.value.setupProgress ?: SetupProgress()).advance(confirm)
+        saveSetup(progress, if (leave) "dashboard" else "setup")
+    }
+
+    fun backFromSetup() {
+        val progress = _state.value.setupProgress ?: SetupProgress()
+        val previous = SetupChapter.entries.getOrNull(progress.chapter.ordinal - 1)
+        if (previous == null) setView("dashboard") else saveSetup(progress.copy(chapter = previous), "setup")
+    }
+
+    private fun saveSetup(progress: SetupProgress, view: String) {
+        _state.update { it.copy(setupProgress = progress, view = view) }
+        viewModelScope.launch { settings.setString(SetupProgress.KEY, progress.encode()) }
     }
 
     fun onboardingStartRestore() {
-        updateOnboarding { it.copy(isRestoreFlow = true, step = 6, restoreChoices = emptyList()) }
+        updateOnboarding { it.copy(step = 6, restoreChoices = emptyList()) }
     }
 
     /** "Nur mal reinschnuppern (Demo)" — Port von handleDemoMode. */
@@ -2331,66 +2364,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onboardingUpdate(transform: (OnboardingUiState) -> OnboardingUiState) = updateOnboarding(transform)
-
-    fun onboardingNext() {
-        val ob = _state.value.onboarding
-        when {
-            ob.step == 1 && ob.name.isBlank() -> {
-                emit(UiMessage("onboarding.toast.nameRequired"))
-                return
-            }
-            ob.step == 1 && ob.simpleMode -> {
-                updateOnboarding { it.copy(step = 7) }
-                return
-            }
-            ob.step == 2 && ob.localeId == null && !ob.customCalc -> {
-                emit(UiMessage("onboarding.toast.localeRequired"))
-                return
-            }
-        }
-
-        var next = ob
-        // Locale-Wahl belegt Default-WorkDays vor, wenn noch das
-        // Initial-Modell (38,5h klassisch) aktiv ist.
-        if (ob.step == 2 && ob.localeId != null) {
-            if (ob.workDays == WORK_MODELS[0].days) {
-                next = next.copy(workDays = getLocale(ob.localeId).defaultWorkDays)
-            }
-        }
-        // Beim Verlassen von WorkSchedule: weeklyTargetMinutes aktualisieren
-        if (ob.step == 3) {
-            val config = next.calcConfig
-                ?: getDefaultCalculationConfig(getLocale(ob.localeId), next.workDays)
-            next = next.copy(calcConfig = config.copy(weeklyTargetMinutes = next.workDays.sum()))
-        }
-
-        // Step 3 → 5 überspringt Calculation ohne Eigenen Plan
-        val target = when {
-            ob.step == 3 && !ob.customCalc -> 5
-            else -> ob.step + 1
-        }
-        updateOnboarding { current ->
-            next.copy(
-                step = target,
-                restoreData = current.restoreData,
-                restoreLoading = current.restoreLoading,
-                restoreChoices = current.restoreChoices,
-            )
-        }
-    }
-
     fun onboardingBack() {
-        val ob = _state.value.onboarding
-        val target = when {
-            ob.step == 6 && ob.isRestoreFlow -> 0
-            ob.step == 7 && ob.simpleMode -> 1
-            ob.step == 7 && ob.isRestoreFlow -> 6
-            ob.step == 7 -> 6
-            ob.step == 5 && !ob.customCalc -> 3
-            else -> ob.step - 1
-        }
-        updateOnboarding { it.copy(step = target) }
+        updateOnboarding { it.copy(step = if (it.step == 7) 6 else 0, restoreData = null) }
     }
 
     /**
@@ -2557,111 +2532,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Abschluss — Port von finishSetup (ohne Cloud-Ziele, siehe Phase 5). */
     fun onboardingFinish() {
-        val ob = _state.value.onboarding
+        val backup = _state.value.onboarding.restoreData ?: return
         viewModelScope.launch {
-            val backupUser = ob.restoreData?.settings as? kotlinx.serialization.json.JsonObject
-            val backupName = (backupUser?.get("name") as? JsonPrimitive)
-                ?.takeIf { it.isString }?.content?.trim() ?: ""
-
-            // Backup ohne brauchbares Profil → in den Neu-Flow umleiten
-            if (ob.isRestoreFlow && ob.restoreData != null && backupName.isEmpty() && ob.name.isBlank()) {
-                emit(UiMessage("onboarding.toast.restoreProfileNeeded"))
-                updateOnboarding { it.copy(isRestoreFlow = false, step = 1) }
+            if (!backupRepo.apply(backup, "ALL")) {
+                emit(UiMessage("onboarding.toast.restoreError"))
                 return@launch
             }
-
-            // Restore-Flow: Backup ZUERST einspielen
-            if (ob.restoreData != null) {
-                val applied = backupRepo.apply(ob.restoreData, "ALL")
-                if (!applied) {
-                    emit(UiMessage("onboarding.toast.restoreError"))
-                    return@launch
-                }
-            }
-
-            // Profil persistieren — Feldbelegung wie finishSetup (inkl.
-            // role/position und verschachteltem settings-Objekt).
-            val userJson = if (ob.isRestoreFlow && backupUser != null) {
-                kotlinx.serialization.json.buildJsonObject {
-                    backupUser.forEach { (k, v) -> put(k, v) }
-                    val backupWorkDays = backupUser["workDays"] as? kotlinx.serialization.json.JsonArray
-                    if (backupWorkDays == null || backupWorkDays.size != 7) {
-                        put("workDays", kotlinx.serialization.json.buildJsonArray {
-                            ob.workDays.forEach { add(JsonPrimitive(it)) }
-                        })
-                    }
-                    put("settings", kotlinx.serialization.json.buildJsonObject {
-                        put("autoBackup", JsonPrimitive(ob.autoBackup))
-                        put("theme", JsonPrimitive(ob.restoreData?.theme ?: "system"))
-                    })
-                }
-            } else {
-                kotlinx.serialization.json.buildJsonObject {
-                    put("name", JsonPrimitive(ob.name))
-                    put("company", JsonPrimitive(ob.company))
-                    put("role", JsonPrimitive(ob.role))
-                    put("position", JsonPrimitive(ob.role))
-                    put("photo", ob.photo?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
-                    put("workDays", kotlinx.serialization.json.buildJsonArray {
-                        ob.workDays.forEach { add(JsonPrimitive(it)) }
-                    })
-                    put("simpleMode", JsonPrimitive(ob.simpleMode))
-                    ob.monthlyTargetMinutes?.let { put("monthlyTargetMinutes", JsonPrimitive(it)) }
-                    put("settings", kotlinx.serialization.json.buildJsonObject {
-                        put("autoBackup", JsonPrimitive(ob.autoBackup))
-                        put("theme", JsonPrimitive("system"))
-                    })
-                }
-            }
-
-            runCatching {
-                settings.setRaw(SettingsRepository.Keys.USER, userJson)
-                settings.setBoolean(SettingsRepository.Keys.CLOUD_SYNC_ENABLED, ob.autoBackup)
-                settings.setBoolean(SettingsRepository.Keys.LOCAL_BACKUP_ENABLED, ob.localBackupEnabled)
-            }
-
-            if (!ob.isRestoreFlow && !ob.simpleMode) {
-                val base = ob.calcConfig
-                    ?: getDefaultCalculationConfig(getLocale(ob.localeId), ob.workDays)
-                // ZA-Konto nur, wenn es im Wizard ausdrücklich eingeschaltet wurde
-                val config = if (ob.overtimeAccountEnabled) {
-                    base.copy(
-                        overtimeAccount = OvertimeAccountConfig(
-                            enabled = true,
-                            startMonth = YearMonth.now().toString(),
-                            openingBalanceMinutes = ob.overtimeAccountOpeningMinutes,
-                        ),
-                    )
-                } else {
-                    base
-                }
-                runCatching { settings.setCalculationConfig(config) }
-            }
-            if (!ob.isRestoreFlow && ob.localeId != null) {
-                runCatching { settings.setLocaleId(ob.localeId) }
-            }
-            if (!ob.isRestoreFlow) {
-                WORK_CODE_PRESETS.firstOrNull { it.id == ob.workCodePresetId }
-                    ?.let { preset -> runCatching { workCodesRepo.replaceAll(preset.codes) } }
-            }
-
-            db.checkpoint()
-            loadSettings()
-            recompute()
-            _state.update {
-                it.copy(
-                    onboarding = OnboardingUiState(active = false),
-                    view = "dashboard",
-                )
-            }
-            emit(UiMessage(
-                if (ob.restoreData != null) "onboarding.toast.restoreSuccess"
-                else "onboarding.toast.welcome"
-            ))
-            // Einmalige App-Tour nach dem Onboarding (Port von handleTourStart)
-            maybeStartTour()
+            // A blank name is valid, including backups made by an Easy user.
+            if (settings.getUserData() == null) settings.setUserData(UserData())
+            reloadAfterImport()
+            _state.update { it.copy(onboarding = OnboardingUiState(), view = "dashboard") }
+            emit(UiMessage("onboarding.toast.restoreSuccess"))
             scheduleDataProtection()
         }
     }

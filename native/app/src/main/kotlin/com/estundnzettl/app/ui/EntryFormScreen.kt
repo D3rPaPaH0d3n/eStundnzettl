@@ -105,9 +105,8 @@ fun EntryFormScreen(
 
     val isSpecialType = form.entryType in listOf("vacation", "sick", "time_comp")
     val simpleMode = userData?.simpleMode == true
-    val effectiveManual = if (simpleMode && isSpecialType) true else form.specialManualMode
     val showTimeInputs = form.entryType == "work" || form.entryType == "drive" ||
-        (isSpecialType && effectiveManual)
+        (isSpecialType && form.specialManualMode)
     val isArrival = form.entryType == "work" && form.code == WorkCodes.ARRIVAL
 
     var showDatePicker by remember { mutableStateOf(false) }
@@ -253,7 +252,7 @@ fun EntryFormScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FieldLabel(t.t("entryForm.entryTypeLabel"))
+                    FieldLabel(t.t(if (simpleMode) "entryForm.types.work" else "entryForm.entryTypeLabel"))
                     if (form.entryType == "work" && !isArrival && hasLastWorkEntry) {
                         Text(
                             text = "✨ " + t.t("entryForm.asLast"),
@@ -269,8 +268,8 @@ fun EntryFormScreen(
                     }
                 }
 
-                // Typ-Auswahl; "Frei" nur mit Soll — ohne Soll gibt es keinen freien Tag
-                Row(
+                // Easy has a single entry type; keep the familiar time and pause fields.
+                if (!simpleMode) Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
@@ -293,10 +292,8 @@ fun EntryFormScreen(
                     TypeSegment(t.t("entryForm.types.timeCompShort"), form.entryType == "time_comp", colors.special) {
                         onUpdateForm { it.copy(entryType = "time_comp") }
                     }
-                    if (!simpleMode) {
-                        TypeSegment(t.t("entryForm.types.dayOff"), form.entryType == "day_off", colors.textSecondary) {
-                            onUpdateForm { it.copy(entryType = "day_off") }
-                        }
+                    TypeSegment(t.t("entryForm.types.dayOff"), form.entryType == "day_off", colors.textSecondary) {
+                        onUpdateForm { it.copy(entryType = "day_off") }
                     }
                 }
 
@@ -487,7 +484,7 @@ fun EntryFormScreen(
                     }
 
                     // Tätigkeit
-                    if (form.entryType == "work" && !isArrival) {
+                    if (!simpleMode && form.entryType == "work" && !isArrival) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -591,7 +588,7 @@ fun EntryFormScreen(
                 }
 
                 // Nächtigung: reine Markierung hinter dem Code, rechnet nichts
-                if (form.entryType == "work" && !isArrival) {
+                if (!simpleMode && form.entryType == "work" && !isArrival) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -1,10 +1,26 @@
 package com.estundnzettl.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LocalBackupFolderTest {
+
+    @Test
+    fun `only an active legacy local PDF inherits the former shared folder`() {
+        assertEquals("tree-A", legacyArchiveFolder(true, "tree-A"))
+        assertEquals("", legacyArchiveFolder(false, "tree-A"))
+        assertEquals("", legacyArchiveFolder(true, null))
+    }
+
+    @Test
+    fun `changing one target never revokes a shared folder grant`() {
+        assertFalse(canReleaseTree("tree-A", "tree-B", "tree-A"))
+        assertFalse(canReleaseTree("tree-A", "tree-A", null))
+        assertTrue(canReleaseTree("tree-A", "tree-B", "tree-C"))
+    }
 
     @Test
     fun `a folder that is already named eStundnzettl is used directly`() {

@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,12 @@ import com.estundnzettl.app.ui.theme.AppColors
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import java.util.Locale as JavaLocale
+
+/** Category symbols share the active theme accent, independent of their meaning. */
+@Composable
+internal fun ZettlBadge(@androidx.annotation.DrawableRes resId: Int) {
+    SectionIconBadge(ImageVector.vectorResource(resId), LocalAppColors.current.accent)
+}
 
 /**
  * Farbiges Icon-Badge im Karten-Header. Unter Material You verwenden normale

@@ -34,6 +34,8 @@ sealed class SaveEntryResult {
     /** Validierung ok — `entry` speichern, ggf. `lastCodeToSave` persistieren. */
     data class Success(val entry: Entry, val lastCodeToSave: Int?) : SaveEntryResult()
 
+    object RequiresProMode : SaveEntryResult()
+
     /** Start- und Endzeit identisch. */
     object StartEqualsEnd : SaveEntryResult()
 
@@ -50,10 +52,14 @@ fun prepareEntryToSave(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): SaveEntryResult {
+    if (userData?.simpleMode == true && (
+            form.entryType != "work" || form.code == WorkCodes.DRIVE || form.code == WorkCodes.ARRIVAL ||
+                form.editingEntry?.isOrdinaryWork() == false
+        )) return SaveEntryResult.RequiresProMode
     val isDrive = form.entryType == "drive"
     val isSpecial = form.entryType == "vacation" || form.entryType == "sick" ||
         form.entryType == "time_comp"
-    val isManualSpecial = isSpecial && (form.specialManualMode || userData?.simpleMode == true)
+    val isManualSpecial = isSpecial && form.specialManualMode
     val hasTimeInputs = form.entryType == "work" || isDrive || isManualSpecial
 
     var net: Int
@@ -95,6 +101,10 @@ fun prepareEntryToSave(
             config = config,
         )
     }
+    // A project-only edit after switching from Pro must not undo an old automatic pause.
+    val previous = form.editingEntry
+    if (userData?.simpleMode == true && previous != null && previous.start == form.startTime &&
+        previous.end == form.endTime && previous.pause == form.pauseDuration) net = previous.netDuration
     if (net < 0) net = 0
 
     // Labels bewusst wie in der TS-App (dort ebenfalls nicht lokalisiert).
@@ -143,13 +153,17 @@ fun prepareEntryToSave(
         end = if (persistTimes) form.endTime else null,
         pause = usedPause,
         project = if (storedType == EntryType.WORK) form.project else label,
-        code = if (storedType == EntryType.WORK) usedCode else null,
+        code = when {
+            userData?.simpleMode == true -> previous?.code // Do not assign a hidden Pro activity.
+            storedType == EntryType.WORK -> usedCode
+            else -> null
+        },
         netDuration = net,
-        overnight = form.overnight && storedType == EntryType.WORK && !isDrive,
+        overnight = (if (userData?.simpleMode == true) form.editingEntry?.overnight == true else form.overnight) && storedType == EntryType.WORK && !isDrive,
     )
 
     val lastCodeToSave = if (
-        storedType == EntryType.WORK && usedCode != 0 &&
+        userData?.simpleMode != true && storedType == EntryType.WORK && usedCode != 0 &&
         usedCode != WorkCodes.DRIVE && usedCode != WorkCodes.ARRIVAL
     ) usedCode else null
 

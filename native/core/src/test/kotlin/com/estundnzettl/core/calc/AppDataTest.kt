@@ -25,6 +25,26 @@ class AppDataTest {
         code = WorkCodes.OFFICE, netDuration = net,
     )
 
+    @Test
+    fun `Easy uses saved ordinary minutes only even with a Pro schedule and a legacy target`() {
+        val day = "2024-01-02"
+        val a = work(day, 165, 1)
+        val b = work(day, 150, 2)
+        val original = listOf(a, b, work(day, 60, 3).copy(code = WorkCodes.DRIVE),
+            work(day, 90, 4).copy(code = WorkCodes.ARRIVAL), work(day, 480, 5).copy(type = EntryType.SICK))
+        val user = UserData(simpleMode = true, monthlyTargetMinutes = 1800, workDays = listOf(0, 480, 480, 480, 480, 480, 0))
+        val data = deriveAppData(original, user, 2024, 1, original, LocalDate.parse("2024-01-31"), austriaLocale)
+        assertEquals(listOf(a, b), data.entriesWithHolidays)
+        assertEquals(315, calculateDisplayedDayMinutes(data.entriesWithHolidays))
+        assertEquals(PeriodStatsResult(work = 315, totalIst = 315), data.stats)
+        assertEquals(data.stats, calculateWeekStats(data.groupedByWeek.single().second, user))
+        assertEquals(0, data.todayTarget)
+        assertTrue(data.missingWorkDays.isEmpty())
+        assertNull(data.vacationBalance)
+        assertNull(data.overtimeAccount)
+        assertEquals(5, original.size)
+    }
+
     // ─── getHolidayData ──────────────────────────────────────
 
     @Test

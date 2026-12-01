@@ -6,6 +6,7 @@ import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.UserData
+import com.estundnzettl.core.model.VacationOpeningBalance
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.test.Test
@@ -37,6 +38,37 @@ class VacationBalanceTest {
         cfg: CalculationConfig? = config(),
         userData: UserData = user,
     ) = calculateVacationBalance(entries, userData, month, austriaLocale, cfg)
+
+    @Test
+    fun `Startstand enthaelt Urlaub bis einschliesslich Stichtag aber nicht danach`() {
+        val cfg = config(allowance = 24).copy(vacationOpening = VacationOpeningBalance("2026-09-16", 10))
+        val entries = listOf(vacation("2026-08-03"), vacation("2026-09-16", 240), vacation("2026-10-12", 240))
+        val atStart = balance(entries, sep, cfg)!!
+        assertEquals(10, atStart.remainingHalfDays) // 5, nicht 5 minus die früher erfassten 1,5
+        assertEquals(3, atStart.usedHalfDays)
+        assertEquals(1, atStart.plannedHalfDays)
+        assertEquals(9, balance(entries, oct, cfg)!!.remainingHalfDays)
+        assertEquals(9, balance(entries.drop(1), oct, cfg)!!.remainingHalfDays)
+        assertEquals(46, balance(entries, sep.minusMonths(1), cfg)!!.remainingHalfDays)
+        assertEquals(48, balance(entries, YearMonth.of(2027, 1), cfg)!!.remainingHalfDays)
+    }
+
+    @Test
+    fun `halber Resttag und alter negativer Uebertrag werden nicht kombiniert`() {
+        val old = config(allowance = 24, carryover = -19)
+        val cfg = old.copy(vacationOpening = VacationOpeningBalance("2026-09-16", 1))
+        assertEquals(1, balance(emptyList(), sep, cfg)!!.remainingHalfDays)
+        assertEquals(10, balance(emptyList(), sep, cfg.copy(vacationOpening = null))!!.remainingHalfDays)
+    }
+
+    @Test
+    fun `Resttage akzeptieren ganze und halbe Tage ohne Rundung`() {
+        assertEquals(0, parseVacationOpeningHalfDays("0"))
+        assertEquals(10, parseVacationOpeningHalfDays("5"))
+        assertEquals(11, parseVacationOpeningHalfDays("5,5"))
+        assertEquals(1, parseVacationOpeningHalfDays("0.5"))
+        listOf("", "-19", "5.25", "366", "NaN").forEach { assertNull(parseVacationOpeningHalfDays(it)) }
+    }
 
     @Test
     fun `Urlaub aus Vormonaten wird in den Folgemonat mitgenommen`() {

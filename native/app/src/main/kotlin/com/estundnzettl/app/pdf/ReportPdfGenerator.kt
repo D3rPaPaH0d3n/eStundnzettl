@@ -112,6 +112,7 @@ class ReportPdfGenerator(
         const val CONTENT_RIGHT = PAGE_W - PAD_R
 
         // Spaltenbreiten (COL in ReportPdfDocument)
+        const val DAY_FOOTER_HEIGHT = 18f
         const val COL_DATE = 60f
         const val COL_TIME = 80f
         const val COL_CODE = 65f
@@ -261,11 +262,13 @@ class ReportPdfGenerator(
             page = null
         }
 
-        fun ensureSpace(needed: Float) {
+        fun ensureSpace(needed: Float): Boolean {
             if (y + needed > contentBottom) {
                 endPage()
                 startPage()
+                return true
             }
+            return false
         }
 
         startPage()
@@ -273,20 +276,18 @@ class ReportPdfGenerator(
         // ── Zeilen ──────────────────────────────────────────────────
         input.entries.forEachIndexed { idx, e ->
             val prev = input.entries.getOrNull(idx - 1)
-            val next = input.entries.getOrNull(idx + 1)
             val row = buildRow(
                 e = e,
                 sameDay = prev?.date == e.date,
-                lastOfDay = next?.date != e.date,
                 workCodeLabels = workCodeLabels,
                 attachments = attachmentsByEntry[e.id].orEmpty(),
                 meta = dayMeta[e.id],
                 showAttachments = display.showAttachmentsList,
                 projectWidth = projectWidth,
             )
-            ensureSpace(row.height)
+            val newPage = ensureSpace(row.height)
             drawRow(
-                canvas!!, y, row, e,
+                canvas!!, y, row, e, newPage,
                 showCode, showBalance,
                 xDate, xTime, xProject, codeLeft, hoursRight, balanceRight,
             )
@@ -622,7 +623,6 @@ class ReportPdfGenerator(
     private class RowLayout(
         val height: Float,
         val sameDay: Boolean,
-        val lastOfDay: Boolean,
         val timeLine1: String?,
         val timeLine1Paint: TextPaint,
         val timeLine2: String?,
@@ -642,7 +642,6 @@ class ReportPdfGenerator(
     private fun buildRow(
         e: Entry,
         sameDay: Boolean,
-        lastOfDay: Boolean,
         workCodeLabels: Map<Int, String>,
         attachments: List<Attachment>,
         meta: DayBalanceMeta?,
@@ -727,7 +726,7 @@ class ReportPdfGenerator(
         // Saldo
         var balanceText: String? = null
         var balancePaint: TextPaint? = null
-        if (lastOfDay && meta?.showBalance == true) {
+        if (meta?.showBalance == true) {
             balanceText = formatSignedTime(meta.balance)
             balancePaint = textPaint(
                 7.5f,
@@ -750,10 +749,11 @@ class ReportPdfGenerator(
             (attachmentLayout?.let { 2f + it.height.toFloat() } ?: 0f)
         val codeH = codeLayout?.height?.toFloat() ?: 0f
         val contentH = maxOf(timeH, projectH, codeH, textPaint(9f, C.textDark).lineHeight)
-        val height = 4f + contentH + 4f + 0.5f
+        val height = 4f + contentH + 4f + 0.5f +
+            (if (meta?.displayedDayTotal != null) DAY_FOOTER_HEIGHT else 0f)
 
         return RowLayout(
-            height, sameDay, lastOfDay,
+            height, sameDay,
             line1, line1Paint, line2, line2Paint,
             projectLayout, attachmentLayout,
             codeLayout = codeLayout,
@@ -769,6 +769,7 @@ class ReportPdfGenerator(
         top: Float,
         row: RowLayout,
         e: Entry,
+        firstOnPage: Boolean,
         showCode: Boolean,
         showBalance: Boolean,
         xDate: Float,
@@ -791,7 +792,7 @@ class ReportPdfGenerator(
         val contentTop = top + 4f
 
         // Datum (nur erste Zeile des Tages)
-        if (!row.sameDay) {
+        if (!row.sameDay || firstOnPage) {
             val (wd, ds) = formatDateParts(e.date)
             canvas.drawTextTop(wd, xDate, contentTop, textPaint(9f, C.textBlack, bold = true))
             canvas.drawTextTop(ds, xDate + 18f, contentTop, textPaint(9f, C.textMedium))
@@ -839,8 +840,12 @@ class ReportPdfGenerator(
             canvas.drawTextTopRight(row.balanceText, balanceRight, contentTop, row.balancePaint)
         }
 
-        // Untere Trennlinie nur bei letzter Zeile des Tages
-        if (row.lastOfDay) {
+        // The subtotal is part of the final row, so a page break never orphans it.
+        row.meta?.displayedDayTotal?.let { minutes ->
+            val footerTop = top + row.height - DAY_FOOTER_HEIGHT + 3f
+            val paint = textPaint(9f, C.textBlack, bold = true)
+            canvas.drawTextTop(t("reports.dayTotal"), xProject, footerTop, paint)
+            canvas.drawTextTopRight(formatTime(minutes), hoursRight, footerTop, paint)
             val by = top + row.height - 0.25f
             canvas.drawLine(PAD_L, by, CONTENT_RIGHT, by, linePaint(C.borderLight, 0.5f))
         }

@@ -191,6 +191,7 @@
       "hours": "Std.",
       "balance": "Saldo"
     },
+    "dayTotal": "Tagessumme",
     "pauseMin": "Pause: {{minutes}}m",
     "noPauseUpper": "KEINE PAUSE",
     "publicHoliday": "Gesetzlicher Feiertag",

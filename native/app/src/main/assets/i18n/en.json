@@ -191,6 +191,7 @@
       "hours": "Hrs.",
       "balance": "Balance"
     },
+    "dayTotal": "Day total",
     "pauseMin": "Break: {{minutes}}m",
     "noPauseUpper": "NO BREAK",
     "publicHoliday": "Public holiday",

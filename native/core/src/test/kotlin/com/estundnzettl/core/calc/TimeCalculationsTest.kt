@@ -37,6 +37,21 @@ class TimeCalculationsTest {
 
     private val noWorkDays: UserData = UserData(workDays = null)
 
+    @Test
+    fun `report shows the dashboard total once per date independent of balance`() {
+        val first = entry("2026-12-01", netDuration = 165)
+        val drive = entry(first.date, code = WorkCodes.DRIVE, netDuration = 45)
+        val second = entry(first.date, netDuration = 150)
+        val night = entry("2026-12-02", start = "22:00", end = "06:00", netDuration = 480)
+        val user = UserData(workDays = List(7) { 480 })
+        val meta = buildDayBalanceMetaMap(listOf(first, drive, second, night), user)
+        assertEquals(null, meta.getValue(first.id).displayedDayTotal)
+        assertEquals(null, meta.getValue(drive.id).displayedDayTotal)
+        assertEquals(315, meta.getValue(second.id).displayedDayTotal)
+        assertEquals(-165, meta.getValue(second.id).balance)
+        assertEquals(480, meta.getValue(night.id).displayedDayTotal)
+    }
+
     // ─── parseTime ───────────────────────────────────────────
 
     @Test

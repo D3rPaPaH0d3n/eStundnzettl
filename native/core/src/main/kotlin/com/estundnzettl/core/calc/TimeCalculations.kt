@@ -41,7 +41,8 @@ data class DayBalanceMeta(
     val isEvenDay: Boolean,
     val showBalance: Boolean,
     val balance: Int,
-    val totalMinutes: Int,
+    /** Dashboard total on the final entry only; unlike the balance it stays with the start date. */
+    val displayedDayTotal: Int?,
 )
 
 data class PeriodStatsResult(
@@ -401,6 +402,7 @@ fun buildDayBalanceMetaMap(
     config: CalculationConfig? = null,
 ): Map<EntryId, DayBalanceMeta> {
     val map = HashMap<EntryId, DayBalanceMeta>()
+    val displayedTotals = entries.groupBy { it.date }.mapValues { calculateDisplayedDayMinutes(it.value) }
     val dayTotals = HashMap<String, Int>()
     var currentDateStr = ""
     var dayIndex = 0
@@ -435,7 +437,7 @@ fun buildDayBalanceMetaMap(
             isEvenDay = dayIndex % 2 == 0,
             showBalance = isLastOfDay && target > 0,
             balance = (dayTotals[entry.date] ?: 0) - target,
-            totalMinutes = dayTotals[entry.date] ?: 0,
+            displayedDayTotal = if (isLastOfDay) displayedTotals.getValue(entry.date) else null,
         )
     }
 

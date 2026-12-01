@@ -286,8 +286,8 @@ data class MainUiState(
     val whatsNewVersion: String? = null,
     /** Hinweis aufs ZA-Konto weggeklickt (bis zum Laden: true, damit nichts aufblitzt). */
     val overtimeAccountHintDismissed: Boolean = true,
-    /** Hinweis auf Tage ohne Eintrag (Einstellung; bis zum Laden aus, damit nichts aufblitzt). */
     val dashboardOldestFirst: Boolean = false,
+    /** Hinweis auf Tage ohne Eintrag (Einstellung; bis zum Laden aus, damit nichts aufblitzt). */
     val missingDaysHintEnabled: Boolean = false,
     /** Bis zu diesem Tag sind Tage ohne Eintrag schon ausgeblendet. */
     val missingDaysAcknowledgedThrough: LocalDate? = null,
@@ -1360,8 +1360,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val MAX_RESTORE_CANDIDATES = 10
         private const val KEY_NATIVE_WELCOME_SEEN = "estundnzettl_native_welcome_seen_v1"
         private const val KEY_OVERTIME_ACCOUNT_HINT_DISMISSED = "estundnzettl_overtime_account_hint_dismissed_v1"
-        /** Negativ benannt, damit der Hinweis ohne gespeicherten Wert an ist. */
         private const val KEY_DASHBOARD_OLDEST_FIRST = "dashboard_oldest_first"
+        /** Negativ benannt, damit der Hinweis ohne gespeicherten Wert an ist. */
         private const val KEY_MISSING_DAYS_HINT_DISABLED = "estundnzettl_missing_days_hint_disabled_v1"
         private const val KEY_MISSING_DAYS_ACK = "estundnzettl_missing_days_ack_v1"
         private const val KEY_CHANGELOG_VERSION_CODE = "last_seen_changelog_version_code"

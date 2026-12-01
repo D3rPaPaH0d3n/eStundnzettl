@@ -68,11 +68,23 @@ class TimeCalculationsTest {
             entry("2026-12-09", code = WorkCodes.DRIVE, netDuration = 60),
             entry("2026-12-10", netDuration = 0),
         )
-        fun count(start: Int, end: Int) = calculatePeriodStats(entries, null,
-            LocalDate.of(2026, 12, start), LocalDate.of(2026, 12, end)).workedDays
+        fun count(start: Int, end: Int) = workedCalendarDates(entries,
+            LocalDate.of(2026, 12, start), LocalDate.of(2026, 12, end)).size
         assertEquals(1, count(1, 6))
         assertEquals(2, count(1, 31))
         assertEquals(0, count(8, 31))
+    }
+
+    @Test
+    fun `night shift counts only dates with actual work across a month boundary`() {
+        val first = LocalDate.of(2026, 11, 30)
+        val second = first.plusDays(1)
+        val night = entry(first.toString(), start = "22:00", end = "03:00", netDuration = 300)
+        assertEquals(setOf(first, second), workedCalendarDates(listOf(night), first, second))
+        assertEquals(setOf(second), workedCalendarDates(listOf(night), second, second))
+        val nightWithBreak = night.copy(netDuration = 120, pause = 180, pauseIntervals = listOf(
+            com.estundnzettl.core.model.PauseInterval("00:00", "03:00")))
+        assertEquals(setOf(first), workedCalendarDates(listOf(nightWithBreak), first, second))
     }
 
     // ─── parseTime ───────────────────────────────────────────

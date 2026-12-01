@@ -145,7 +145,7 @@ fun DashboardScreen(
     val workCodeLabelMap = remember(workCodes) { workCodes.associate { it.id to it.label } }
 
     val sortedWeeks = remember(appData, oldestFirst) {
-        dashboardWeeks(appData.entriesWithHolidays, appData.missingWorkDays, oldestFirst).entries.toList()
+        dashboardWeeks(appData.entriesWithHolidays, appData.missingWorkDays, oldestFirst, appData.workedDates).entries.toList()
     }
 
     if (monthPickerOpen) {
@@ -235,6 +235,7 @@ fun DashboardScreen(
             ) { (week, days) ->
                 WeekGroup(
                     days = days,
+                    workedDays = days.count { it.date in appData.workedDates },
                     onAddEntry = onAddEntryForDate,
                     attachmentCounts = attachmentCounts,
                     onManageAttachments = onManageAttachments,
@@ -386,7 +387,7 @@ private fun MonthStatsCard(
                 }
             }
 
-            WorkedDays(stats.workedDays)
+            WorkedDays(appData.workedDates.size)
 
             if (!simpleMode || monthlyProgress != null) {
                 // Durchgehender Balken wie das Original (motion.div: Breite
@@ -990,6 +991,7 @@ private fun WorkedDays(count: Int) {
 private fun WeekGroup(
     week: Int,
     days: List<DashboardDay>,
+    workedDays: Int,
     onAddEntry: (LocalDate) -> Unit,
     currentMonth: YearMonth,
     expanded: Boolean,
@@ -1073,7 +1075,7 @@ private fun WeekGroup(
                         lineHeight = 16.sp,
                     )
                 }
-                WorkedDays(weekStats.workedDays)
+                WorkedDays(workedDays)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1149,7 +1151,8 @@ private fun WeekGroup(
             ) {
                 days.forEach { day ->
                     if (day.entries.isEmpty()) {
-                        day.missing?.let { MissingDayCard(it, javaLocale, onAddEntry) }
+                        if (day.missing != null) MissingDayCard(day.missing, javaLocale, onAddEntry)
+                        else Text(t.t("dashboard.overnightContinuation", "date" to formatShortDate(day.date)), color = colors.textSecondary)
                         return@forEach
                     }
                     DayCard(

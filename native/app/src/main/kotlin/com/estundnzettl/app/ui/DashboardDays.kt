@@ -12,9 +12,12 @@ internal fun dashboardWeeks(
     monthEntries: List<Entry>,
     missingDays: List<MissingWorkDay>,
     oldestFirst: Boolean,
+    workedDates: Set<LocalDate> = emptySet(),
 ): Map<Int, List<DashboardDay>> {
     val entries = monthEntries.groupBy { LocalDate.parse(it.date) }
     val missing = missingDays.associateBy { it.date }
-    val dates = (entries.keys + missing.keys).sortedWith(if (oldestFirst) naturalOrder() else reverseOrder())
-    return dates.map { DashboardDay(it, entries[it].orEmpty(), missing[it]) }.groupBy { getWeekNumber(it.date) }
+    val dates = (entries.keys + missing.keys + workedDates).sortedWith(if (oldestFirst) naturalOrder() else reverseOrder())
+    return dates.map { date ->
+        DashboardDay(date, entries[date].orEmpty(), missing[date]?.takeUnless { date in workedDates })
+    }.groupBy { getWeekNumber(it.date) }
 }

@@ -9,6 +9,16 @@ import kotlin.test.assertEquals
 
 class DashboardDaysTest {
     @Test
+    fun `night shift carried over from prior month is not a missing day`() {
+        val monday = LocalDate.of(2026, 6, 1)
+        val days = dashboardWeeks(emptyList(), listOf(MissingWorkDay(monday, 480)), false, setOf(monday))
+        val continuation = days.values.single().single()
+        assertEquals(monday, continuation.date)
+        assertEquals(null, continuation.missing)
+        assertEquals(emptyList(), continuation.entries)
+    }
+
+    @Test
     fun `both directions order dates across ISO year boundary including missing weeks`() {
         fun entry(id: Long, date: String) = Entry(id = EntryId.of(id), date = date)
         val first = entry(1, "2024-12-30") // ISO week 1 of 2025

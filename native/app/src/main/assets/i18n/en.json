@@ -45,6 +45,7 @@
     },
     "recentEntries": "Daily entries",
     "newestFirst": "Newest first",
+    "overnightContinuation": "{{date}} · Overnight shift from previous day",
     "oldestFirst": "Oldest first",
     "workedDays_one": "{{count}} day worked",
     "workedDays_other": "{{count}} days worked",

@@ -78,6 +78,7 @@ data class AppData(
     val missingWorkDays: List<MissingWorkDay> = emptyList(),
     /** Tage ohne Eintrag in Vor- und laufendem Monat (Hinweis beim Start). */
     val recentMissingWorkDays: List<MissingWorkDay> = emptyList(),
+    val workedDates: Set<LocalDate> = emptySet(),
 )
 
 /** Synthetische ID eines Auto-Feiertag-Eintrags (wie `auto-holiday-<date>`). */
@@ -227,6 +228,7 @@ fun deriveAppData(
         entriesWithHolidays = entriesWithHolidays,
         groupedByWeek = groupedByWeek,
         stats = stats,
+        workedDates = workedCalendarDates(metadataEntries, periodStart, periodEnd),
         overtime = overtime,
         progressPercent = progressPercent,
         todayTarget = todayTarget,

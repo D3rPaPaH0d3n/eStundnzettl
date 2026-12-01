@@ -57,7 +57,6 @@ data class PeriodStatsResult(
     val totalSaldo: Int = 0,
     val normalstunden: Int = 0,
     val overtimeSplit: OvertimeSplit = OvertimeSplit(),
-    val workedDays: Int = 0,
 )
 
 fun parseTime(timeStr: String): Int {
@@ -157,8 +156,38 @@ fun getEntryDayContributions(
     )
 }
 
-fun getEntryDayContributions(entry: Entry, splitEnabled: Boolean): Map<String, Int> =
-    getEntryDayContributions(entry.date, entry.start, entry.end, entry.netDuration, splitEnabled)
+fun getEntryDayContributions(entry: Entry, splitEnabled: Boolean): Map<String, Int> {
+    val start = entry.start
+    val end = entry.end
+    // Duration-only records keep their historical proportional split. When we know
+    // the actual break times, subtract each break from the date it took place on.
+    if (splitEnabled && entry.pauseIntervals.isNotEmpty() && !start.isNullOrEmpty() && !end.isNullOrEmpty() && isOvernightShift(start, end)) {
+        val pause = intervalPauseMinutes(start, end, entry.pauseIntervals)
+        if (pause != null && calculateRawDuration(start, end) - pause == entry.netDuration) {
+            val origin = parseTime(start)
+            val midnight = 1440 - origin
+            fun offset(time: String) = (parseTime(time) - origin + 1440) % 1440
+            val before = midnight - entry.pauseIntervals.sumOf {
+                minOf(midnight, offset(it.end)) - minOf(midnight, offset(it.start))
+            }
+            return mapOf(entry.date to before, addDayToDateString(entry.date, 1) to entry.netDuration - before)
+        }
+    }
+    return getEntryDayContributions(entry.date, start, end, entry.netDuration, splitEnabled)
+}
+
+/** Actual calendar dates, independently of whether overtime accounting is enabled. */
+fun workedCalendarDates(entries: List<Entry>, from: LocalDate, through: LocalDate): Set<LocalDate> = buildSet {
+    val earliest = from.minusDays(1).toString()
+    val latest = through.toString()
+    for (entry in entries) {
+        if (entry.type != EntryType.WORK || entry.code == WorkCodes.DRIVE || entry.netDuration <= 0 ||
+            entry.date !in earliest..latest) continue
+        for ((date, minutes) in getEntryDayContributions(entry, splitEnabled = true)) {
+            if (minutes > 0) LocalDate.parse(date).takeIf { it in from..through }?.let { add(it) }
+        }
+    }
+}
 
 /** Wochentag aus YYYY-MM-DD, JS-Konvention: 0=So..6=Sa. */
 fun getDayOfWeek(dateStr: String): Int =
@@ -476,7 +505,6 @@ fun calculatePeriodStats(
 
     // ─── Entry-Aggregation (Entries haben bereits korrigierte netDuration
     //     via applyEffectiveDurations — keine Krank-Sonderlogik nötig) ────
-    val workedDates = HashSet<String>()
     val dayActualMap = HashMap<String, Int>()
     // Nachtschichten werden bei der Wochen-Aggregation auf Beginn- und
     // Folgetag aufgeteilt, sobald die App MA/ÜS überhaupt berechnet
@@ -490,10 +518,7 @@ fun calculatePeriodStats(
         if (e.date < startStr || e.date > endStr) continue
         val dur = e.netDuration
         when (e.type) {
-            EntryType.WORK -> if (e.code == WorkCodes.DRIVE) drive += dur else {
-                work += dur
-                if (dur > 0) workedDates.add(e.date)
-            }
+            EntryType.WORK -> if (e.code == WorkCodes.DRIVE) drive += dur else work += dur
             EntryType.VACATION -> vacation += dur
             EntryType.SICK -> sick += dur
             EntryType.PUBLIC_HOLIDAY -> holiday += dur
@@ -535,7 +560,6 @@ fun calculatePeriodStats(
             work = work, drive = drive, holiday = holiday, vacation = vacation,
             sick = sick, timeComp = timeComp, totalIst = totalIst,
             totalTarget = totalTarget, totalSaldo = totalSaldo,
-            workedDays = workedDates.size,
             normalstunden = max(0, totalIst),
             overtimeSplit = OvertimeSplit(0, 0),
         )
@@ -627,7 +651,6 @@ fun calculatePeriodStats(
         work = work, drive = drive, holiday = holiday, vacation = vacation,
         sick = sick, timeComp = timeComp, totalIst = totalIst,
         totalTarget = totalTarget, totalSaldo = totalSaldo,
-        workedDays = workedDates.size,
         normalstunden = normalstunden,
         overtimeSplit = OvertimeSplit(mehrarbeit, ueberstunden),
     )

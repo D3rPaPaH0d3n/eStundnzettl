@@ -57,6 +57,7 @@ data class PeriodStatsResult(
     val totalSaldo: Int = 0,
     val normalstunden: Int = 0,
     val overtimeSplit: OvertimeSplit = OvertimeSplit(),
+    val workedDays: Int = 0,
 )
 
 fun parseTime(timeStr: String): Int {
@@ -475,6 +476,7 @@ fun calculatePeriodStats(
 
     // ─── Entry-Aggregation (Entries haben bereits korrigierte netDuration
     //     via applyEffectiveDurations — keine Krank-Sonderlogik nötig) ────
+    val workedDates = HashSet<String>()
     val dayActualMap = HashMap<String, Int>()
     // Nachtschichten werden bei der Wochen-Aggregation auf Beginn- und
     // Folgetag aufgeteilt, sobald die App MA/ÜS überhaupt berechnet
@@ -488,7 +490,10 @@ fun calculatePeriodStats(
         if (e.date < startStr || e.date > endStr) continue
         val dur = e.netDuration
         when (e.type) {
-            EntryType.WORK -> if (e.code == WorkCodes.DRIVE) drive += dur else work += dur
+            EntryType.WORK -> if (e.code == WorkCodes.DRIVE) drive += dur else {
+                work += dur
+                if (dur > 0) workedDates.add(e.date)
+            }
             EntryType.VACATION -> vacation += dur
             EntryType.SICK -> sick += dur
             EntryType.PUBLIC_HOLIDAY -> holiday += dur
@@ -530,6 +535,7 @@ fun calculatePeriodStats(
             work = work, drive = drive, holiday = holiday, vacation = vacation,
             sick = sick, timeComp = timeComp, totalIst = totalIst,
             totalTarget = totalTarget, totalSaldo = totalSaldo,
+            workedDays = workedDates.size,
             normalstunden = max(0, totalIst),
             overtimeSplit = OvertimeSplit(0, 0),
         )
@@ -621,6 +627,7 @@ fun calculatePeriodStats(
         work = work, drive = drive, holiday = holiday, vacation = vacation,
         sick = sick, timeComp = timeComp, totalIst = totalIst,
         totalTarget = totalTarget, totalSaldo = totalSaldo,
+        workedDays = workedDates.size,
         normalstunden = normalstunden,
         overtimeSplit = OvertimeSplit(mehrarbeit, ueberstunden),
     )

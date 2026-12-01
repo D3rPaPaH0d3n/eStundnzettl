@@ -63,6 +63,7 @@ import com.estundnzettl.core.model.Attachment
 import com.estundnzettl.core.model.CalculationConfig
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.OvertimeAccountConfig
 import com.estundnzettl.core.model.UserData
@@ -165,6 +166,7 @@ data class FormUiState(
     val specialManualMode: Boolean = false,
     /** Nächtigung (nur Arbeit). */
     val overnight: Boolean = false,
+    val pauseIntervals: List<PauseInterval> = emptyList(),
 )
 
 /** Live-Timer-Zustand — Persistenz-Shape identisch zur TS-App. */
@@ -285,6 +287,7 @@ data class MainUiState(
     /** Hinweis aufs ZA-Konto weggeklickt (bis zum Laden: true, damit nichts aufblitzt). */
     val overtimeAccountHintDismissed: Boolean = true,
     /** Hinweis auf Tage ohne Eintrag (Einstellung; bis zum Laden aus, damit nichts aufblitzt). */
+    val dashboardOldestFirst: Boolean = false,
     val missingDaysHintEnabled: Boolean = false,
     /** Bis zu diesem Tag sind Tage ohne Eintrag schon ausgeblendet. */
     val missingDaysAcknowledgedThrough: LocalDate? = null,
@@ -432,6 +435,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val language = settings.getString(SettingsRepository.Keys.LANGUAGE)
             ?: I18n.resolveSystemLanguage(JavaLocale.getDefault().language)
         val codes = workCodesRepo.getAll()
+        val dashboardOldestFirst = settings.getBoolean(KEY_DASHBOARD_OLDEST_FIRST)
         val materialYou = settings.getBoolean("material_you_enabled")
         persistedLastCode = settings.getInt("last_code")
         _state.update {
@@ -442,6 +446,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 theme = theme,
                 language = language,
                 workCodes = codes,
+                dashboardOldestFirst = dashboardOldestFirst,
                 materialYouEnabled = materialYou,
             )
         }
@@ -608,7 +613,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             entry.type == EntryType.WORK -> form.copy(
                 startTime = entry.start ?: "06:00",
                 endTime = entry.end ?: "16:30",
-                pauseDuration = if (isDrive) 0 else entry.pause,
+                pauseDuration = if (isDrive || entry.pauseIntervals.isNotEmpty()) 0 else entry.pause,
+                pauseIntervals = entry.pauseIntervals,
                 project = entry.project ?: "",
             )
             specialManual -> form.copy(
@@ -661,7 +667,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 startTime = last.start ?: "06:00",
                 endTime = last.end ?: "16:30",
-                pauseDuration = last.pause,
+                pauseDuration = if (last.pauseIntervals.isEmpty()) last.pause else 0,
+                pauseIntervals = last.pauseIntervals,
                 project = last.project ?: "",
                 code = last.code ?: it.code,
                 codeIsAutomatic = false,
@@ -682,6 +689,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 startTime = form.startTime,
                 endTime = form.endTime,
                 pauseDuration = form.pauseDuration,
+                pauseIntervals = form.pauseIntervals,
                 project = form.project,
                 code = form.code,
                 specialManualMode = form.specialManualMode,
@@ -698,6 +706,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         when (result) {
             is SaveEntryResult.StartEqualsEnd -> emit(UiMessage("toasts.entry.startEqualsEnd"))
+            is SaveEntryResult.InvalidPause -> emit(UiMessage("entryForm.invalidPause"))
             is SaveEntryResult.Overlap -> emit(UiMessage("toasts.entry.overlap"))
             is SaveEntryResult.Success -> viewModelScope.launch {
                 val editing = form.editingEntry != null
@@ -1056,6 +1065,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settings.setString(KEY_OVERTIME_ACCOUNT_HINT_DISMISSED, "1") }
     }
 
+    fun setDashboardOldestFirst(oldestFirst: Boolean) {
+        _state.update { it.copy(dashboardOldestFirst = oldestFirst) }
+        viewModelScope.launch { settings.setBoolean(KEY_DASHBOARD_OLDEST_FIRST, oldestFirst) }
+    }
+
     fun setMissingDaysHintEnabled(enabled: Boolean) {
         _state.update { it.copy(missingDaysHintEnabled = enabled) }
         viewModelScope.launch { settings.setBoolean(KEY_MISSING_DAYS_HINT_DISABLED, !enabled) }
@@ -1347,6 +1361,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_NATIVE_WELCOME_SEEN = "estundnzettl_native_welcome_seen_v1"
         private const val KEY_OVERTIME_ACCOUNT_HINT_DISMISSED = "estundnzettl_overtime_account_hint_dismissed_v1"
         /** Negativ benannt, damit der Hinweis ohne gespeicherten Wert an ist. */
+        private const val KEY_DASHBOARD_OLDEST_FIRST = "dashboard_oldest_first"
         private const val KEY_MISSING_DAYS_HINT_DISABLED = "estundnzettl_missing_days_hint_disabled_v1"
         private const val KEY_MISSING_DAYS_ACK = "estundnzettl_missing_days_ack_v1"
         private const val KEY_CHANGELOG_VERSION_CODE = "last_seen_changelog_version_code"

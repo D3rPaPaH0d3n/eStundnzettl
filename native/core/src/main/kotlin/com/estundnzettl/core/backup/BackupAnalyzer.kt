@@ -1,5 +1,7 @@
 package com.estundnzettl.core.backup
 
+import com.estundnzettl.core.calc.intervalPauseMinutes
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.locale.isLocaleId
 import com.estundnzettl.core.model.Attachment
 import com.estundnzettl.core.model.Entry
@@ -92,18 +94,31 @@ private fun isValidEntryJson(value: JsonElement): Boolean {
     return true
 }
 
-private fun jsonToEntry(obj: JsonObject): Entry = Entry(
-    id = entryIdOrNull(obj["id"]) ?: EntryId.of(stringOrNull(obj["id"]) ?: ""),
-    type = EntryType.fromWire(stringOrNull(obj["type"])),
-    date = stringOrNull(obj["date"]) ?: "",
-    start = stringOrNull(obj["start"]),
-    end = stringOrNull(obj["end"]),
-    pause = intOrNull(obj["pause"]) ?: 0,
-    project = stringOrNull(obj["project"]),
-    code = intOrNull(obj["code"]),
-    netDuration = intOrNull(obj["netDuration"]) ?: 0,
-    overnight = (obj["overnight"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true",
-)
+private fun jsonToEntry(obj: JsonObject): Entry {
+    val raw = obj["pauseIntervals"] as? JsonArray
+    val intervals = raw.orEmpty().mapNotNull { item ->
+        val range = item as? JsonObject ?: return@mapNotNull null
+        PauseInterval(stringOrNull(range["start"]) ?: return@mapNotNull null,
+            stringOrNull(range["end"]) ?: return@mapNotNull null)
+    }
+    // Reject malformed interval sets as a whole; retain the legacy duration instead.
+    val minutes = if (intervals.isNotEmpty() && intervals.size == raw?.size) {
+        intervalPauseMinutes(stringOrNull(obj["start"]).orEmpty(), stringOrNull(obj["end"]).orEmpty(), intervals)
+    } else null
+    return Entry(
+        id = entryIdOrNull(obj["id"]) ?: EntryId.of(stringOrNull(obj["id"]) ?: ""),
+        type = EntryType.fromWire(stringOrNull(obj["type"])),
+        date = stringOrNull(obj["date"]) ?: "",
+        start = stringOrNull(obj["start"]),
+        end = stringOrNull(obj["end"]),
+        pauseIntervals = if (minutes != null) intervals else emptyList(),
+        pause = minutes ?: intOrNull(obj["pause"]) ?: 0,
+        project = stringOrNull(obj["project"]),
+        code = intOrNull(obj["code"]),
+        netDuration = intOrNull(obj["netDuration"]) ?: 0,
+        overnight = (obj["overnight"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true",
+    )
+}
 
 private fun normalizeEntries(data: JsonElement): List<Entry> {
     val raw: List<JsonElement> = when {

@@ -46,6 +46,9 @@ enum class EntryType(val wireName: String) {
     }
 }
 
+@Serializable
+data class PauseInterval(val start: String, val end: String)
+
 data class Entry(
     val id: EntryId,
     val type: EntryType = EntryType.WORK,
@@ -63,6 +66,8 @@ data class Entry(
     val netDuration: Int = 0,
     /** Auswärts übernachtet — reine Markierung für Bericht und Spesen, rechnet nichts. */
     val overnight: Boolean = false,
+    /** When recorded, pause is the sum of these intervals, not a second deduction. */
+    val pauseIntervals: List<PauseInterval> = emptyList(),
 )
 
 data class WorkCode(val id: Int, val label: String)

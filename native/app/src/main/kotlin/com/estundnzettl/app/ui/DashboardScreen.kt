@@ -127,6 +127,8 @@ fun DashboardScreen(
     onDismissOvertimeAccountHint: () -> Unit = {},
     onBookOvertimePayout: (YearMonth, Int) -> Unit = { _, _ -> },
     onAddEntryForDate: (LocalDate) -> Unit = {},
+    oldestFirst: Boolean,
+    onSetOldestFirst: (Boolean) -> Unit,
     missingDaysHintEnabled: Boolean = false,
     missingDaysAcknowledgedThrough: LocalDate? = null,
     onDismissMissingDaysHint: (LocalDate) -> Unit = {},
@@ -142,14 +144,8 @@ fun DashboardScreen(
 
     val workCodeLabelMap = remember(workCodes) { workCodes.associate { it.id to it.label } }
 
-    // Wochen aus Einträgen und Tagen ohne Eintrag — auch eine komplett
-    // vergessene Woche taucht auf. Sortiert nach dem jüngsten Tag.
-    val sortedWeeks = remember(appData) {
-        val entryWeeks = appData.groupedByWeek.toMap()
-        val missingWeeks = appData.missingWorkDays.groupBy { getWeekNumber(it.date) }
-        (entryWeeks.keys + missingWeeks.keys).map { week ->
-            WeekRows(week, entryWeeks[week].orEmpty(), missingWeeks[week].orEmpty())
-        }.sortedByDescending { it.latestDate }
+    val sortedWeeks = remember(appData, oldestFirst) {
+        dashboardWeeks(appData.entriesWithHolidays, appData.missingWorkDays, oldestFirst).entries.toList()
     }
 
     if (monthPickerOpen) {
@@ -216,14 +212,16 @@ fun DashboardScreen(
         }
 
         item(key = "recent-entries-title") {
-            Text(
-                text = t.t("dashboard.recentEntries"),
-                color = colors.textMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = t.t("dashboard.recentEntries"), color = colors.textMuted,
+                    fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                )
+                TextButton(onClick = { onSetOldestFirst(!oldestFirst) }) {
+                    Text(t.t(if (oldestFirst) "dashboard.oldestFirst" else "dashboard.newestFirst"))
+                }
+            }
         }
 
         if (sortedWeeks.isEmpty()) {
@@ -233,15 +231,14 @@ fun DashboardScreen(
         } else {
             items(
                 items = sortedWeeks,
-                key = { "week-${it.week}" },
-            ) { (week, weekEntries, missingDays) ->
+                key = { "week-${it.key}" },
+            ) { (week, days) ->
                 WeekGroup(
-                    missingDays = missingDays,
+                    days = days,
                     onAddEntry = onAddEntryForDate,
                     attachmentCounts = attachmentCounts,
                     onManageAttachments = onManageAttachments,
                     week = week,
-                    weekEntries = weekEntries,
                     currentMonth = currentMonth,
                     expanded = week in expandedWeeks,
                     onToggle = {
@@ -388,6 +385,8 @@ private fun MonthStatsCard(
                     }
                 }
             }
+
+            WorkedDays(stats.workedDays)
 
             if (!simpleMode || monthlyProgress != null) {
                 // Durchgehender Balken wie das Original (motion.div: Breite
@@ -983,10 +982,14 @@ private fun AccountLabel(text: String, colors: AppColors) {
 }
 
 @Composable
+private fun WorkedDays(count: Int) {
+    Text(LocalI18n.current.t("dashboard.workedDays", "count" to count), color = LocalAppColors.current.textSecondary, fontSize = 14.sp)
+}
+
+@Composable
 private fun WeekGroup(
     week: Int,
-    weekEntries: List<Entry>,
-    missingDays: List<MissingWorkDay>,
+    days: List<DashboardDay>,
     onAddEntry: (LocalDate) -> Unit,
     currentMonth: YearMonth,
     expanded: Boolean,
@@ -1007,7 +1010,7 @@ private fun WeekGroup(
 
     // Wochen-Range + Monats-Clipping (Port der Boundary-Wochen-Logik);
     // eine Woche kann auch nur aus Tagen ohne Eintrag bestehen
-    val anyDate = weekEntries.firstOrNull()?.let { LocalDate.parse(it.date) } ?: missingDays.first().date
+    val anyDate = days.first().date
     val jsDay = anyDate.dayOfWeek.value // 1=Mo..7=So (JS: getDay() || 7)
     val monday = anyDate.minusDays((jsDay - 1).toLong())
     val sunday = monday.plusDays(6)
@@ -1015,18 +1018,7 @@ private fun WeekGroup(
     val monthEnd = currentMonth.atEndOfMonth()
     val clippedMonday = if (monday.isBefore(monthStart)) monthStart else monday
     val clippedSunday = if (sunday.isAfter(monthEnd)) monthEnd else sunday
-    val clippedStartStr = clippedMonday.toString()
-    val clippedEndStr = clippedSunday.toString()
-    val visibleEntries = weekEntries.filter { it.date in clippedStartStr..clippedEndStr }
-
-    val isBoundaryWeek = monday.isBefore(monthStart) || sunday.isAfter(monthEnd)
-    // Volle Woche wie calculateWeekStats, aber ohne Ableitung aus dem ersten
-    // Eintrag — den gibt es in einer vergessenen Woche nicht
-    val weekStats = if (isBoundaryWeek) {
-        calculatePeriodStats(visibleEntries, userData, clippedMonday, clippedSunday, null, locale, config)
-    } else {
-        calculatePeriodStats(weekEntries, userData, monday, sunday, null, locale, config)
-    }
+    val weekStats = calculatePeriodStats(days.flatMap { it.entries }, userData, clippedMonday, clippedSunday, null, locale, config)
 
     val workMinutes = weekStats.totalIst
     val diff = weekStats.totalSaldo
@@ -1044,11 +1036,6 @@ private fun WeekGroup(
         mehrarbeit > 0 -> colors.info
         else -> colors.textSecondary
     }
-
-    // Tage gruppieren, absteigend — Tage ohne Eintrag dazwischen einreihen
-    val entriesByDay = visibleEntries.groupBy { it.date }
-    val missingByDay = missingDays.associateBy { it.date.toString() }
-    val sortedDayKeys = (entriesByDay.keys + missingByDay.keys).sortedDescending()
 
     // Der Abstand zwischen Wochen kommt zentral aus der umgebenden Liste.
     Column {
@@ -1086,6 +1073,7 @@ private fun WeekGroup(
                         lineHeight = 16.sp,
                     )
                 }
+                WorkedDays(weekStats.workedDays)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1159,15 +1147,14 @@ private fun WeekGroup(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(top = 8.dp),
             ) {
-                sortedDayKeys.forEach { dateStr ->
-                    val dayEntries = entriesByDay[dateStr]
-                    if (dayEntries == null) {
-                        missingByDay[dateStr]?.let { MissingDayCard(it, javaLocale, onAddEntry) }
+                days.forEach { day ->
+                    if (day.entries.isEmpty()) {
+                        day.missing?.let { MissingDayCard(it, javaLocale, onAddEntry) }
                         return@forEach
                     }
                     DayCard(
-                        dateStr = dateStr,
-                        dayEntries = dayEntries,
+                        dateStr = day.date.toString(),
+                        dayEntries = day.entries,
                         userData = userData,
                         locale = locale,
                         config = config,
@@ -1431,16 +1418,6 @@ private fun MissingDayCard(day: MissingWorkDay, javaLocale: JavaLocale, onAdd: (
             }
         }
     }
-}
-
-/** Eine KW im Dashboard: Einträge (inkl. Nachbarmonat) plus Tage ohne Eintrag. */
-private data class WeekRows(
-    val week: Int,
-    val entries: List<Entry>,
-    val missingDays: List<MissingWorkDay>,
-) {
-    val latestDate: String
-        get() = maxOf(entries.firstOrNull()?.date ?: "", missingDays.maxOfOrNull { it.date.toString() } ?: "")
 }
 
 @Composable

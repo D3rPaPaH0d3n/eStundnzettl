@@ -11,10 +11,12 @@ import com.estundnzettl.app.data.ImportSnapshot
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.replaceFullSnapshot
+import com.estundnzettl.app.data.toDomain
 import com.estundnzettl.app.data.toRow
 import com.estundnzettl.core.backup.BackupAnalysis
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.EntryType
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -79,6 +81,31 @@ class DataRestoreIntegrityTest {
             assertEquals(0, cursor.getInt(2))
         }
         migrated.close()
+    }
+
+    @Test
+    fun durationOnlyEntryMigratesToIntervalSchema() {
+        migrationHelper.createDatabase("migration-2-3.db", 2).apply {
+            execSQL("INSERT INTO entries (id, type, date, pause, netDuration) VALUES (9, 'work', '2026-10-20', 45, 435)")
+            close()
+        }
+        migrationHelper.runMigrationsAndValidate("migration-2-3.db", 3, true).use { migrated ->
+            migrated.query("SELECT pause, pauseIntervals, netDuration FROM entries WHERE id = 9").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(45, cursor.getInt(0))
+                assertTrue(cursor.isNull(1))
+                assertEquals(435, cursor.getInt(2))
+            }
+        }
+    }
+
+    @Test
+    fun intervalEntrySurvivesDatabaseRoundtrip() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        database = db
+        val timed = entry(3, "Test").copy(pauseIntervals = listOf(PauseInterval("11:45", "12:15")))
+        db.entryDao().upsert(timed.toRow())
+        assertEquals(timed, db.entryDao().getAll().single().toDomain())
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.estundnzettl.core.locale.AppLocale
 import com.estundnzettl.core.model.CalculationConfig
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WorkCode
@@ -28,6 +29,7 @@ data class EntryFormInput(
     val editingEntry: Entry? = null,
     /** Nächtigung — gilt nur für Arbeit, nicht für Fahrzeit oder Sondertypen. */
     val overnight: Boolean = false,
+    val pauseIntervals: List<PauseInterval> = emptyList(),
 )
 
 sealed class SaveEntryResult {
@@ -39,6 +41,8 @@ sealed class SaveEntryResult {
 
     /** Zeitraum überlappt mit einem bestehenden Eintrag, auch über Mitternacht. */
     object Overlap : SaveEntryResult()
+
+    object InvalidPause : SaveEntryResult()
 }
 
 fun prepareEntryToSave(
@@ -56,6 +60,13 @@ fun prepareEntryToSave(
     val isManualSpecial = isSpecial && (form.specialManualMode || userData?.simpleMode == true)
     val hasTimeInputs = form.entryType == "work" || isDrive || isManualSpecial
 
+    val takesPause = form.entryType == "work" && form.code != WorkCodes.DRIVE
+    val intervals = if (takesPause && form.code != WorkCodes.ARRIVAL) form.pauseIntervals else emptyList()
+    val usedPause = when {
+        !takesPause -> 0
+        intervals.isEmpty() -> form.pauseDuration
+        else -> intervalPauseMinutes(form.startTime, form.endTime, intervals) ?: return SaveEntryResult.InvalidPause
+    }
     var net: Int
 
     if (hasTimeInputs) {
@@ -74,7 +85,7 @@ fun prepareEntryToSave(
             entryType = form.entryType,
             startTime = form.startTime,
             endTime = form.endTime,
-            pauseDuration = form.pauseDuration,
+            pauseDuration = usedPause,
             formDate = form.formDate,
             userData = userData,
             code = form.code,
@@ -87,7 +98,7 @@ fun prepareEntryToSave(
             entryType = form.entryType,
             startTime = form.startTime,
             endTime = form.endTime,
-            pauseDuration = form.pauseDuration,
+            pauseDuration = usedPause,
             formDate = form.formDate,
             userData = userData,
             code = form.code,
@@ -130,7 +141,6 @@ fun prepareEntryToSave(
 
     val storedType = if (isDrive) EntryType.WORK else EntryType.fromWire(form.entryType)
     val usedCode = if (isDrive) WorkCodes.DRIVE else form.code
-    val usedPause = if (storedType == EntryType.WORK) (if (isDrive) 0 else form.pauseDuration) else 0
     // Im Manual-Modus für Krank/Urlaub/ZA persistieren wir Start/Ende,
     // damit der Edit-Pfad sie wieder erkennen kann.
     val persistTimes = storedType == EntryType.WORK || isManualSpecial
@@ -142,6 +152,7 @@ fun prepareEntryToSave(
         start = if (persistTimes) form.startTime else null,
         end = if (persistTimes) form.endTime else null,
         pause = usedPause,
+        pauseIntervals = intervals,
         project = if (storedType == EntryType.WORK) form.project else label,
         code = if (storedType == EntryType.WORK) usedCode else null,
         netDuration = net,

@@ -3,6 +3,7 @@ package com.estundnzettl.core.backup
 import com.estundnzettl.core.model.Attachment
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.WorkCode
 import kotlinx.serialization.json.Json
@@ -18,6 +19,16 @@ import kotlin.test.assertEquals
  * die von der echten TS-Implementierung erzeugte Referenz-Fixture.
  */
 class BackupComposerTest {
+
+    @Test
+    fun `interval details and duration-only entries survive backup roundtrip`() {
+        val legacy = Entry(EntryId.of(1), EntryType.WORK, "2026-01-05", "08:00", "16:00", 30, netDuration = 450)
+        val timed = legacy.copy(id = EntryId.of(2), pauseIntervals = listOf(PauseInterval("10:00", "10:15"), PauseInterval("12:00", "12:15")))
+        val entries = listOf(legacy, timed)
+        val backup = composeBackupPayload(BackupSections(entries = entries), "test", "2026-01-05T18:00:00Z", "Europe/Vienna")
+        assertEquals(BackupIntegrity.VERIFIED, verifyBackupIntegrity(backup))
+        assertEquals(entries, analyzeBackupData(backup).entries)
+    }
 
     @Test
     fun `Kotlin-Export reproduziert die TS-Checksum des Referenz-Backups`() {

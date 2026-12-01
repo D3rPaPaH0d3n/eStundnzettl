@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -61,6 +62,8 @@ import com.estundnzettl.app.ui.settings.SettingsToggleRow
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
+import com.estundnzettl.core.calc.intervalPauseMinutes
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.WorkCodeDraftResult
 import com.estundnzettl.core.calc.isOvernightShift
@@ -171,14 +174,15 @@ fun EntryFormScreen(
 
     if (showPausePicker) {
         // Pausendauer als HH:MM in der M3-Uhr mit orangem Akzent (wie Original)
-        val pauseMinutes = if (form.pauseDuration > 0) form.pauseDuration else 30
+        val pauseMinutes = (intervalPauseMinutes(form.startTime, form.endTime, form.pauseIntervals)
+            ?.takeIf { it > 0 } ?: form.pauseDuration.takeIf { it > 0 } ?: 30)
         AppTimePickerDialog(
             title = t.t("entryForm.pause"),
             initial = "%02d:%02d".format(pauseMinutes / 60, pauseMinutes % 60),
             orangeAccent = true,
             onConfirm = { value ->
                 val (h, m) = value.split(":").map { it.toInt() }
-                onUpdateForm { it.copy(pauseDuration = h * 60 + m) }
+                onUpdateForm { it.copy(pauseDuration = h * 60 + m, pauseIntervals = emptyList()) }
                 showPausePicker = false
             },
             onDismiss = { showPausePicker = false },
@@ -282,7 +286,7 @@ fun EntryFormScreen(
                         onSelectWorkType()
                     }
                     TypeSegment(t.t("entryForm.types.drive"), form.entryType == "drive" || isArrival, colors.accent) {
-                        onUpdateForm { it.copy(entryType = "drive", code = WorkCodes.DRIVE, pauseDuration = 0) }
+                        onUpdateForm { it.copy(entryType = "drive", code = WorkCodes.DRIVE, pauseDuration = 0, pauseIntervals = emptyList()) }
                     }
                     TypeSegment(t.t("entryForm.types.sick"), form.entryType == "sick", colors.danger) {
                         onUpdateForm { it.copy(entryType = "sick") }
@@ -330,7 +334,7 @@ fun EntryFormScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             onUpdateForm {
-                                it.copy(entryType = "work", code = WorkCodes.ARRIVAL, pauseDuration = 0, project = "")
+                                it.copy(entryType = "work", code = WorkCodes.ARRIVAL, pauseDuration = 0, pauseIntervals = emptyList(), project = "")
                             }
                         }
                         SubtypeButton(
@@ -340,7 +344,7 @@ fun EntryFormScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             onUpdateForm {
-                                it.copy(entryType = "drive", code = WorkCodes.DRIVE, pauseDuration = 0, project = "")
+                                it.copy(entryType = "drive", code = WorkCodes.DRIVE, pauseDuration = 0, pauseIntervals = emptyList(), project = "")
                             }
                         }
                     }
@@ -464,9 +468,9 @@ fun EntryFormScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 PauseButton(
                                     label = t.t("entryForm.noPause"),
-                                    selected = form.pauseDuration == 0,
+                                    selected = form.pauseIntervals.isEmpty() && form.pauseDuration == 0,
                                     modifier = Modifier.weight(1f),
-                                ) { onUpdateForm { it.copy(pauseDuration = 0) } }
+                                ) { onUpdateForm { it.copy(pauseDuration = 0, pauseIntervals = emptyList()) } }
                                 PauseButton(
                                     label = if (form.pauseDuration > 0) {
                                         if (form.pauseDuration >= 60) {
@@ -476,12 +480,15 @@ fun EntryFormScreen(
                                             t.t("entryForm.pauseMinutes", "minutes" to form.pauseDuration)
                                         }
                                     } else {
-                                        t.t("entryForm.pauseMinutes", "minutes" to 30)
+                                        t.t("entryForm.pauseDuration")
                                     },
                                     selected = form.pauseDuration > 0,
                                     withChevron = true,
                                     modifier = Modifier.weight(1f),
                                 ) { showPausePicker = true }
+                            }
+                            IntervalPauseEditor(form) { ranges ->
+                                onUpdateForm { it.copy(pauseDuration = 0, pauseIntervals = ranges) }
                             }
                         }
                     }
@@ -820,6 +827,55 @@ private fun PauseButton(
                 modifier = Modifier.size(16.dp),
             )
         }
+    }
+}
+
+/** The first confirmed interval replaces duration mode. Cancelling either clock changes nothing. */
+@Composable
+private fun IntervalPauseEditor(form: FormUiState, onChange: (List<PauseInterval>) -> Unit) {
+    val t = LocalI18n.current
+    val colors = LocalAppColors.current
+    val ranges = form.pauseIntervals
+    var editIndex by remember { mutableStateOf<Int?>(null) }
+    var from by remember { mutableStateOf<String?>(null) }
+    fun close() { editIndex = null; from = null }
+    editIndex?.let { index ->
+        val existing = ranges.getOrNull(index)
+        val start = from
+        if (start == null) {
+            AppTimePickerDialog(
+                title = t.t("entryForm.pauseFrom"), orangeAccent = true,
+                initial = existing?.start ?: ranges.lastOrNull()?.end ?: form.startTime,
+                onConfirm = { from = it }, onDismiss = { close() },
+            )
+        } else {
+            AppTimePickerDialog(
+                title = t.t("entryForm.pauseTo"), orangeAccent = true, initial = existing?.end ?: start,
+                onConfirm = { end ->
+                    val interval = PauseInterval(start, end)
+                    onChange(if (existing == null) ranges + interval else ranges.mapIndexed { i, r -> if (i == index) interval else r })
+                    close()
+                }, onDismiss = { close() },
+            )
+        }
+    }
+    ranges.forEachIndexed { index, range ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PauseButton(label = "${range.start} – ${range.end}", selected = true, modifier = Modifier.weight(1f)) {
+                editIndex = index
+            }
+            IconButton(onClick = { onChange(ranges.filterIndexed { i, _ -> i != index }) }) {
+                Icon(Icons.Filled.Delete, t.t("entryForm.removePause") + " ${range.start} – ${range.end}", tint = colors.textMuted)
+            }
+        }
+    }
+    if (ranges.isNotEmpty()) {
+        val total = intervalPauseMinutes(form.startTime, form.endTime, ranges)
+        Text(if (total == null) t.t("entryForm.invalidPause") else t.t("entryForm.pauseTotal", "minutes" to total),
+            color = if (total == null) colors.danger else colors.textSecondary)
+    }
+    PauseButton(label = t.t("entryForm.addPauseRange"), selected = false, modifier = Modifier.fillMaxWidth()) {
+        editIndex = ranges.size
     }
 }
 

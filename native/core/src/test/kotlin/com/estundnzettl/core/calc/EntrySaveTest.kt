@@ -4,6 +4,8 @@ import com.estundnzettl.core.locale.getLocale
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.EntryType
+import com.estundnzettl.core.model.AutoPauseRule
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.SickOnWorkDayMode
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WorkCode
@@ -31,6 +33,28 @@ class EntrySaveTest {
         manual: Boolean = false,
         editing: Entry? = null,
     ) = EntryFormInput(entryType, date, start, end, pause, project, code, manual, editing)
+
+    @Test
+    fun `night breaks replace duration and auto pause, even out of order`() {
+        val intervals = listOf(PauseInterval("02:00", "02:15"), PauseInterval("23:55", "00:15"))
+        val input = form(start = "22:00", end = "06:00", pause = 45).copy(pauseIntervals = intervals)
+        val config = getDefaultCalculationConfig(getLocale("neutral"), null).copy(autoPauseRules = listOf(AutoPauseRule(360, 60)))
+        val entry = assertIs<SaveEntryResult.Success>(prepareEntryToSave(input, emptyList(), noWorkDays, codes, 1, config = config)).entry
+        assertEquals(35, entry.pause)
+        assertEquals(445, entry.netDuration)
+        assertEquals(intervals, entry.pauseIntervals)
+    }
+
+    @Test
+    fun `invalid and overlapping breaks are rejected but adjacent breaks are valid`() {
+        val input = form(start = "22:00", end = "06:00").copy(pauseIntervals = listOf(PauseInterval("23:55", "00:15")))
+        for (invalid in listOf(PauseInterval("00:00", "01:00"), PauseInterval("06:00", "06:15"),
+            PauseInterval("20:00", "22:30"), PauseInterval("01:00", "01:00"), PauseInterval("04:00", "03:00"),
+            PauseInterval("25:00", "25:30"))) {
+            assertIs<SaveEntryResult.InvalidPause>(prepareEntryToSave(input.copy(pauseIntervals = input.pauseIntervals + invalid), emptyList(), noWorkDays, codes, 1))
+        }
+        assertEquals(30, intervalPauseMinutes("22:00", "06:00", input.pauseIntervals + PauseInterval("00:15", "00:25")))
+    }
 
     @Test
     fun `speichert Work-Eintrag mit Pause-Abzug und lastCode`() {

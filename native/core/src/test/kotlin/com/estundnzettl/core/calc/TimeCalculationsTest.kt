@@ -52,6 +52,29 @@ class TimeCalculationsTest {
         assertEquals(480, meta.getValue(night.id).displayedDayTotal)
     }
 
+    @Test
+    fun `worked days count distinct dates with actual work within week and month`() {
+        val entries = listOf(
+            entry("2026-11-30", netDuration = 480), // outside displayed month
+            entry("2026-12-01", netDuration = 165),
+            entry("2026-12-01", netDuration = 150),
+            entry("2026-12-01", EntryType.SICK, netDuration = 60),
+            entry("2026-12-02", EntryType.VACATION, netDuration = 480),
+            entry("2026-12-03", EntryType.SICK, netDuration = 480),
+            entry("2026-12-04", EntryType.TIME_COMP, netDuration = 480),
+            entry("2026-12-05", EntryType.DAY_OFF),
+            entry("2026-12-07", netDuration = 120),
+            entry("2026-12-08", EntryType.PUBLIC_HOLIDAY, netDuration = 480),
+            entry("2026-12-09", code = WorkCodes.DRIVE, netDuration = 60),
+            entry("2026-12-10", netDuration = 0),
+        )
+        fun count(start: Int, end: Int) = calculatePeriodStats(entries, null,
+            LocalDate.of(2026, 12, start), LocalDate.of(2026, 12, end)).workedDays
+        assertEquals(1, count(1, 6))
+        assertEquals(2, count(1, 31))
+        assertEquals(0, count(8, 31))
+    }
+
     // ─── parseTime ───────────────────────────────────────────
 
     @Test

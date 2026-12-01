@@ -7,7 +7,10 @@ import com.estundnzettl.core.model.Attachment
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.EntryType
+import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.WorkCode
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
 
 /**
  * Mapping zwischen Room-Rows und den Domain-Modellen des Core-Moduls.
@@ -26,6 +29,7 @@ fun EntryRow.toDomain(): Entry = Entry(
     code = code,
     netDuration = netDuration,
     overnight = overnight,
+    pauseIntervals = pauseIntervals?.let { Json.decodeFromString<List<PauseInterval>>(it) } ?: emptyList(),
 )
 
 fun Entry.toRow(): EntryRow = EntryRow(
@@ -44,6 +48,7 @@ fun Entry.toRow(): EntryRow = EntryRow(
     code = code,
     netDuration = netDuration,
     overnight = overnight,
+    pauseIntervals = pauseIntervals.takeIf { it.isNotEmpty() }?.let { Json.encodeToString(it) },
 )
 
 fun WorkCodeRow.toDomain(): WorkCode = WorkCode(id = id.toInt(), label = label)

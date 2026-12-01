@@ -586,6 +586,8 @@ private fun MainScreen(viewModel: MainViewModel) {
                         onDismissOvertimeAccountHint = viewModel::dismissOvertimeAccountHint,
                         onBookOvertimePayout = viewModel::bookOvertimePayout,
                         onAddEntryForDate = viewModel::startNewEntryFor,
+                        oldestFirst = state.dashboardOldestFirst,
+                        onSetOldestFirst = viewModel::setDashboardOldestFirst,
                         missingDaysHintEnabled = state.missingDaysHintEnabled,
                         missingDaysAcknowledgedThrough = state.missingDaysAcknowledgedThrough,
                         onDismissMissingDaysHint = viewModel::dismissMissingDaysHint,

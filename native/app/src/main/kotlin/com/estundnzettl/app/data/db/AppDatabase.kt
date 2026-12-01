@@ -22,9 +22,10 @@ import androidx.room.RoomDatabase
     ],
     // v2: entries.overnight (Nächtigung). Neue Spalte mit Standardwert —
     // Room erzeugt die Migration aus schemas/1.json und 2.json.
-    version = 2,
+    // v3: nullable interval details; the legacy pause total stays intact.
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
 

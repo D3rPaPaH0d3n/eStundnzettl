@@ -50,6 +50,12 @@ fun Entry.toBackupJson(): JsonObject = buildJsonObject {
     put("start", start?.let { JsonPrimitive(it) } ?: JsonNull)
     put("end", end?.let { JsonPrimitive(it) } ?: JsonNull)
     put("pause", pause)
+    if (pauseIntervals.isNotEmpty()) put("pauseIntervals", buildJsonArray {
+        pauseIntervals.forEach { interval -> add(buildJsonObject {
+            put("start", interval.start)
+            put("end", interval.end)
+        }) }
+    })
     put("project", project?.let { JsonPrimitive(it) } ?: JsonNull)
     put("code", code?.let { JsonPrimitive(it) } ?: JsonNull)
     put("netDuration", netDuration)

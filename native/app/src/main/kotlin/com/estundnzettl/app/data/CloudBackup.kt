@@ -103,6 +103,7 @@ class AutoBackupManager(
 
     companion object {
         private const val TAG = "AutoBackup"
+        const val KEY_EASY_AUTO = "easy_auto_backup_enabled"
         const val KEY_CLOUD_FAIL_COUNT = "backup_fail_count"
         const val KEY_CLOUD_LAST_ERROR = "backup_last_error"
         /** [GoogleDriveErrorKind]-Name zum letzten Fehler; leer = unbekannt. */
@@ -258,7 +259,7 @@ class AutoBackupManager(
      * the local target.
      */
     private suspend fun writeLocalBackup(content: String) {
-        val folderOk = if (localFolder.hasPersistedTree()) localFolder.writeText(content) else true
+        val folderOk = if (localFolder.treeUri() != null) localFolder.writeText(content) else true
         writeInternalBackup(content)
         if (!folderOk) error("Chosen backup folder could not be written")
     }
@@ -292,12 +293,13 @@ class AutoBackupManager(
      * diesen Stand schon haben.
      */
     suspend fun performBackup(source: Source, targets: Set<Target> = ALL_TARGETS): Outcome {
+        if (source != Source.MANUAL && easyBackupPaused()) return Outcome(ran = false)
         val cloudActive = Target.GOOGLE_DRIVE in targets &&
             settings.getBoolean(SettingsRepository.Keys.CLOUD_SYNC_ENABLED)
         val localActive = Target.LOCAL in targets &&
             settings.getBoolean(SettingsRepository.Keys.LOCAL_BACKUP_ENABLED)
         val ncActive = Target.NEXTCLOUD in targets &&
-            settings.getBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED)
+            nextcloudBackupActive()
 
         if (!cloudActive && !localActive && !ncActive) return Outcome(ran = false)
 
@@ -317,7 +319,12 @@ class AutoBackupManager(
             if (sections.entries.isEmpty()) return Outcome(ran = false, skippedEmpty = true)
 
             val currentHash = hashSections(sections)
-            if (currentHash == lastHash && source == Source.AUTO) {
+            // The same content still needs delivering after a folder/account change.
+            val autoMarker = "$currentHash:${if (localActive) localFolder.treeUri() ?: "internal" else "off"}"
+            if (source == Source.AUTO && autoMarker == lastHash &&
+                (!cloudActive || settings.getString(KEY_CLOUD_UPLOADED_HASH) == currentHash) &&
+                (!ncActive || settings.getString(KEY_NC_UPLOADED_HASH) == currentHash)
+            ) {
                 return Outcome(ran = false, contentHash = currentHash)
             }
 
@@ -395,7 +402,7 @@ class AutoBackupManager(
                 }
             }
 
-            if (uploadNc) {
+            if (uploadNc && nextcloudBackupActive()) {
                 if (ncBlocked) {
                     allSatisfied = false
                 } else {
@@ -434,7 +441,7 @@ class AutoBackupManager(
             }
             // Nur ein Lauf über alle Ziele darf den AUTO-Skip auslösen.
             if (anySucceeded && allSatisfied && targets.containsAll(ALL_TARGETS)) {
-                lastHash = currentHash
+                lastHash = autoMarker
             }
             // Der Worker plant seine Wiederholung selbst (Result.retry).
             if (deferredTargets.isNotEmpty() && source != Source.BACKGROUND) {
@@ -475,10 +482,17 @@ class AutoBackupManager(
         return outcome
     }
 
+    private suspend fun easyBackupPaused(): Boolean = settings.getUserData()?.simpleMode == true &&
+        settings.getRaw(KEY_EASY_AUTO)?.toString() == "false"
+
+    private suspend fun nextcloudBackupActive(): Boolean =
+        settings.getBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED) && settings.getUserData()?.simpleMode == false
+
     /** Ohne bekannten Stand ([hash] = null) entscheidet erst der Worker. */
     private suspend fun cloudUploadPending(hash: String?): Boolean {
+        if (easyBackupPaused()) return false
         val drive = settings.getBoolean(SettingsRepository.Keys.CLOUD_SYNC_ENABLED)
-        val nc = settings.getBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED)
+        val nc = nextcloudBackupActive()
         if (hash == null) return drive || nc
         return (drive && settings.getString(KEY_CLOUD_UPLOADED_HASH) != hash) ||
             (nc && settings.getString(KEY_NC_UPLOADED_HASH) != hash)

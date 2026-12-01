@@ -1,5 +1,9 @@
 package com.estundnzettl.app.ui.settings
 
+import androidx.compose.material.icons.Icons
+
+import com.estundnzettl.app.SetupChapter
+import com.estundnzettl.app.R
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
@@ -35,21 +39,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.ContactMail
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,7 +52,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,6 +60,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -100,7 +95,6 @@ import com.estundnzettl.app.ui.tourTarget
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
-import com.estundnzettl.core.model.WORK_CODE_PRESETS
 import android.app.DatePickerDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -109,8 +103,6 @@ import com.estundnzettl.core.calc.daysAt
 import com.estundnzettl.core.calc.changeAt
 import com.estundnzettl.core.model.WorkScheduleChange
 import com.estundnzettl.core.model.WORK_MODELS
-import com.estundnzettl.core.calc.formatMonthlyTargetInput
-import com.estundnzettl.core.calc.parseMonthlyTargetInput
 import com.estundnzettl.core.model.UserData
 import java.io.ByteArrayOutputStream
 
@@ -127,12 +119,16 @@ fun SettingsScreen(
     viewModel: MainViewModel,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
+    chapter: SetupChapter? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val colors = LocalAppColors.current
     val t = LocalI18n.current
     val userData = state.userData ?: UserData()
     val expertMode = userData.expertMode
+    val classic = chapter == null
+    val pro = !userData.simpleMode
+    fun show(part: SetupChapter) = classic || chapter == part
 
     // Tour-Ziele + Scroll-Hook für die Einstellungen-Tour (Spotlight
     // scrollt die jeweilige Sektion mittig ins Bild)
@@ -144,78 +140,101 @@ fun SettingsScreen(
     }
     fun Modifier.tourSection(key: String) = tourTarget(tourTargets, "settings:$key")
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.tourSection("profile")) { ProfileSection(viewModel) }
-        Box(Modifier.tourSection("recording")) { RecordingModeSection(viewModel) }
-        WorkScheduleSection(viewModel)
-        Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel) }
-
-        // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
-        Box(Modifier.tourSection("calculation")) {
-            CollapsibleSettingsCard(
-                title = t.t("settings.locale.header"),
-                subtitle = t.t("settings.locale.subtitle"),
-                icon = { SectionIconBadge(Icons.Filled.Calculate, colors.accent) },
-                defaultExpanded = false,
-            ) {
-                if (expertMode) {
-                    LocaleSection(viewModel)
-                }
-                state.calculationConfig?.let { config ->
-                    val overtimeAccountPreview = remember(config, state.appData, state.userData, state.locale) {
-                        viewModel.currentOvertimeAccount()
-                    }
-                    CalculationSection(
-                        config = config.copy(weeklyTargetMinutes = state.userData.daysAt(LocalDate.now().toString(), state.locale).sum()),
-                        language = state.language,
-                        simpleMode = state.userData?.simpleMode == true,
-                        overtimeAccountPreview = overtimeAccountPreview,
-                        onPatch = viewModel::patchCalculationConfig,
-                        onRecalculate = viewModel::recalculateAllEntries,
-                        onMessage = { viewModel.showRawMessage(it) },
-                    )
-                }
-            }
-        }
-
-        Box(Modifier.tourSection("backup")) {
-            BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup)
-        }
-        CompanyBrandingSection(viewModel)
-        PdfArchiveSection(viewModel)
-        PreferredShareTargetSection()
-        Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel) }
-        ExpertModeSection(viewModel)
-        DiagnosticsSection(viewModel)
-        // Column statt Box: AppInfoSection besteht aus mehreren Karten +
-        // Footer — eine Box würde sie übereinander stapeln.
+    Column(modifier = Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.tourSection("help-card"),
+            modifier = Modifier
+                .fillMaxWidth().weight(1f)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AppInfoSection(viewModel)
-        }
+            if (chapter != null) {
+                Text(t.t("setup.step", "n" to (chapter.ordinal + 1), "total" to SetupChapter.entries.size), color = colors.textMuted)
+                Text(t.t("setup.${chapter.id}"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                Text(t.t("setup.hint"), color = colors.textSecondary)
+            }
+            if (show(SetupChapter.PROFILE)) Box(Modifier.tourSection("profile")) { ProfileSection(viewModel, expandedInitially = !classic) }
+            if (classic) Box(Modifier.tourSection("recording")) { RecordingModeSection(viewModel) }
+            if (classic && pro && state.setupProgress?.finished == false) {
+                ActionButton(label = t.t("setup.resume"), tint = colors.accent, outlined = true) { viewModel.openSetup() }
+            }
+            if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel)
+            if (chapter == SetupChapter.WEEK) LocaleSection(viewModel)
+            if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel) }
 
-        Spacer(Modifier.height(24.dp))
+            // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
+            if (pro && show(SetupChapter.RULES)) Box(Modifier.tourSection("calculation")) {
+                CollapsibleSettingsCard(
+                    title = t.t("settings.locale.header"),
+                    subtitle = t.t("settings.locale.subtitle"),
+                    icon = { ZettlBadge(R.drawable.zettl_calculation) },
+                    defaultExpanded = false,
+                ) {
+                    if (expertMode && classic) {
+                        LocaleSection(viewModel)
+                    }
+                    state.calculationConfig?.let { config ->
+                        val overtimeAccountPreview = remember(config, state.appData, state.userData, state.locale) {
+                            viewModel.currentOvertimeAccount()
+                        }
+                        CalculationSection(
+                            config = config.copy(weeklyTargetMinutes = state.userData.daysAt(LocalDate.now().toString(), state.locale).sum()),
+                            language = state.language,
+                            simpleMode = state.userData?.simpleMode == true,
+                            overtimeAccountPreview = overtimeAccountPreview,
+                            onPatch = viewModel::patchCalculationConfig,
+                            onRecalculate = viewModel::recalculateAllEntries,
+                            onMessage = { viewModel.showRawMessage(it) },
+                        )
+                    }
+                }
+            }
+
+            if (show(SetupChapter.BACKUP)) Box(Modifier.tourSection("backup")) {
+                BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup)
+            }
+            if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
+            if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
+            if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()
+            if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel) }
+            if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
+            if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
+            // Column statt Box: AppInfoSection besteht aus mehreren Karten +
+            // Footer — eine Box würde sie übereinander stapeln.
+            if (show(SetupChapter.OTHER)) Column(
+                modifier = Modifier.tourSection("help-card"),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppInfoSection(viewModel)
+            }
+
+            Spacer(Modifier.height(24.dp))
+        }
+        if (chapter != null) {
+            HorizontalDivider(color = colors.borderSubtle)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { viewModel.advanceSetup(false) }, modifier = Modifier.weight(1f)) { Text(t.t("setup.skip")) }
+                    androidx.compose.material3.Button(onClick = { viewModel.advanceSetup(true) }, modifier = Modifier.weight(1f)) {
+                        Text(t.t(if (chapter == SetupChapter.OTHER) "setup.finish" else "onboarding.nav.next"))
+                    }
+                }
+                TextButton(onClick = { viewModel.setView("dashboard") }, modifier = Modifier.fillMaxWidth()) { Text(t.t("setup.pause")) }
+            }
+        }
     }
 }
 
 // ─── 1. Profil ───────────────────────────────────────────────
 
 @Composable
-private fun ProfileSection(viewModel: MainViewModel) {
+private fun ProfileSection(viewModel: MainViewModel, expandedInitially: Boolean = false) {
     val state by viewModel.state.collectAsState()
     val colors = LocalAppColors.current
     val t = LocalI18n.current
     val context = LocalContext.current
     val userData = state.userData ?: UserData()
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(expandedInitially) }
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -261,7 +280,7 @@ private fun ProfileSection(viewModel: MainViewModel) {
                         }
                     } else {
                         Icon(
-                            Icons.Filled.Person, contentDescription = t.t("settings.profile.photoHint"),
+                            ImageVector.vectorResource(R.drawable.zettl_person), contentDescription = t.t("settings.profile.photoHint"),
                             tint = colors.accent, modifier = Modifier.size(32.dp),
                         )
                     }
@@ -380,15 +399,11 @@ private fun RecordingModeSection(viewModel: MainViewModel) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
     val simpleMode = state.userData?.simpleMode == true
-    val monthlyTarget = state.userData?.monthlyTargetMinutes
-    var targetInput by remember(monthlyTarget) { mutableStateOf(formatMonthlyTargetInput(monthlyTarget)) }
-    val targetInvalid = monthlyTarget != null && parseMonthlyTargetInput(targetInput) == null
-
     CollapsibleSettingsCard(
         title = t.t("settings.recordingMode.title"),
         subtitle = if (simpleMode) t.t("settings.recordingMode.subtitleSimple")
         else t.t("settings.recordingMode.subtitleCalculated"),
-        icon = { SectionIconBadge(Icons.Filled.Calculate, colors.accent) },
+        icon = { ZettlBadge(R.drawable.zettl_recording) },
         defaultExpanded = false,
     ) {
         ModeCard(
@@ -396,74 +411,19 @@ private fun RecordingModeSection(viewModel: MainViewModel) {
             description = t.t("settings.recordingMode.simpleDescription"),
             selected = simpleMode,
             tint = colors.accent,
-            icon = Icons.Filled.Checklist,
+            icon = ImageVector.vectorResource(R.drawable.zettl_codes),
         ) { viewModel.setSimpleMode(true) }
         ModeCard(
             title = t.t("settings.recordingMode.calculatedTitle"),
             description = t.t("settings.recordingMode.calculatedDescription"),
             selected = !simpleMode,
-            tint = colors.info,
-            icon = Icons.Filled.Calculate,
+            tint = colors.accent,
+            icon = ImageVector.vectorResource(R.drawable.zettl_calculation),
         ) { viewModel.setSimpleMode(false) }
 
-        if (simpleMode) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.accent.copy(alpha = 0.08f))
-                    .border(1.dp, colors.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            t.t("settings.recordingMode.monthlyTarget.title"),
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                        )
-                        Text(
-                            t.t("settings.recordingMode.monthlyTarget.description"),
-                            color = colors.textMuted,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                        )
-                    }
-                    Switch(
-                        checked = monthlyTarget != null,
-                        onCheckedChange = { enabled ->
-                            val value = if (enabled) 1800 else null
-                            targetInput = formatMonthlyTargetInput(value)
-                            viewModel.setUserData { it.copy(monthlyTargetMinutes = value) }
-                        },
-                    )
-                }
-                if (monthlyTarget != null) {
-                    OutlinedTextField(
-                        value = targetInput,
-                        onValueChange = { value ->
-                            targetInput = value
-                            parseMonthlyTargetInput(value)?.let { parsed ->
-                                viewModel.setUserData { it.copy(monthlyTargetMinutes = parsed) }
-                            }
-                        },
-                        label = { Text(t.t("settings.recordingMode.monthlyTarget.inputLabel")) },
-                        supportingText = {
-                            Text(
-                                t.t(
-                                    if (targetInvalid) "settings.recordingMode.monthlyTarget.invalid"
-                                    else "settings.recordingMode.monthlyTarget.hint"
-                                )
-                            )
-                        },
-                        isError = targetInvalid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+        if (!simpleMode && state.setupProgress?.finished != false) {
+            ActionButton(label = t.t("setup.start"), tint = colors.accent) {
+                viewModel.openSetup()
             }
         }
 
@@ -546,7 +506,7 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
     CollapsibleSettingsCard(
         title = t.t("settings.data.cardTitle") + if (userData.simpleMode) "" else " · ${hours(active)}",
         subtitle = t.t("settings.data.cardSubtitle"),
-        icon = { SectionIconBadge(Icons.Filled.CalendarMonth, colors.accent) },
+        icon = { ZettlBadge(R.drawable.zettl_clock) },
         defaultExpanded = false,
     ) {
         if (userData.simpleMode) {
@@ -669,10 +629,7 @@ private fun WorkCodesSection(viewModel: MainViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f),
             ) {
-                SectionIconBadge(
-                    icon = Icons.Filled.Checklist,
-                    tint = workCodesTint,
-                )
+                ZettlBadge(R.drawable.zettl_codes)
                 Text(
                     t.t("settings.workCodesCard.title"),
                     color = colors.textPrimary,
@@ -708,14 +665,10 @@ private fun BackupSection(
     val backupNeedsAttention = state.googleDrive.backupReconnectRequired ||
         state.backupHealth.googleDriveFailureCount > 0
     CollapsibleSettingsCard(
-        title = t.t("settings.backup.header"),
-        subtitle = t.t("settings.backup.subtitle"),
+        title = t.t(if (state.userData?.simpleMode == true) "setup.backup" else "settings.backup.header"),
+        subtitle = t.t(if (state.userData?.simpleMode == true) "setup.backupHint" else "settings.backup.subtitle"),
         icon = {
-            SectionIconBadge(
-                icon = if (backupNeedsAttention) Icons.Filled.Warning else Icons.Filled.Save,
-                tint = if (backupNeedsAttention) colors.negative else accent,
-                materialYouTint = if (backupNeedsAttention) colors.negative else colors.accent,
-            )
+            ZettlBadge(if (backupNeedsAttention) R.drawable.zettl_warning else R.drawable.zettl_backup)
         },
         defaultExpanded = false,
     ) {
@@ -890,7 +843,7 @@ private fun PreferredShareTargetSection() {
         subtitle = preferredLabel?.let {
             t.t("settings.shareTarget.current", "app" to it)
         } ?: t.t("settings.shareTarget.subtitle"),
-        icon = { SectionIconBadge(Icons.AutoMirrored.Filled.Send, colors.accent) },
+        icon = { ZettlBadge(R.drawable.zettl_send) },
         defaultExpanded = false,
     ) {
         ActionButton(
@@ -1118,14 +1071,7 @@ private fun ShareAppPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            SectionIconBadge(
-                                icon = if (target.isEmail) {
-                                    Icons.Filled.ContactMail
-                                } else {
-                                    Icons.AutoMirrored.Filled.Send
-                                },
-                                tint = colors.accent,
-                            )
+                            ZettlBadge(if (target.isEmail) R.drawable.zettl_mail else R.drawable.zettl_send)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     target.label,
@@ -1206,10 +1152,7 @@ private fun AppearanceSection(viewModel: MainViewModel) {
         title = t.t("settings.appearance.title"),
         subtitle = t.t("settings.appearance.subtitle"),
         icon = {
-            SectionIconBadge(
-                icon = Icons.Filled.ColorLens,
-                tint = Palette.Purple400,
-            )
+            ZettlBadge(R.drawable.zettl_appearance)
         },
         defaultExpanded = false,
     ) {
@@ -1335,10 +1278,7 @@ private fun ExpertModeSection(viewModel: MainViewModel) {
                 checked = expertMode,
                 accent = expertTint,
                 icon = {
-                    SectionIconBadge(
-                        icon = Icons.Filled.Build,
-                        tint = expertTint,
-                    )
+                    ZettlBadge(R.drawable.zettl_expert)
                 },
                 onToggle = { viewModel.setExpertMode(it) },
             )
@@ -1420,10 +1360,7 @@ private fun AppInfoSection(viewModel: MainViewModel) {
     AppCard {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionIconBadge(
-                    icon = Icons.Filled.Info,
-                    tint = Palette.Blue500,
-                )
+                ZettlBadge(R.drawable.zettl_help)
                 Text(t.t("settings.appInfo.sectionInfoTitle"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             ActionButton(label = t.t("settings.appInfo.playStore"), tint = colors.accentStrong) {
@@ -1445,10 +1382,7 @@ private fun AppInfoSection(viewModel: MainViewModel) {
     AppCard {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionIconBadge(
-                    icon = Icons.Filled.Public,
-                    tint = Palette.Purple500,
-                )
+                ZettlBadge(R.drawable.zettl_web)
                 Text(t.t("settings.appInfo.sectionAboutTitle"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
             ActionButton(label = t.t("settings.appInfo.privacy"), tint = colors.textSecondary, outlined = true) {
@@ -1499,11 +1433,7 @@ private fun AppInfoSection(viewModel: MainViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SectionIconBadge(
-                    icon = Icons.Filled.Warning,
-                    tint = colors.danger,
-                    materialYouTint = colors.danger,
-                )
+                ZettlBadge(R.drawable.zettl_warning)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),

@@ -80,7 +80,6 @@ import com.estundnzettl.core.calc.OvertimeAccountSuggestion
 import com.estundnzettl.core.calc.VacationBalance
 import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.calculateDisplayedDayMinutes
-import com.estundnzettl.core.calc.calculateMonthlyTargetProgress
 import com.estundnzettl.core.calc.calculatePeriodStats
 import com.estundnzettl.core.calc.formatHalfDays
 import com.estundnzettl.core.calc.formatSignedDurationInput
@@ -172,7 +171,6 @@ fun DashboardScreen(
                     currentMonth = currentMonth,
                     appData = appData,
                     simpleMode = simpleMode,
-                    monthlyTargetMinutes = userData?.monthlyTargetMinutes,
                     javaLocale = javaLocale,
                     language = language,
                     onChangeMonth = onChangeMonth,
@@ -268,7 +266,6 @@ private fun MonthStatsCard(
     currentMonth: YearMonth,
     appData: AppData,
     simpleMode: Boolean,
-    monthlyTargetMinutes: Int?,
     javaLocale: JavaLocale,
     language: String,
     onChangeMonth: (Long) -> Unit,
@@ -279,10 +276,6 @@ private fun MonthStatsCard(
     val t = LocalI18n.current
     val stats = appData.stats
     val overtime = appData.overtime
-    val monthlyProgress = calculateMonthlyTargetProgress(
-        actualMinutes = stats.totalIst,
-        userData = UserData(simpleMode = simpleMode, monthlyTargetMinutes = monthlyTargetMinutes),
-    )
     val monthLabel = currentMonth.month.getDisplayName(TextStyle.FULL_STANDALONE, javaLocale)
         .replaceFirstChar { it.uppercase(javaLocale) } + " " + currentMonth.year
 
@@ -330,7 +323,7 @@ private fun MonthStatsCard(
                 verticalAlignment = Alignment.Bottom,
             ) {
                 Column {
-                    StatLabel(t.t("dashboard.actual"), colors)
+                    StatLabel(t.t(if (simpleMode) "dashboard.total" else "dashboard.actual"), colors)
                     Text(
                         formatTime(stats.totalIst),
                         color = colors.textPrimary,
@@ -340,28 +333,7 @@ private fun MonthStatsCard(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                if (monthlyProgress != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            StatLabel(t.t("dashboard.monthlyTarget"), colors)
-                            Text(formatTime(monthlyProgress.targetMinutes), color = colors.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            StatLabel(
-                                when {
-                                    monthlyProgress.exceededMinutes > 0 -> t.t("dashboard.monthlyExceeded")
-                                    monthlyProgress.remainingMinutes > 0 -> t.t("dashboard.monthlyRemaining")
-                                    else -> t.t("dashboard.monthlyReached")
-                                }, colors,
-                            )
-                            Text(
-                                formatTime(if (monthlyProgress.exceededMinutes > 0) monthlyProgress.exceededMinutes else monthlyProgress.remainingMinutes),
-                                color = if (monthlyProgress.remainingMinutes == 0) colors.positive else colors.textSecondary,
-                                fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                } else if (!simpleMode) {
+                if (!simpleMode) {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(horizontalAlignment = Alignment.End) {
                             StatLabel(t.t("dashboard.target"), colors)
@@ -389,15 +361,14 @@ private fun MonthStatsCard(
 
             WorkedDays(appData.workedDates.size)
 
-            if (!simpleMode || monthlyProgress != null) {
+            if (!simpleMode) {
                 // Durchgehender Balken wie das Original (motion.div: Breite
                 // animiert beim Einblenden von 0 auf den Prozentwert).
                 var progressStarted by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { progressStarted = true }
                 val progressFraction by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = if (progressStarted) {
-                        (monthlyProgress?.progressPercent
-                            ?: appData.progressPercent.toFloat()).div(100f).coerceIn(0f, 1f)
+                        appData.progressPercent.toFloat().div(100f).coerceIn(0f, 1f)
                     } else {
                         0f
                     },
@@ -419,7 +390,7 @@ private fun MonthStatsCard(
                             .fillMaxHeight()
                             .fillMaxWidth(progressFraction)
                             .clip(RoundedCornerShape(5.dp))
-                            .background(if (monthlyProgress != null || overtime >= 0) colors.positive else colors.negative),
+                            .background(if (overtime >= 0) colors.positive else colors.negative),
                     )
                 }
             }
@@ -1204,13 +1175,13 @@ private fun DayCard(
     if (cardEntry != null) {
         SwipeToDelete(onDelete = { onDeleteEntry(cardEntry) }, shape = RoundedCornerShape(12.dp)) {
             DayCardContent(
-                date, sortedEntries, daySum, dayBalance, rowSwipe = false, workCodeLabelMap, javaLocale,
+                date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = false, workCodeLabelMap, javaLocale,
                 onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments,
             )
         }
     } else {
         DayCardContent(
-            date, sortedEntries, daySum, dayBalance, rowSwipe = true, workCodeLabelMap, javaLocale,
+            date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = true, workCodeLabelMap, javaLocale,
             onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments,
         )
     }
@@ -1222,6 +1193,7 @@ private fun DayCardContent(
     sortedEntries: List<Entry>,
     daySum: Int,
     dayBalance: Int?,
+    simpleMode: Boolean,
     rowSwipe: Boolean,
     workCodeLabelMap: Map<Int, String>,
     javaLocale: JavaLocale,
@@ -1265,6 +1237,7 @@ private fun DayCardContent(
             Column(modifier = Modifier.weight(1f)) {
                 sortedEntries.forEachIndexed { index, entry ->
                     EntryRow(
+                        simpleMode = simpleMode,
                         entry = entry,
                         swipeToDelete = rowSwipe,
                         showDivider = index < sortedEntries.size - 1,
@@ -1425,6 +1398,7 @@ private fun MissingDayCard(day: MissingWorkDay, javaLocale: JavaLocale, onAdd: (
 
 @Composable
 private fun EntryRow(
+    simpleMode: Boolean,
     entry: Entry,
     swipeToDelete: Boolean,
     showDivider: Boolean,
@@ -1526,10 +1500,10 @@ private fun EntryRow(
                             }
                         }
                     }
-                    if (codeLine.isNotEmpty()) {
+                    if (!simpleMode && codeLine.isNotEmpty()) {
                         Text(codeLine, color = colors.textMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
-                    if (!isHoliday) {
+                    if (!simpleMode && !isHoliday) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),

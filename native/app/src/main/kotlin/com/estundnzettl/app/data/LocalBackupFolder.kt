@@ -6,6 +6,8 @@ import android.net.Uri
 import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
@@ -17,7 +19,26 @@ import java.time.LocalDate
 class LocalBackupFolder(
     private val context: Context,
     private val settings: SettingsRepository,
+    private val archive: Boolean = false,
 ) {
+
+    private val treeKey get() = if (archive) KEY_PDF_TREE_URI else KEY_TREE_URI
+    private val otherKey get() = if (archive) KEY_TREE_URI else KEY_PDF_TREE_URI
+
+    // Previously enabled PDFs followed the backup folder. Snapshot that destination once,
+    // before either picker can change it (including switching off local backup).
+    private suspend fun preserveLegacyArchiveFolder() {
+        if (settings.getString(KEY_PDF_TREE_URI) == null) {
+            settings.setString(KEY_PDF_TREE_URI, legacyArchiveFolder(
+                settings.getBoolean(PdfArchiveManager.KEY_LOCAL), settings.getString(KEY_TREE_URI),
+            ))
+        }
+    }
+
+    suspend fun treeUri(): String? = folderLock.withLock {
+        preserveLegacyArchiveFolder()
+        settings.getString(treeKey)?.takeIf { it.isNotBlank() }
+    }
 
     suspend fun hasPersistedTree(): Boolean {
         val uri = readUri() ?: return false
@@ -28,24 +49,33 @@ class LocalBackupFolder(
 
     suspend fun persist(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         if (uri.scheme != "content") return@withContext false
-        val flags = PERSIST_FLAGS
-        val granted = runCatching {
-            context.contentResolver.takePersistableUriPermission(uri, flags)
-            context.contentResolver.persistedUriPermissions.any { permission ->
-                permission.uri == uri && permission.isWritePermission
-            }
-        }.getOrDefault(false)
-        if (!granted) return@withContext false
-        settings.setString(KEY_TREE_URI, uri.toString())
+        folderLock.withLock {
+            val granted = runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, PERSIST_FLAGS)
+                context.contentResolver.persistedUriPermissions.any { permission ->
+                    permission.uri == uri && permission.isReadPermission && permission.isWritePermission
+                }
+            }.getOrDefault(false)
+            if (!granted) return@withContext false
+            preserveLegacyArchiveFolder()
+            val old = settings.getString(treeKey)
+            settings.setString(treeKey, uri.toString())
+            releaseUnused(old)
+        }
         true
     }
 
-    suspend fun clear() {
-        val uri = readUri()
-        if (uri != null) {
-            runCatching { context.contentResolver.releasePersistableUriPermission(uri, PERSIST_FLAGS) }
+    suspend fun clear() = folderLock.withLock {
+        preserveLegacyArchiveFolder()
+        val old = settings.getString(treeKey)
+        settings.setString(treeKey, "")
+        releaseUnused(old)
+    }
+
+    private suspend fun releaseUnused(old: String?) {
+        if (canReleaseTree(old, settings.getString(treeKey), settings.getString(otherKey))) {
+            runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(old), PERSIST_FLAGS) }
         }
-        settings.delete(KEY_TREE_URI)
     }
 
     /** Writes the canonical backup file and one dated copy into the chosen folder. */
@@ -71,7 +101,7 @@ class LocalBackupFolder(
     }
 
     private suspend fun readUri(): Uri? =
-        settings.getString(KEY_TREE_URI)?.takeIf { it.isNotEmpty() }?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        treeUri()?.let { runCatching { Uri.parse(it) }.getOrNull() }
 
     private suspend fun backupDirectory(): DocumentFile? {
         val uri = readUri() ?: return null
@@ -141,6 +171,8 @@ class LocalBackupFolder(
 
     companion object {
         private const val TAG = "LocalBackupFolder"
+        private val folderLock = Mutex()
+        const val KEY_PDF_TREE_URI = "local_pdf_archive_tree_uri"
         const val KEY_TREE_URI = "local_backup_tree_uri"
         const val FOLDER_NAME = "eStundnzettl"
         const val FILE_NAME = "estundnzettl_backup.json"
@@ -163,3 +195,9 @@ internal fun chooseBackupFileName(names: List<String>): String? {
         .filter { it.startsWith("estundnzettl_backup_") && it.endsWith(".json") }
         .maxOrNull()
 }
+
+internal fun legacyArchiveFolder(localPdfEnabled: Boolean, oldBackupFolder: String?): String =
+    if (localPdfEnabled) oldBackupFolder.orEmpty() else ""
+
+internal fun canReleaseTree(old: String?, current: String?, other: String?): Boolean =
+    !old.isNullOrBlank() && old != current && old != other

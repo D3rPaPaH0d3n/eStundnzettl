@@ -384,7 +384,7 @@ private fun AppToast(snackbarData: androidx.compose.material3.SnackbarData) {
 
 /** Settings-Route mit SAF-Export/-Import (Storage Access Framework). */
 @Composable
-private fun SettingsRoute(viewModel: MainViewModel) {
+private fun SettingsRoute(viewModel: MainViewModel, chapter: SetupChapter? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val t = LocalI18n.current
@@ -428,6 +428,7 @@ private fun SettingsRoute(viewModel: MainViewModel) {
 
     SettingsScreen(
         viewModel = viewModel,
+        chapter = chapter,
         onExportBackup = { exportLauncher.launch(BackupRepository.FILENAME) },
         onImportBackup = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
     )
@@ -441,11 +442,12 @@ private fun MainScreen(viewModel: MainViewModel) {
 
     // Hardware-Back: von Unteransichten zurück zum Dashboard
     BackHandler(enabled = state.view != "dashboard") {
-        viewModel.setView("dashboard")
+        if (state.view == "setup") viewModel.backFromSetup() else viewModel.setView("dashboard")
     }
 
     // Header-Titel — bewusst hartkodiert wie getHeaderTitle in useAppState.ts
     val headerTitle = when (state.view) {
+        "setup" -> t.t("setup.title")
         "settings" -> t.t("header.settingsTitle")
         "add" -> if (state.form.editingEntry != null) {
             t.t("header.editEntryTitle")
@@ -501,7 +503,7 @@ private fun MainScreen(viewModel: MainViewModel) {
                 AppHeader(
                     view = state.view,
                     headerTitle = headerTitle,
-                    onNavigateBack = { viewModel.setView("dashboard") },
+                    onNavigateBack = { if (state.view == "setup") viewModel.backFromSetup() else viewModel.setView("dashboard") },
                     onOpenSettings = { viewModel.setView("settings") },
                     onOpenReport = { viewModel.setView("report") },
                 )
@@ -561,6 +563,9 @@ private fun MainScreen(viewModel: MainViewModel) {
                         onAddWorkCode = viewModel::addWorkCode,
                     )
 
+                    "setup" -> androidx.compose.runtime.key(state.setupProgress?.chapter) {
+                        SettingsRoute(viewModel, state.setupProgress?.chapter ?: SetupChapter.PROFILE)
+                    }
                     "settings" -> SettingsRoute(viewModel)
 
                     "report" -> ReportScreen(viewModel)

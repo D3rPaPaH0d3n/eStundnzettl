@@ -7,7 +7,7 @@ import com.estundnzettl.core.model.WorkCode
 import java.time.LocalDate
 import java.util.Locale
 
-private fun Entry.isOrdinaryWork(): Boolean =
+fun Entry.isOrdinaryWork(): Boolean =
     type == EntryType.WORK && code != WorkCodes.DRIVE && code != WorkCodes.ARRIVAL
 
 private val latestEntryComparator = Comparator<Entry> { left, right ->

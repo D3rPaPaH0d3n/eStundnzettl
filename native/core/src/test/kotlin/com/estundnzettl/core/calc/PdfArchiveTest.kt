@@ -160,6 +160,13 @@ class PdfArchiveTest {
     }
 
     @Test
+    fun `Easy archive does not add paid holiday entries`() {
+        val holidays = generateHolidayEntries(2025, 5, userData.copy(simpleMode = true), getLocale("at"),
+            currentDate = LocalDate.of(2025, 5, 31))
+        assertTrue(holidays.isEmpty())
+    }
+
+    @Test
     fun `no future holidays in current month`() {
         val locale = getLocale("at")
         val out = generateHolidayEntries(2025, 5, userData, locale, null, LocalDate.of(2025, 4, 30))

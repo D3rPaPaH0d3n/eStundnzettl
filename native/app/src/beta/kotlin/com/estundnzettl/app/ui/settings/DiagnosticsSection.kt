@@ -1,5 +1,6 @@
 package com.estundnzettl.app.ui.settings
 
+import com.estundnzettl.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +69,7 @@ fun DiagnosticsSection(viewModel: MainViewModel) {
     CollapsibleSettingsCard(
         title = t.t("settings.diagnostics.title"),
         subtitle = t.t("settings.diagnostics.subtitle"),
-        icon = { SectionIconBadge(Icons.Outlined.BugReport, colors.textMuted) },
+        icon = { ZettlBadge(R.drawable.zettl_diagnostics) },
         defaultExpanded = false,
     ) {
         // Die Karte lädt erst, wenn sie tatsächlich aufgeklappt wird —

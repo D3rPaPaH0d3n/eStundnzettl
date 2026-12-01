@@ -207,6 +207,7 @@ fun CalculationSection(
 
         // Ohne Soll (einfacher Modus) gibt es keinen Saldo zum Übertragen
         if (!simpleMode) {
+            VacationOpeningEditor(config, language, onPatch)
             OvertimeAccountEditor(config, t, language, overtimeAccountPreview, onPatch)
         }
 

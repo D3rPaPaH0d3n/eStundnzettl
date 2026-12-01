@@ -219,6 +219,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     val s by viewModel.state.collectAsState()
 
     val userData = s.userData
+    val simpleMode = userData?.simpleMode == true
     val locale = s.locale
     val config = s.calculationConfig
     val month = s.currentMonth
@@ -230,14 +231,14 @@ fun ReportScreen(viewModel: MainViewModel) {
 
     // Komplette Liste mit Krank-Korrektur — für die Wochen-Stats
     val allCorrected = remember(s.appData, userData, locale, config) {
-        applyEffectiveDurations(viewModel.rawAllEntries(), userData, locale, config)
+        if (simpleMode) emptyList() else applyEffectiveDurations(viewModel.rawAllEntries(), userData, locale, config)
     }
 
     // Filter: null = ganzer Monat, sonst KW (Startwert wie PrintReport:
     // aktueller Monat → aktuelle Woche)
-    var filterWeek by remember {
+    var filterWeek by remember(simpleMode) {
         mutableStateOf(
-            if (month == YearMonth.now()) getWeekNumber(LocalDate.now()) else null,
+            if (!simpleMode && month == YearMonth.now()) getWeekNumber(LocalDate.now()) else null,
         )
     }
 
@@ -294,7 +295,8 @@ fun ReportScreen(viewModel: MainViewModel) {
 
     // Direkt aus dem ViewModel-State: frisch hochgeladene Dokumente landen
     // sofort im Bericht (appData ändert sich beim Hochladen nicht).
-    val reportAttachments = remember(filteredEntries, s.attachments) {
+    val reportAttachments = remember(filteredEntries, s.attachments, simpleMode) {
+        if (simpleMode) return@remember emptyList()
         val ids = filteredEntries.map { it.id }.toSet()
         s.attachments.filter { it.entryId in ids }
     }
@@ -307,7 +309,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     var filterMenuOpen by remember { mutableStateOf(false) }
     var monthPickerOpen by remember { mutableStateOf(false) }
     var shareHandoffVisible by remember { mutableStateOf(false) }
-    val storedPreferredShareComponent = if (ShareHandoffStore.usePreferredTarget(context)) {
+    val storedPreferredShareComponent = if (!simpleMode && ShareHandoffStore.usePreferredTarget(context)) {
         ShareHandoffStore.preferredComponent(context)
     } else {
         null
@@ -346,10 +348,10 @@ fun ReportScreen(viewModel: MainViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val layoutTogglesAvailable = (userData?.expertMode == true) && config != null
+    val layoutTogglesAvailable = !simpleMode && (userData?.expertMode == true) && config != null
 
     // ── PDF-Generierung + Vorschau-Render ───────────────────────────
-    var pdfBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pdfBytes by remember(filteredEntries, userData, month, filterWeek, customNote, reportAttachments, config) { mutableStateOf<ByteArray?>(null) }
     var previewDoc by remember { mutableStateOf<ReportPreviewDocument?>(null) }
     val currentPreviewDoc = previewDoc
     DisposableEffect(currentPreviewDoc) {
@@ -452,7 +454,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     fun buildShareMessage(): String {
         val name = userData?.name?.trim().orEmpty()
         val period = buildSharePeriod()
-        val template = ShareHandoffStore.customMessageTemplate(context) ?: if (name.isEmpty()) {
+        val template = (if (simpleMode) null else ShareHandoffStore.customMessageTemplate(context)) ?: if (name.isEmpty()) {
             i18n.t("reports.shareMessage.bodyWithoutName")
         } else {
             i18n.t("reports.shareMessage.body")
@@ -463,7 +465,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     fun buildShareSubject(): String {
         val period = buildSharePeriod()
         val name = userData?.name?.trim().orEmpty()
-        val template = ShareHandoffStore.customSubjectTemplate(context)
+        val template = (if (simpleMode) null else ShareHandoffStore.customSubjectTemplate(context))
             ?: i18n.t("reports.shareMessage.subject")
         return ShareTemplateRenderer.render(template, period, name)
             .trim()
@@ -555,6 +557,12 @@ fun ReportScreen(viewModel: MainViewModel) {
             intent.putExtra(Intent.EXTRA_SUBJECT, shareSubject)
             intent.putExtra(Intent.EXTRA_TEXT, buildShareMessage())
             intent.putExtra(Intent.EXTRA_TITLE, shareSubject)
+            if (simpleMode) {
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(Intent.createChooser(intent, i18n.t("reports.title")))
+                viewModel.onReportExported()
+                return
+            }
             ShareHandoffStore.emailRecipient(context)
                 .trim()
                 .takeIf { Patterns.EMAIL_ADDRESS.matcher(it).matches() }
@@ -667,7 +675,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     }
 
     // Einmaliger Hinweis beim ersten Öffnen (modales Popup wie das Original)
-    FirstOpenHint(
+    if (!simpleMode) FirstOpenHint(
         viewModel = viewModel,
         storageKey = "estundnzettl_hint_report_seen_v2",
         title = i18n.t("hints.reportTitle"),
@@ -1054,7 +1062,7 @@ fun ReportScreen(viewModel: MainViewModel) {
                 .clip(CircleShape)
                 .background(viewerColors.primaryAccent)
                 .border(2.dp, viewerColors.onPrimary.copy(alpha = 0.28f), CircleShape)
-                .clickable { if (pdfBytes != null) exportDialogOpen = true }
+                .clickable(enabled = pdfBytes != null) { exportDialogOpen = true }
                 .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1066,7 +1074,7 @@ fun ReportScreen(viewModel: MainViewModel) {
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                i18n.t("reports.exportButton"),
+                i18n.t(if (simpleMode) "reports.easyExportButton" else "reports.exportButton"),
                 color = viewerColors.onPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,

@@ -45,6 +45,7 @@ fun generateHolidayEntries(
     config: CalculationConfig? = null,
     currentDate: LocalDate = LocalDate.now(),
 ): List<Entry> {
+    if (userData?.simpleMode == true) return emptyList()
     val holidayMap = getHolidayData(year, locale, config)
     val daysInMonth = LocalDate.of(year, month, 1).lengthOfMonth()
     val todayStr = "%04d-%02d-%02d".format(currentDate.year, currentDate.monthValue, currentDate.dayOfMonth)
@@ -149,7 +150,10 @@ fun hashMonthContent(
                 put("complete", account.isComplete)
             })
         }
-        vacationBalance?.let { put("vacationUsedHalfDays", it.usedHalfDays) }
+        vacationBalance?.let {
+            put("vacationUsedHalfDays", it.usedHalfDays)
+            if (it.opening != null) put("vacationUsedThroughOpening", it.usedThroughOpeningHalfDays)
+        }
         putJsonArray("workCodes") {
             workCodes.sortedBy { it.id }.forEach { code ->
                 add(buildJsonObject {

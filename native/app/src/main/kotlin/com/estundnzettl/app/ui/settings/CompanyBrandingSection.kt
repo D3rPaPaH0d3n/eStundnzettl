@@ -1,5 +1,6 @@
 package com.estundnzettl.app.ui.settings
 
+import com.estundnzettl.app.R
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -15,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +94,7 @@ fun CompanyBrandingSection(viewModel: MainViewModel) {
     CollapsibleSettingsCard(
         title = t.t("settings.branding.title"),
         subtitle = t.t("settings.branding.subtitle"),
-        icon = { SectionIconBadge(Icons.Filled.Business, colors.info) },
+        icon = { ZettlBadge(R.drawable.zettl_company) },
         defaultExpanded = false,
     ) {
         SettingsToggleRow(

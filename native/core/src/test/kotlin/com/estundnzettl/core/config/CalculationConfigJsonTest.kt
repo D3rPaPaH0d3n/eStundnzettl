@@ -8,6 +8,7 @@ import com.estundnzettl.core.model.OvertimeAccountPayout
 import com.estundnzettl.core.model.OvertimeMode
 import com.estundnzettl.core.model.PdfDisplayConfig
 import com.estundnzettl.core.model.UserData
+import com.estundnzettl.core.model.VacationOpeningBalance
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -25,6 +26,18 @@ class CalculationConfigJsonTest {
     private val fallback = getDefaultCalculationConfig(austriaLocale, listOf(0, 510, 510, 510, 510, 270, 0))
 
     private fun parse(json: String) = Json.parseToJsonElement(json)
+
+    @Test
+    fun `Resturlaub uebersteht Backup und fehlt im alten Format`() {
+        assertFalse("vacationOpening" in fallback.toJson())
+        val config = fallback.copy(vacationOpening = VacationOpeningBalance("2026-09-16", 11))
+        assertEquals(config, coerceCalculationConfig(config.toJson(), fallback))
+        for (invalid in listOf(
+            """{"date":"2026-02-31","remainingHalfDays":10}""",
+            """{"date":"2026-09-16","remainingHalfDays":0.5}""",
+            """{"date":"2026-09-16","remainingHalfDays":-1}""",
+        )) assertNull(coerceCalculationConfig(parse("""{"vacationOpening":$invalid}"""), fallback).vacationOpening)
+    }
 
     @Test
     fun `akzeptiert eine gueltige Config unveraendert`() {

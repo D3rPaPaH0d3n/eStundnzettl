@@ -86,8 +86,17 @@ fun AppHeader(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = t.t("header.backToOverview"),
+                            contentDescription = t.t(if (view == "settings") "common.back" else "header.backToOverview"),
                             tint = colors.headerContent,
+                        )
+                    }
+                    if (view == "settings") {
+                        // Same artwork and treatment as the dashboard; retain the back button.
+                        Image(
+                            painter = painterResource(R.drawable.app_logo),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                            colorFilter = ColorFilter.tint(colors.headerContent),
                         )
                     }
                 } else {
@@ -100,6 +109,16 @@ fun AppHeader(
                 }
 
                 Column {
+                    if (view == "settings") {
+                        Text(
+                            text = "eStundnzettl",
+                            color = colors.headerContent,
+                            fontFamily = AppNameFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            lineHeight = 25.sp,
+                        )
+                    }
                     Text(
                         text = headerTitle,
                         color = colors.headerContent,

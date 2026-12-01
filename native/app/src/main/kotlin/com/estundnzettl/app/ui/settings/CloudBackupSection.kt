@@ -50,12 +50,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/**
- * Cloud-Backup-Bereich innerhalb der "Backup & Export"-Karte —
- * Port des Nextcloud-/Local-/Status-Teils von BackupSettings.tsx.
- * Google Drive erscheint als Platzhalter, bis die OAuth-Anbindung
- * der nativen App eingerichtet ist.
- */
+/** Data backups. Changing recording mode affects the controls, never the saved targets. */
 @Composable
 fun CloudBackupContent(viewModel: MainViewModel) {
     val colors = LocalAppColors.current
@@ -63,12 +58,16 @@ fun CloudBackupContent(viewModel: MainViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsState()
+    val simpleMode = state.userData?.simpleMode == true
     val nc = state.nextcloud
     val playServicesAvailable =
         state.googleDrive.playServices == GooglePlayServicesStatus.AVAILABLE
 
     var serverUrl by remember { mutableStateOf("") }
+    var easyAutomatic by remember { mutableStateOf(false) }
+    var pdfFolder by remember { mutableStateOf<String?>(null) }
     var localEnabled by remember { mutableStateOf(false) }
+    var folderLabel by remember { mutableStateOf<String?>(null) }
     var lastBackup by remember { mutableStateOf("") }
     var ncLastError by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
@@ -82,12 +81,11 @@ fun CloudBackupContent(viewModel: MainViewModel) {
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         if (uri == null) {
-            localEnabled = false
             toast(t.t("settings.backup.toast.folderCancelled"), UiMessageTone.WARNING)
         } else {
             scope.launch {
                 val linked = viewModel.adoptLocalBackupFolder(uri)
-                localEnabled = linked
+                if (linked) localEnabled = true
                 if (linked) {
                     toast(t.t("settings.backup.toast.localActivated"), UiMessageTone.SUCCESS)
                 } else {
@@ -98,10 +96,14 @@ fun CloudBackupContent(viewModel: MainViewModel) {
         }
     }
 
-    LaunchedEffect(refreshTick, nc.connected) {
+    LaunchedEffect(refreshTick, nc.connected, state.googleDrive.backupConnected, simpleMode) {
         // The switch shows the flag the backup run uses. Local backup that
         // was turned on before folders existed has no folder and still runs.
         localEnabled = viewModel.settings.getBoolean(SettingsRepository.Keys.LOCAL_BACKUP_ENABLED)
+        easyAutomatic = if (viewModel.settings.getRaw(AutoBackupManager.KEY_EASY_AUTO) == null)
+            localEnabled || state.googleDrive.backupConnected else viewModel.settings.getBoolean(AutoBackupManager.KEY_EASY_AUTO)
+        pdfFolder = viewModel.chosenFolderLabel(forPdf = true)
+        folderLabel = viewModel.chosenFolderLabel(forPdf = false)
         lastBackup = viewModel.settings.getString(AutoBackupManager.KEY_LAST_BACKUP) ?: ""
         ncLastError = viewModel.settings.getString(AutoBackupManager.KEY_NC_LAST_ERROR) ?: ""
     }
@@ -137,223 +139,253 @@ fun CloudBackupContent(viewModel: MainViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
-        // ── Google Drive ────────────────────────────────────────
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                if (state.googleDrive.backupConnected) Icons.Filled.CloudDone else Icons.Filled.Cloud,
-                contentDescription = null,
-                tint = when {
-                    !playServicesAvailable -> colors.danger
-                    state.googleDrive.backupReconnectRequired -> colors.danger
-                    driveFailureCount > 0 -> colors.negative
-                    state.googleDrive.backupConnected -> colors.positive
-                    else -> colors.textFaint
-                },
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Google Drive", color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                if (!playServicesAvailable) {
-                    Text(
-                        t.t(state.googleDrive.playServices.messageKey()),
-                        color = colors.danger,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        t.t("settings.backup.gdrive.alternativesHint"),
-                        color = colors.textMuted,
-                        fontSize = 12.sp,
-                    )
-                    ActionButton(
-                        label = t.t("settings.backup.gdrive.unavailableButton"),
-                        tint = colors.textFaint,
-                        enabled = false,
-                    ) {}
-                } else if (state.googleDrive.backupReconnectRequired) {
-                    Text(
-                        t.t("settings.backup.warning.gdriveReconnect"),
-                        color = colors.danger,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (driveLastError.isNotBlank()) {
-                        GoogleDriveErrorReason(driveLastErrorKind, driveLastError)
-                    }
-                    ActionButton(label = t.t("settings.backup.gdrive.connect"), tint = colors.accent) {
-                        viewModel.connectGoogleDrive(forPdfArchive = false)
-                    }
-                } else if (state.googleDrive.backupConnected) {
-                    Text(
-                        t.t("settings.backup.gdrive.connectedAs", "label" to state.googleDrive.backupEmail),
-                        color = colors.positive, fontSize = 12.sp,
-                    )
-                    Text(
-                        t.t("settings.backup.gdrive.activeAppData"),
-                        color = colors.textMuted, fontSize = 12.sp,
-                    )
-                    if (driveFailureCount > 0) {
-                        GoogleDriveHealthNotice(
-                            failureCount = driveFailureCount,
-                            lastSuccess = driveLastSuccess,
-                            errorKind = driveLastErrorKind,
-                            errorDetail = driveLastError,
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            ActionButton(
-                                label = t.t(
-                                    if (testingDrive) "settings.backup.gdrive.testing"
-                                    else "settings.backup.gdrive.testConnection"
-                                ),
-                                tint = colors.info,
-                                enabled = !testingDrive,
-                            ) {
-                                testingDrive = true
-                                scope.launch {
-                                    viewModel.testGoogleDriveBackup()
-                                    testingDrive = false
-                                    refreshTick++
-                                }
-                            }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            ActionButton(label = t.t("settings.backup.gdrive.disconnect"), tint = colors.danger) {
-                                viewModel.disconnectGoogleDrive(forPdfArchive = false)
-                                refreshTick++
-                            }
-                        }
-                    }
-                } else {
-                    Text(
-                        t.t("settings.backup.gdrive.notConnected"),
-                        color = colors.textMuted, fontSize = 12.sp,
-                    )
-                    // Letzter Verbindungsversuch gescheitert: Ursache statt Rätselraten
-                    if (driveLastError.isNotBlank()) {
-                        GoogleDriveErrorReason(driveLastErrorKind, driveLastError)
-                    }
-                    ActionButton(label = t.t("settings.backup.gdrive.connect"), tint = colors.accent) {
-                        viewModel.connectGoogleDrive(forPdfArchive = false)
-                    }
-                }
-            }
+        if (simpleMode) SettingsToggleRow(t.t("setup.autoBackup"), t.t("setup.backupHint"), easyAutomatic, colors.accent) { enabled ->
+            easyAutomatic = enabled
+            scope.launch { viewModel.setEasyAutomaticBackup(enabled) }
         }
-
-        // ── Nextcloud ───────────────────────────────────────────
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(
-                if (nc.connected) Icons.Filled.CloudDone else Icons.Filled.Cloud,
-                contentDescription = null,
-                tint = if (nc.connected) colors.positive else colors.textFaint,
-            )
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Nextcloud", color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-
-                when {
-                    nc.connected -> {
+        if (!simpleMode || easyAutomatic) {
+            // ── Google Drive ────────────────────────────────────────
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    if (state.googleDrive.backupConnected) Icons.Filled.CloudDone else Icons.Filled.Cloud,
+                    contentDescription = null,
+                    tint = when {
+                        !playServicesAvailable -> colors.danger
+                        state.googleDrive.backupReconnectRequired -> colors.danger
+                        driveFailureCount > 0 -> colors.negative
+                        state.googleDrive.backupConnected -> colors.positive
+                        else -> colors.textFaint
+                    },
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Google Drive", color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    if (!playServicesAvailable) {
                         Text(
-                            t.t("settings.backup.nextcloud.connectedAs", "user" to nc.user),
+                            t.t(state.googleDrive.playServices.messageKey()),
+                            color = colors.danger,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (!simpleMode) Text(
+                            t.t("settings.backup.gdrive.alternativesHint"),
+                            color = colors.textMuted,
+                            fontSize = 12.sp,
+                        )
+                        ActionButton(
+                            label = t.t("settings.backup.gdrive.unavailableButton"),
+                            tint = colors.textFaint,
+                            enabled = false,
+                        ) {}
+                    } else if (state.googleDrive.backupReconnectRequired) {
+                        Text(
+                            t.t("settings.backup.warning.gdriveReconnect"),
+                            color = colors.danger,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (!simpleMode && driveLastError.isNotBlank()) {
+                            GoogleDriveErrorReason(driveLastErrorKind, driveLastError)
+                        }
+                        ActionButton(label = t.t("settings.backup.gdrive.connect"), tint = colors.accent) {
+                            viewModel.connectGoogleDrive(forPdfArchive = false)
+                        }
+                    } else if (state.googleDrive.backupConnected) {
+                        Text(
+                            t.t("settings.backup.gdrive.connectedAs", "label" to state.googleDrive.backupEmail),
                             color = colors.positive, fontSize = 12.sp,
                         )
-                        if (ncLastError.isNotEmpty()) {
-                            Text(
-                                t.t("settings.backup.warning.nextcloudWithError", "error" to ncLastError),
-                                color = colors.danger, fontSize = 12.sp,
+                        if (!simpleMode) Text(
+                            t.t("settings.backup.gdrive.activeAppData"),
+                            color = colors.textMuted, fontSize = 12.sp,
+                        )
+                        if (driveFailureCount > 0 && simpleMode) {
+                            Text(t.t("settings.backup.warning.gdriveFailed"), color = colors.danger, fontSize = 12.sp)
+                        } else if (driveFailureCount > 0) {
+                            GoogleDriveHealthNotice(
+                                failureCount = driveFailureCount,
+                                lastSuccess = driveLastSuccess,
+                                errorKind = driveLastErrorKind,
+                                errorDetail = driveLastError,
                             )
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                ActionButton(label = t.t("settings.backup.nextcloud.testConnection"), tint = colors.info) {
-                                    viewModel.testNextcloud()
+                            if (!simpleMode) Box(modifier = Modifier.weight(1f)) {
+                                ActionButton(
+                                    label = t.t(
+                                        if (testingDrive) "settings.backup.gdrive.testing"
+                                        else "settings.backup.gdrive.testConnection"
+                                    ),
+                                    tint = colors.info,
+                                    enabled = !testingDrive,
+                                ) {
+                                    testingDrive = true
+                                    scope.launch {
+                                        viewModel.testGoogleDriveBackup()
+                                        testingDrive = false
+                                        refreshTick++
+                                    }
                                 }
                             }
                             Box(modifier = Modifier.weight(1f)) {
-                                ActionButton(label = t.t("settings.backup.nextcloud.disconnect"), tint = colors.danger) {
-                                    viewModel.disconnectNextcloud()
+                                ActionButton(label = t.t("settings.backup.gdrive.disconnect"), tint = colors.danger) {
+                                    viewModel.disconnectGoogleDrive(forPdfArchive = false)
                                     refreshTick++
                                 }
                             }
                         }
-                    }
-
-                    nc.connecting -> {
+                    } else {
                         Text(
-                            t.t("settings.backup.nextcloud.pollingTitle"),
-                            color = colors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            t.t("settings.backup.nextcloud.pollingHint"),
+                            t.t("settings.backup.gdrive.notConnected"),
                             color = colors.textMuted, fontSize = 12.sp,
                         )
-                        ActionButton(label = t.t("common.cancel"), tint = colors.textPrimary) {
-                            viewModel.cancelNextcloudConnect()
+                        // Letzter Verbindungsversuch gescheitert: Ursache statt Rätselraten
+                        if (driveLastError.isNotBlank()) {
+                            if (simpleMode) {
+                                Text(
+                                    t.t(driveLastErrorKind?.messageKey ?: "settings.backup.toast.gdriveFailed"),
+                                    color = colors.danger, fontSize = 12.sp,
+                                )
+                            } else {
+                                GoogleDriveErrorReason(driveLastErrorKind, driveLastError)
+                            }
+                        }
+                        ActionButton(label = t.t("settings.backup.gdrive.connect"), tint = colors.accent) {
+                            viewModel.connectGoogleDrive(forPdfArchive = false)
                         }
                     }
+                }
+            }
 
-                    else -> {
-                        Text(
-                            t.t("settings.backup.nextcloud.notConfigured"),
-                            color = colors.textMuted, fontSize = 12.sp,
-                        )
-                        OutlinedTextField(
-                            value = serverUrl,
-                            onValueChange = { serverUrl = it },
-                            label = { Text(t.t("settings.backup.nextcloud.serverUrlLabel")) },
-                            placeholder = { Text(t.t("settings.backup.nextcloud.serverUrlPlaceholder")) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        ActionButton(label = t.t("settings.backup.nextcloud.connectButton"), tint = colors.accent) {
-                            if (serverUrl.isBlank()) {
-                                toast(t.t("settings.backup.toast.ncEnterUrl"))
-                                return@ActionButton
+            // ── Nextcloud ───────────────────────────────────────────
+            if (!simpleMode) Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    if (nc.connected) Icons.Filled.CloudDone else Icons.Filled.Cloud,
+                    contentDescription = null,
+                    tint = if (nc.connected) colors.positive else colors.textFaint,
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Nextcloud", color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+
+                    when {
+                        nc.connected -> {
+                            Text(
+                                t.t("settings.backup.nextcloud.connectedAs", "user" to nc.user),
+                                color = colors.positive, fontSize = 12.sp,
+                            )
+                            if (ncLastError.isNotEmpty()) {
+                                Text(
+                                    t.t("settings.backup.warning.nextcloudWithError", "error" to ncLastError),
+                                    color = colors.danger, fontSize = 12.sp,
+                                )
                             }
-                            scope.launch {
-                                try {
-                                    val loginUrl = viewModel.nextcloudInitiate(serverUrl)
-                                    CustomTabsIntent.Builder().build()
-                                        .launchUrl(context, Uri.parse(loginUrl))
-                                } catch (_: Exception) {
-                                    toast(t.t("settings.backup.toast.nextcloudLoginFailed"))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(modifier = Modifier.weight(1f)) {
+                                    ActionButton(label = t.t("settings.backup.nextcloud.testConnection"), tint = colors.info) {
+                                        viewModel.testNextcloud()
+                                    }
+                                }
+                                Box(modifier = Modifier.weight(1f)) {
+                                    ActionButton(label = t.t("settings.backup.nextcloud.disconnect"), tint = colors.danger) {
+                                        viewModel.disconnectNextcloud()
+                                        refreshTick++
+                                    }
+                                }
+                            }
+                        }
+
+                        nc.connecting -> {
+                            Text(
+                                t.t("settings.backup.nextcloud.pollingTitle"),
+                                color = colors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                t.t("settings.backup.nextcloud.pollingHint"),
+                                color = colors.textMuted, fontSize = 12.sp,
+                            )
+                            ActionButton(label = t.t("common.cancel"), tint = colors.textPrimary) {
+                                viewModel.cancelNextcloudConnect()
+                            }
+                        }
+
+                        else -> {
+                            Text(
+                                t.t("settings.backup.nextcloud.notConfigured"),
+                                color = colors.textMuted, fontSize = 12.sp,
+                            )
+                            OutlinedTextField(
+                                value = serverUrl,
+                                onValueChange = { serverUrl = it },
+                                label = { Text(t.t("settings.backup.nextcloud.serverUrlLabel")) },
+                                placeholder = { Text(t.t("settings.backup.nextcloud.serverUrlPlaceholder")) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            ActionButton(label = t.t("settings.backup.nextcloud.connectButton"), tint = colors.accent) {
+                                if (serverUrl.isBlank()) {
+                                    toast(t.t("settings.backup.toast.ncEnterUrl"))
+                                    return@ActionButton
+                                }
+                                scope.launch {
+                                    try {
+                                        val loginUrl = viewModel.nextcloudInitiate(serverUrl)
+                                        CustomTabsIntent.Builder().build()
+                                            .launchUrl(context, Uri.parse(loginUrl))
+                                    } catch (_: Exception) {
+                                        toast(t.t("settings.backup.toast.nextcloudLoginFailed"))
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
-        }
 
-        // ── Lokales Backup ──────────────────────────────────────
-        SettingsToggleRow(
-            title = t.t("settings.backup.local.title"),
-            subtitle = if (localEnabled) t.t("settings.backup.local.activeDaily") else t.t("settings.backup.local.notConfigured"),
-            checked = localEnabled,
-            accent = colors.accentStrong,
-            icon = { Icon(Icons.Filled.Folder, contentDescription = null, tint = if (localEnabled) colors.positive else colors.textFaint) },
-        ) { next ->
-            if (!next) {
-                localEnabled = false
-                scope.launch {
-                    viewModel.clearLocalBackupFolder()
-                    toast(t.t("settings.backup.toast.localDisconnected"))
-                    refreshTick++
-                }
-            } else {
-                scope.launch {
-                    if (viewModel.hasLocalBackupFolder()) {
-                        viewModel.setLocalBackupEnabled(true)
-                        localEnabled = true
-                        toast(t.t("settings.backup.toast.localActivated"), UiMessageTone.SUCCESS)
+            // ── Lokales Backup ──────────────────────────────────────
+            SettingsToggleRow(
+                title = t.t("settings.backup.local.title"),
+                subtitle = if (localEnabled) folderLabel ?: t.t("settings.backup.local.activeDaily") else t.t("settings.backup.local.notConfigured"),
+                checked = localEnabled,
+                accent = colors.accentStrong,
+                icon = { Icon(Icons.Filled.Folder, contentDescription = null, tint = if (localEnabled) colors.positive else colors.textFaint) },
+            ) { next ->
+                if (!next) {
+                    localEnabled = false
+                    scope.launch {
+                        viewModel.clearLocalBackupFolder()
+                        toast(t.t("settings.backup.toast.localDisconnected"))
                         refreshTick++
-                    } else {
-                        folderLauncher.launch(null)
+                    }
+                } else {
+                    scope.launch {
+                        if (viewModel.hasLocalBackupFolder()) {
+                            viewModel.setLocalBackupEnabled(true)
+                            localEnabled = true
+                            toast(t.t("settings.backup.toast.localActivated"), UiMessageTone.SUCCESS)
+                            refreshTick++
+                        } else {
+                            folderLauncher.launch(null)
+                        }
+                    }
+                }
+            }
+
+            if (localEnabled) {
+                ActionButton(label = t.t("settings.backup.local.chooseFolder"), tint = colors.accent) {
+                    folderLauncher.launch(null)
+                }
+            }
+
+            if (simpleMode && !localEnabled && pdfFolder != null) {
+                ActionButton(label = t.t("setup.reusePdf", "folder" to pdfFolder.orEmpty()), tint = colors.accent, outlined = true) {
+                    scope.launch {
+                        if (!viewModel.reuseFolder(forPdf = false)) toast(t.t("onboarding.toast.folderAccessError"))
+                        refreshTick++
                     }
                 }
             }
@@ -364,6 +396,7 @@ fun CloudBackupContent(viewModel: MainViewModel) {
         ActionButton(
             label = if (saving) t.t("settings.backup.manual.saving") else t.t("settings.backup.manual.saveNow"),
             tint = colors.accentStrong,
+            enabled = !simpleMode || (!saving && (localEnabled || state.googleDrive.backupConnected)),
         ) {
             if (saving) return@ActionButton
             saving = true

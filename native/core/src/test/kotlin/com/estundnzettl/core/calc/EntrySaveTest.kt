@@ -1,6 +1,7 @@
 package com.estundnzettl.core.calc
 
 import com.estundnzettl.core.locale.getLocale
+import com.estundnzettl.core.model.AutoPauseRule
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.EntryType
@@ -185,14 +186,33 @@ class EntrySaveTest {
     }
 
     @Test
-    fun `simpleMode erzwingt Manual-Modus fuer Sondertypen`() {
-        val simpleUser = UserData(workDays = null, simpleMode = true)
-        val result = prepareEntryToSave(
-            form(entryType = "sick", start = "08:00", end = "12:00", manual = false),
-            emptyList(), simpleUser, codes, 9,
-        )
-        val success = assertIs<SaveEntryResult.Success>(result)
-        assertEquals(240, success.entry.netDuration) // aus Start/Ende, nicht Soll
+    fun `Easy rejects special types and reserved travel codes`() {
+        val easy = UserData(simpleMode = true)
+        val unsupported = listOf("drive", "sick", "vacation", "day_off", "time_comp").map { form(entryType = it) } +
+            listOf(form(code = WorkCodes.ARRIVAL), form(code = WorkCodes.DRIVE))
+        unsupported.forEach { assertEquals(SaveEntryResult.RequiresProMode, prepareEntryToSave(it, emptyList(), easy, codes, 9)) }
+    }
+
+    @Test
+    fun `Easy deducts only the entered pause even with active Pro rules`() {
+        val easy = UserData(simpleMode = true)
+        val config = getBlankCalculationConfig(null).copy(autoPauseRules = listOf(AutoPauseRule(360, 45)))
+        for (pause in listOf(0, 20)) {
+            val result = prepareEntryToSave(form(end = "16:00", pause = pause), emptyList(), easy, codes, 9, config = config)
+            val saved = assertIs<SaveEntryResult.Success>(result)
+            assertEquals(480 - pause, saved.entry.netDuration)
+            assertNull(saved.entry.code)
+            assertNull(saved.lastCodeToSave)
+        }
+    }
+
+    @Test
+    fun `Easy editing a project keeps historical net minutes and overnight marker`() {
+        val old = Entry(EntryId.of(8L), EntryType.WORK, "2024-01-02", "08:00", "17:00",
+            pause = 0, code = 1, netDuration = 495, overnight = true)
+        val result = prepareEntryToSave(form(pause = 0, editing = old), listOf(old), UserData(simpleMode = true), codes, 9)
+        val updated = assertIs<SaveEntryResult.Success>(result).entry
+        assertEquals(old.copy(project = "Projekt X"), updated)
     }
 
     @Test

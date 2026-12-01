@@ -331,6 +331,9 @@ fun calculateEntryNetDuration(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): Int {
+    if (userData?.simpleMode == true) return if (entryType == "work" && code != WorkCodes.DRIVE && code != WorkCodes.ARRIVAL) {
+        max(0, calculateRawDuration(startTime, endTime) - pauseDuration)
+    } else 0
     val isDrive = entryType == "drive" || code == WorkCodes.DRIVE
     val isSpecial = entryType == "vacation" || entryType == "sick" || entryType == "time_comp"
 
@@ -375,6 +378,7 @@ fun applyEffectiveDurations(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): List<Entry> {
+    if (userData?.simpleMode == true) return entries.filter(Entry::isOrdinaryWork)
     val loc = locale ?: getLocale(null)
     val effective = resolveEffectiveRules(loc, config)
 
@@ -433,6 +437,15 @@ fun buildDayBalanceMetaMap(
 ): Map<EntryId, DayBalanceMeta> {
     val map = HashMap<EntryId, DayBalanceMeta>()
     val displayedTotals = entries.groupBy { it.date }.mapValues { calculateDisplayedDayMinutes(it.value) }
+    if (userData?.simpleMode == true) {
+        entries.groupBy { it.date }.values.forEachIndexed { index, day ->
+            day.forEachIndexed { row, entry ->
+                map[entry.id] = DayBalanceMeta(index + 1, (index + 1) % 2 == 0, false, 0,
+                    if (row == day.lastIndex) displayedTotals.getValue(entry.date) else null)
+            }
+        }
+        return map
+    }
     val dayTotals = HashMap<String, Int>()
     var currentDateStr = ""
     var dayIndex = 0
@@ -483,6 +496,11 @@ fun calculatePeriodStats(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): PeriodStatsResult {
+    if (userData?.simpleMode == true) {
+        val range = periodStart.toDateString()..periodEnd.toDateString()
+        val minutes = entries.sumOf { if (it.isOrdinaryWork() && it.date in range) it.netDuration else 0 }
+        return PeriodStatsResult(work = minutes, totalIst = minutes)
+    }
     val loc = locale ?: getLocale(null)
     val effective = resolveEffectiveRules(loc, config)
     // allEntries wird vom Caller optional mitgegeben, wir nutzen den
@@ -667,6 +685,7 @@ fun computeExpectedNetDuration(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): Int? {
+    if (userData?.simpleMode == true) return null // Stored history is never recalculated in Easy.
     val start = entry.start
     val end = entry.end
 

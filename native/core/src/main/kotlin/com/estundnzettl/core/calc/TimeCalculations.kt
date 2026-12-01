@@ -327,7 +327,7 @@ fun calculateEntryNetDuration(
         return calculateRawDuration(startTime, endTime)
     }
 
-    return max(0, getTargetMinutesForDate(formDate, userData?.workDays, locale, config))
+    return max(0, scheduledTarget(formDate, userData, locale, config))
 }
 
 /**
@@ -368,7 +368,7 @@ fun applyEffectiveDurations(
             e.type == EntryType.SICK -> {
                 val dayWork = dayWorkMap[e.date] ?: 0
                 if (dayWork <= 0) return@map e
-                val target = getTargetMinutesForDate(e.date, userData?.workDays, loc, config)
+                val target = scheduledTarget(e.date, userData, loc, config)
                 val adjusted = adjustSickDuration(e.netDuration, dayWork, target, loc, config)
                 if (adjusted == e.netDuration) e else e.copy(netDuration = adjusted)
             }
@@ -377,7 +377,7 @@ fun applyEffectiveDurations(
                 effective.holidayOnWorkDayMode == HolidayOnWorkDayMode.CAP_TO_TARGET -> {
                 val dayWork = dayWorkMap[e.date] ?: 0
                 if (dayWork <= 0) return@map e
-                val target = getTargetMinutesForDate(e.date, userData?.workDays, loc, config)
+                val target = scheduledTarget(e.date, userData, loc, config)
                 if (target <= 0) return@map e.copy(netDuration = 0)
                 if (dayWork >= target) return@map e.copy(netDuration = 0)
                 val capped = min(e.netDuration, max(0, target - dayWork))
@@ -426,7 +426,7 @@ fun buildDayBalanceMetaMap(
             currentDateStr = entry.date
         }
 
-        val target = getTargetMinutesForDate(entry.date, userData?.workDays, locale, config)
+        val target = scheduledTarget(entry.date, userData, locale, config)
         val nextEntry = entries.getOrNull(idx + 1)
         val isLastOfDay = nextEntry == null || nextEntry.date != entry.date
 
@@ -507,7 +507,7 @@ fun calculatePeriodStats(
     var totalTarget = 0
     var loopDate = periodStart
     while (!loopDate.isAfter(periodEnd)) {
-        totalTarget += getTargetMinutesForDate(loopDate.toDateString(), userData?.workDays, loc, config)
+        totalTarget += scheduledTarget(loopDate.toDateString(), userData, loc, config)
         loopDate = loopDate.plusDays(1)
     }
 
@@ -553,7 +553,7 @@ fun calculatePeriodStats(
                 var weekActual = 0
                 for (i in 0 until 7) {
                     val dayStr = monday.plusDays(i.toLong()).toDateString()
-                    weekTarget += getTargetMinutesForDate(dayStr, userData?.workDays, loc, config)
+                    weekTarget += scheduledTarget(dayStr, userData, loc, config)
                     weekActual += dayActualMap[dayStr] ?: 0
                 }
                 val split = calculateOvertimeSplit(weekActual - weekTarget, weekTarget, loc, config)
@@ -568,7 +568,7 @@ fun calculatePeriodStats(
                 var fullWeekTarget = 0
                 for (i in 0 until 7) {
                     val dayStr = monday.plusDays(i.toLong()).toDateString()
-                    fullWeekTarget += getTargetMinutesForDate(dayStr, userData?.workDays, loc, config)
+                    fullWeekTarget += scheduledTarget(dayStr, userData, loc, config, asOf = endStr)
                     if (dayStr in startStr..endStr) {
                         partialActual += dayActualMap[dayStr] ?: 0
                     }
@@ -584,7 +584,7 @@ fun calculatePeriodStats(
                     for (i in 0 until 7) {
                         val dayStr = monday.plusDays(i.toLong()).toDateString()
                         if (dayStr < startStr || dayStr > endStr) continue
-                        val dayTarget = getTargetMinutesForDate(dayStr, userData?.workDays, loc, config)
+                        val dayTarget = scheduledTarget(dayStr, userData, loc, config)
                         val dayActual = dayActualMap[dayStr] ?: 0
                         if (dayActual > dayTarget) {
                             ueberstunden += (dayActual - dayTarget)
@@ -674,7 +674,7 @@ fun computeExpectedNetDuration(
 
     if (isManualSpecial || entry.type == EntryType.PUBLIC_HOLIDAY) {
         // Special entries without start/end → target minutes
-        return getTargetMinutesForDate(entry.date, userData?.workDays, locale, config)
+        return scheduledTarget(entry.date, userData, locale, config)
     }
 
     return null // unknown type, skip

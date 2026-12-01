@@ -93,7 +93,7 @@ private fun overtimeAccountCutoff(
     if (today.isBefore(monthStart)) return monthStart.minusDays(1)
 
     fun targetOf(date: LocalDate) =
-        getTargetMinutesForDate(date.toDateString(), userData?.workDays, locale, config)
+        scheduledTarget(date.toDateString(), userData, locale, config)
 
     val todayStr = today.toDateString()
     val todayDone = monthEntries.any { it.date == todayStr } || targetOf(today) <= 0

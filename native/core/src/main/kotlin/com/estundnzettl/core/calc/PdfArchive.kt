@@ -55,7 +55,7 @@ fun generateHolidayEntries(
         val name = holidayMap[dateStr]
         if (name == null || dateStr > todayStr) continue
 
-        val targetMin = getTargetMinutesForDate(dateStr, userData?.workDays, locale, config)
+        val targetMin = scheduledTarget(dateStr, userData, locale, config)
         if (targetMin <= 0) continue
 
         holidays.add(
@@ -123,11 +123,26 @@ fun hashMonthContent(
         put("simpleMode", userData?.simpleMode ?: false)
         put("monthlyTargetMinutes", userData?.monthlyTargetMinutes ?: 0)
         put("language", language ?: "")
-        userData?.workDays?.let { days ->
-            putJsonArray("workDays") { days.forEach { add(it) } }
-        } ?: put("workDays", JsonNull)
+        // A partial first week consults the preceding Monday; the last week uses
+        // only schedules already in effect at month end, just like calculatePeriodStats.
+        val first = LocalDate.of(year, month, 1)
+        val monday = getISOWeekMonday(first)
+        val last = first.withDayOfMonth(first.lengthOfMonth())
+        val initial = userData.daysAt(monday.toString(), locale)
+        val legacyImplicit = userData?.workDays == null ||
+            (userData.implicitWorkDaysOrigin && userData.changeAt(monday.toString()) == null)
+        if (legacyImplicit) put("workDays", JsonNull)
+        else putJsonArray("workDays") { initial.forEach { add(it) } }
+        val lastDay = getISOWeekMonday(last).plusDays(6)
+        // Repeated snapshots with the same effective minutes do not dirty a PDF.
+        val daily = generateSequence(monday) { it.plusDays(1) }.takeWhile { !it.isAfter(lastDay) }
+            .map { day -> getWeekdayTargetMinutes(day.toString(), userData.daysAt(minOf(day, last).toString(), locale), locale) }
+            .toList()
+        if (daily.indices.any { daily[it] != initial[monday.plusDays(it.toLong()).dayOfWeek.value % 7] }) {
+            putJsonArray("targetMinutes") { daily.forEach { add(it) } }
+        }
         put("workModel", JsonNull)
-        put("calculationConfig", config?.toJson() ?: JsonNull)
+        put("calculationConfig", config?.copy(weeklyTargetMinutes = initial.sum())?.toJson() ?: JsonNull)
         overtimeAccount?.let { account ->
             put("overtimeAccount", buildJsonObject {
                 put("opening", account.openingMinutes)

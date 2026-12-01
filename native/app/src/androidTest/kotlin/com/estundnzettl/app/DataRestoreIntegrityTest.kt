@@ -128,6 +128,25 @@ class DataRestoreIntegrityTest {
         assertEquals("Bestand", entries.single().project)
     }
 
+    @Test
+    fun scheduleSurvivesFullRestoreButEntriesOnlyKeepsLocalSchedule() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        database = db
+        val settings = SettingsRepository(db.settingsDao())
+        val backup = BackupRepository(db, settings)
+        val old = com.estundnzettl.core.model.UserData(name = "Legacy", workDays = listOf(0,84,84,84,84,84,0))
+        val change = com.estundnzettl.core.model.WorkScheduleChange("2026-12-01", listOf(0,264,264,264,264,264,0))
+        val current = old.copy(workScheduleChanges = listOf(change))
+        db.entryDao().upsert(entry(1, "Test").toRow())
+        settings.setUserData(current)
+        val snapshot = backup.analyze(backup.toFileContent(backup.createBackupPayload()))
+        settings.setUserData(old)
+        assertTrue(backup.apply(snapshot, "ENTRIES"))
+        assertEquals(old, settings.getUserData())
+        assertTrue(backup.apply(snapshot, "ALL"))
+        assertEquals(current, settings.getUserData())
+    }
+
     private fun entry(id: Long, project: String) = Entry(
         id = EntryId.of(id),
         type = EntryType.WORK,

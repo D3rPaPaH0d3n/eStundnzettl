@@ -76,7 +76,7 @@ private fun vacationHalfDays(
 ): Int {
     if (userData?.simpleMode == true) return 2
     if (isHoliday || netMinutes <= 0) return 0
-    val dayTarget = getWeekdayTargetMinutes(date, userData?.workDays, locale)
+    val dayTarget = scheduledWeekdayTarget(date, userData, locale)
     if (dayTarget <= 0) return 0
     return (netMinutes * 2.0 / dayTarget).roundToInt().coerceIn(1, 2)
 }

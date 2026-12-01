@@ -963,6 +963,25 @@
     "data": {
       "cardTitle": "Meine Arbeitszeit",
       "cardSubtitle": "Wochenmodell, Tagesstunden und Eingaberaster",
+      "schedule": {
+        "edit": "Arbeitszeit ändern",
+        "planned": "Geplante Änderungen",
+        "history": "Verlauf",
+        "editOriginal": "Frühere Ausgangsverteilung berichtigen",
+        "original": "Ausgangsverteilung: {{hours}}",
+        "current": "Aktuell: {{hours}} pro Woche",
+        "originalHint": "Nur für frühere, bereits überschriebene Arbeitszeiten. Trage die damalige Verteilung selbst ein. Sie gilt vor dem ersten datierten Wechsel.",
+        "beginning": "Beginn der Aufzeichnungen",
+        "open": "bis auf Weiteres",
+        "range": "Zeitraum: {{start}} – {{end}}",
+        "from": "Gültig ab: {{date}}",
+        "preview": "Wochensumme: {{before}} → {{after}}",
+        "save": "Änderung speichern",
+        "confirm": "Vergangene Arbeitszeit wirklich ändern?",
+        "effect": "Salden und Berichte können sich ändern. Gespeicherte Einträge bleiben unverändert.",
+        "confirmSave": "Rückwirkend speichern",
+        "discrepancies": "{{count}} gespeicherte Abwesenheitseinträge weichen vom neuen Tagessoll ab und bleiben unverändert."
+      },
       "workModel": {
         "heading": "Arbeitszeit Modell",
         "currentLabel": "Aktuell: ",

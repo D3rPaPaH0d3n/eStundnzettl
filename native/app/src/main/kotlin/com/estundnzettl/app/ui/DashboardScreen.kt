@@ -84,7 +84,7 @@ import com.estundnzettl.core.calc.calculateMonthlyTargetProgress
 import com.estundnzettl.core.calc.calculatePeriodStats
 import com.estundnzettl.core.calc.formatHalfDays
 import com.estundnzettl.core.calc.formatSignedDurationInput
-import com.estundnzettl.core.calc.getTargetMinutesForDate
+import com.estundnzettl.core.calc.scheduledTarget
 import com.estundnzettl.core.calc.getWeekNumber
 import com.estundnzettl.core.calc.parseSignedDurationInput
 import com.estundnzettl.core.calc.pendingMissingDayHint
@@ -1202,7 +1202,7 @@ private fun DayCard(
 ) {
     val daySum = calculateDisplayedDayMinutes(dayEntries)
     val dayTarget = if (!simpleMode) {
-        getTargetMinutesForDate(dateStr, userData?.workDays, locale, config)
+        scheduledTarget(dateStr, userData, locale, config)
     } else 0
     val dayBalance = if (dayTarget > 0) daySum - dayTarget else null
     val date = LocalDate.parse(dateStr)

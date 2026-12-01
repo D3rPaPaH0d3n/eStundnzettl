@@ -113,7 +113,7 @@ fun buildEntriesWithHolidays(
         val name = holidayMap[dateStr] ?: continue
         if (dateStr > todayStr) continue
 
-        val targetMin = getTargetMinutesForDate(dateStr, userData?.workDays, locale, config)
+        val targetMin = scheduledTarget(dateStr, userData, locale, config)
         if (targetMin <= 0) continue
 
         holidayEntries.add(
@@ -133,7 +133,7 @@ fun buildEntriesWithHolidays(
 }
 
 /** ISO-KW eines YYYY-MM-DD-Strings. */
-private fun weekOf(dateStr: String): Int = getWeekNumber(LocalDate.parse(dateStr))
+private fun weekOf(dateStr: String): LocalDate = getISOWeekMonday(LocalDate.parse(dateStr))
 
 /**
  * Gruppierung nach ISO-Kalenderwoche. Für Übergangswochen an
@@ -144,7 +144,7 @@ fun groupEntriesByWeek(
     entriesWithHolidays: List<Entry>,
     correctedAllEntries: List<Entry>?,
 ): List<Pair<Int, List<Entry>>> {
-    val map = LinkedHashMap<Int, MutableList<Entry>>()
+    val map = LinkedHashMap<LocalDate, MutableList<Entry>>()
 
     for (entry in entriesWithHolidays) {
         map.getOrPut(weekOf(entry.date)) { mutableListOf() }.add(entry)
@@ -163,8 +163,8 @@ fun groupEntriesByWeek(
     }
 
     return map.entries
-        .map { (week, list) -> week to list.sortedWith(compareByDescending<Entry> { it.date }) }
-        .sortedByDescending { it.first }
+        .sortedByDescending { it.key }
+        .map { (monday, list) -> getWeekNumber(monday) to list.sortedByDescending { it.date } }
 }
 
 /**
@@ -181,7 +181,7 @@ fun deriveAppData(
     locale: AppLocale? = null,
     config: CalculationConfig? = null,
 ): AppData {
-    val todayTarget = getTargetMinutesForDate(today.toDateString(), userData?.workDays, locale, config)
+    val todayTarget = scheduledTarget(today.toDateString(), userData, locale, config)
 
     val entriesWithHolidays = buildEntriesWithHolidays(
         entries, userData, viewYear, viewMonth1Based, today, locale, config,

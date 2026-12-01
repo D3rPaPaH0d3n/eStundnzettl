@@ -51,7 +51,7 @@ fun findMissingWorkDays(
     var day = from
     while (!day.isAfter(through)) {
         val dateStr = day.toDateString()
-        val target = getTargetMinutesForDate(dateStr, userData?.workDays, locale, config)
+        val target = scheduledTarget(dateStr, userData, locale, config)
         if (target > 0 && isMissingWorkDay(byDate[dateStr].orEmpty())) {
             val fulfilled = fulfilledByWeek.getOrPut(getISOWeekMonday(day)) {
                 isWeekFulfilled(getISOWeekMonday(day), through, weekContext, userData, locale, config)
@@ -78,10 +78,10 @@ internal fun isWeekFulfilled(
     config: CalculationConfig?,
 ): Boolean {
     val days = (0L..6L).map { monday.plusDays(it).toDateString() }.toSet()
-    val weekTarget = days.sumOf { getTargetMinutesForDate(it, userData?.workDays, locale, config) }
+    val throughStr = through.toDateString()
+    val weekTarget = days.sumOf { scheduledTarget(it, userData, locale, config, asOf = throughStr) }
     if (weekTarget <= 0) return false
     val splitOvernight = resolveEffectiveRules(locale ?: getLocale(null), config).overtimeMode != OvertimeMode.NONE
-    val throughStr = through.toDateString()
     var weekActual = 0
     for (entry in weekContext) {
         if (entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE) continue

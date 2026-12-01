@@ -92,6 +92,9 @@ data class UserData(
     val workModelId: String? = null,
     /** Optionaler Firmen-Briefkopf fürs PDF (Logo + Fußzeile), Default aus. */
     val reportBranding: ReportBranding? = null,
+    val workScheduleChanges: List<WorkScheduleChange> = emptyList(),
+    /** Frozen locale fallback. Preserve the legacy PDF fingerprint (null workDays) for that baseline. */
+    val implicitWorkDaysOrigin: Boolean = false,
 )
 
 /**

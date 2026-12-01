@@ -70,7 +70,10 @@ import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WORK_CODE_PRESETS
 import com.estundnzettl.core.model.WORK_MODELS
 import com.estundnzettl.core.model.WorkCode
-import com.estundnzettl.core.model.WorkModel
+import com.estundnzettl.core.model.WorkScheduleChange
+import com.estundnzettl.core.calc.daysAt
+import com.estundnzettl.core.calc.withSchedule
+import com.estundnzettl.core.calc.scheduledTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -430,7 +433,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val userData = settings.getUserData()
         val localeId = settings.getLocaleId()
         val locale = getLocale(localeId)
-        val config = settings.getCalculationConfig(userData?.workDays)
+        val days = userData.daysAt(LocalDate.now().toString(), locale)
+        val config = settings.getCalculationConfig(days).copy(weeklyTargetMinutes = days.sum())
         val theme = settings.getTheme()
         val language = settings.getString(SettingsRepository.Keys.LANGUAGE)
             ?: I18n.resolveSystemLanguage(JavaLocale.getDefault().language)
@@ -977,20 +981,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settings.setUserData(next) }
     }
 
-    /** UserData ändern und persistieren; weeklyTargetMinutes bleibt synchron. */
+    /** Profilfelder ändern, ohne den Arbeitszeitverlauf umzuschreiben. */
     fun setUserData(transform: (UserData) -> UserData) {
         val current = _state.value.userData ?: UserData()
         val next = transform(current)
         _state.update { it.copy(userData = next) }
         viewModelScope.launch {
             settings.setUserData(next)
-            if (next.workDays != current.workDays && next.workDays != null) {
-                val config = _state.value.calculationConfig
-                if (config != null) {
-                    patchCalculationConfig { it.copy(weeklyTargetMinutes = next.workDays!!.sum()) }
-                    return@launch
-                }
-            }
             recompute()
             scheduleDataProtection()
         }
@@ -1024,20 +1021,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      * Locale-Defaults zurücksetzen (resetCalculationConfigToLocale).
      */
     fun setLocaleId(localeId: String, resetConfig: Boolean) {
+        val s = _state.value
         val locale = getLocale(localeId)
-        _state.update { it.copy(locale = locale) }
-        viewModelScope.launch {
-            settings.setLocaleId(locale.id)
-            if (resetConfig) {
-                val workDays = _state.value.userData?.workDays
-                val fresh = getDefaultCalculationConfig(locale, workDays)
-                    .keepingOvertimeAccountOf(_state.value.calculationConfig)
-                _state.update { it.copy(calculationConfig = fresh) }
-                settings.setCalculationConfig(fresh)
-            }
-            recompute()
-            scheduleDataProtection()
-        }
+        val user = s.userData
+        // For a legacy implicit schedule, a new region must not rewrite earlier weekdays.
+        val today = LocalDate.now().toString()
+        val next = if (user != null && user.workDays == null && s.locale.defaultWorkDays != locale.defaultWorkDays &&
+            user.workScheduleChanges.isEmpty() && !user.simpleMode) {
+            user.withSchedule(WorkScheduleChange(today, locale.defaultWorkDays), s.locale)
+        } else user
+        val config = if (resetConfig) getDefaultCalculationConfig(locale, next.daysAt(today, locale))
+            .keepingOvertimeAccountOf(s.calculationConfig) else s.calculationConfig
+        persistSchedule(next, config, locale)
     }
 
     fun patchCalculationConfig(transform: (CalculationConfig) -> CalculationConfig) {
@@ -1108,22 +1103,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             s.locale
         }
-        val nextWorkDays = if (!nextSimpleMode && userData.workDays?.any { it > 0 } != true) {
-            targetLocale.defaultWorkDays
-        } else {
-            userData.workDays
-        }
-
-        if (!nextSimpleMode && targetLocale.id != s.locale.id) {
-            setLocaleId(targetLocale.id, resetConfig = false)
-        }
-        if (!nextSimpleMode) {
-            val fresh = getDefaultCalculationConfig(targetLocale, nextWorkDays)
-                .keepingOvertimeAccountOf(s.calculationConfig)
-            _state.update { it.copy(calculationConfig = fresh) }
-            viewModelScope.launch { settings.setCalculationConfig(fresh) }
-        }
-        setUserData { it.copy(simpleMode = nextSimpleMode, workDays = nextWorkDays) }
+        val today = LocalDate.now().toString()
+        val next = if (!nextSimpleMode && userData.workScheduleChanges.isEmpty() &&
+            userData.daysAt(today, s.locale).none { it > 0 }) {
+            userData.withSchedule(WorkScheduleChange(today, targetLocale.defaultWorkDays), s.locale)
+        } else userData
+        val config = if (nextSimpleMode) s.calculationConfig else
+            getDefaultCalculationConfig(targetLocale, next.daysAt(today, targetLocale)).keepingOvertimeAccountOf(s.calculationConfig)
+        persistSchedule(next.copy(simpleMode = nextSimpleMode), config, targetLocale.takeIf { it.id != s.locale.id })
         emit(UiMessage(
             if (nextSimpleMode) "settings.recordingMode.toastSimple"
             else "settings.recordingMode.toastCalculated"
@@ -1135,24 +1122,41 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         emit(UiMessage(if (enabled) "settings.toast.expertOn" else "settings.toast.expertOff"))
     }
 
-    /** Arbeitszeitmodell-Preset anwenden — Port von handlePresetSelect. */
-    fun applyWorkModel(model: WorkModel) {
-        setUserData {
-            if (model.id != "custom") it.copy(workModelId = model.id, workDays = model.days)
-            else it.copy(workModelId = model.id)
-        }
-        emit(UiMessage(
-            if (model.id == "custom") "settings.data.toast.customActivated"
-            else "settings.data.toast.templateApplied"
-        ))
+    fun saveSchedule(change: WorkScheduleChange, baseline: Boolean) {
+        val s = _state.value
+        val user = s.userData ?: UserData()
+        val next = if (baseline) user.copy(workDays = change.days, workModelId = change.modelId, implicitWorkDaysOrigin = false)
+            else user.withSchedule(change, s.locale)
+        persistSchedule(next, s.calculationConfig)
     }
 
-    fun setWorkDayMinutes(dayIndex: Int, minutes: Int) {
-        val workDays = (_state.value.userData?.workDays ?: List(7) { 0 }).toMutableList()
-        if (dayIndex !in workDays.indices) return
-        workDays[dayIndex] = minutes
-        setUserData { it.copy(workDays = workDays) }
-        emit(UiMessage("settings.toast.timeUpdated"))
+    /** Stored durations are never rewritten. Only flag discrepancies on affected days. */
+    fun scheduleDiscrepancies(change: WorkScheduleChange, baseline: Boolean): Int {
+        val s = _state.value
+        val user = s.userData ?: UserData()
+        val next = if (baseline) user.copy(workDays = change.days) else user.withSchedule(change, s.locale)
+        return allEntries.count { entry ->
+            if (entry.type !in setOf(EntryType.VACATION, EntryType.SICK, EntryType.PUBLIC_HOLIDAY, EntryType.TIME_COMP)) false
+            else {
+                val target = scheduledTarget(entry.date, next, s.locale, s.calculationConfig)
+                target != entry.netDuration && target != scheduledTarget(entry.date, user, s.locale, s.calculationConfig)
+            }
+        }
+    }
+
+    private fun persistSchedule(user: UserData?, config: CalculationConfig?, newLocale: AppLocale? = null) {
+        val locale = newLocale ?: _state.value.locale
+        val current = config?.copy(weeklyTargetMinutes = user.daysAt(LocalDate.now().toString(), locale).sum())
+        _state.update { it.copy(userData = user, calculationConfig = current, locale = locale) }
+        viewModelScope.launch {
+            settings.setRawBatch(buildMap {
+                user?.let { put(SettingsRepository.Keys.USER, it.toJson()) }
+                newLocale?.let { put(SettingsRepository.Keys.LOCALE, JsonPrimitive(it.id)) }
+                current?.let { put(SettingsRepository.Keys.CALCULATION_CONFIG, it.toJson()) }
+            })
+            recompute()
+            scheduleDataProtection()
+        }
     }
 
     // ─── Work Codes ──────────────────────────────────────────
@@ -2577,11 +2581,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val ob = _state.value.onboarding
         viewModelScope.launch {
             val backupUser = ob.restoreData?.settings as? kotlinx.serialization.json.JsonObject
-            val backupName = (backupUser?.get("name") as? JsonPrimitive)
-                ?.takeIf { it.isString }?.content?.trim() ?: ""
-
             // Backup ohne brauchbares Profil → in den Neu-Flow umleiten
-            if (ob.isRestoreFlow && ob.restoreData != null && backupName.isEmpty() && ob.name.isBlank()) {
+            if (ob.isRestoreFlow && backupUser == null && ob.restoreData != null && ob.name.isBlank()) {
                 emit(UiMessage("onboarding.toast.restoreProfileNeeded"))
                 updateOnboarding { it.copy(isRestoreFlow = false, step = 1) }
                 return@launch
@@ -2601,12 +2602,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val userJson = if (ob.isRestoreFlow && backupUser != null) {
                 kotlinx.serialization.json.buildJsonObject {
                     backupUser.forEach { (k, v) -> put(k, v) }
-                    val backupWorkDays = backupUser["workDays"] as? kotlinx.serialization.json.JsonArray
-                    if (backupWorkDays == null || backupWorkDays.size != 7) {
-                        put("workDays", kotlinx.serialization.json.buildJsonArray {
-                            ob.workDays.forEach { add(JsonPrimitive(it)) }
-                        })
-                    }
                     put("settings", kotlinx.serialization.json.buildJsonObject {
                         put("autoBackup", JsonPrimitive(ob.autoBackup))
                         put("theme", JsonPrimitive(ob.restoreData?.theme ?: "system"))

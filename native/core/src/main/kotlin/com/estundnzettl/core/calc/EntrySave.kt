@@ -134,7 +134,7 @@ fun prepareEntryToSave(
             .sumOf { it.netDuration }
 
         if (existingWork > 0) {
-            val dayTarget = getTargetMinutesForDate(form.formDate, userData?.workDays, locale, config)
+            val dayTarget = scheduledTarget(form.formDate, userData, locale, config)
             net = adjustSickDuration(net, existingWork, dayTarget, locale, config)
         }
     }

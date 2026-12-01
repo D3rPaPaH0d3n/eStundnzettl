@@ -15,6 +15,7 @@ import com.estundnzettl.core.model.REPORT_FOOTER_MAX_CHARS
 import com.estundnzettl.core.model.REPORT_LOGO_MAX_CHARS
 import com.estundnzettl.core.model.ReportBranding
 import com.estundnzettl.core.model.SickOnWorkDayMode
+import com.estundnzettl.core.model.WorkScheduleChange
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.calc.normalizeMonthlyTargetMinutes
 import com.estundnzettl.core.calc.parseYearMonthOrNull
@@ -262,6 +263,14 @@ fun decodeUserData(value: JsonElement?): UserData? {
         workDays = (obj["workDays"] as? JsonArray)
             ?.mapNotNull { numberOrNull(it)?.toInt() }
             ?.takeIf { it.size == 7 },
+        implicitWorkDaysOrigin = booleanOrNull(obj["implicitWorkDaysOrigin"]) ?: false,
+        workScheduleChanges = (obj["workScheduleChanges"] as? JsonArray).orEmpty().mapNotNull { item ->
+            val row = item as? JsonObject ?: return@mapNotNull null
+            val date = stringOrNull(row["abDatum"]) ?: return@mapNotNull null
+            val values = row["days"] as? JsonArray ?: return@mapNotNull null
+            val days = values.map { (it as? JsonPrimitive)?.takeUnless { p -> p.isString }?.content?.toIntOrNull() ?: return@mapNotNull null }
+            runCatching { WorkScheduleChange(date, days, stringOrNull(row["modelId"])) }.getOrNull()
+        }.associateBy { it.abDatum }.values.sortedBy { it.abDatum },
         company = stringOrNull(obj["company"]),
         simpleMode = booleanOrNull(obj["simpleMode"]) ?: false,
         monthlyTargetMinutes = normalizeMonthlyTargetMinutes(numberOrNull(obj["monthlyTargetMinutes"])?.toInt()),
@@ -276,7 +285,15 @@ fun UserData.toJson(): JsonObject = buildJsonObject {
     put("name", name)
     put("position", position)
     put("photo", photo?.let { JsonPrimitive(it) } ?: JsonNull)
-    put("workDays", buildJsonArray { (workDays ?: List(7) { 0 }).forEach { add(JsonPrimitive(it)) } })
+    workDays?.let { put("workDays", buildJsonArray { it.forEach { day -> add(JsonPrimitive(day)) } }) }
+    if (implicitWorkDaysOrigin) put("implicitWorkDaysOrigin", true)
+    if (workScheduleChanges.isNotEmpty()) put("workScheduleChanges", buildJsonArray {
+        workScheduleChanges.forEach { change -> add(buildJsonObject {
+            put("abDatum", change.abDatum)
+            put("days", buildJsonArray { change.days.forEach { add(JsonPrimitive(it)) } })
+            change.modelId?.let { put("modelId", it) }
+        }) }
+    })
     company?.let { put("company", it) }
     put("simpleMode", simpleMode)
     monthlyTargetMinutes?.let { normalizeMonthlyTargetMinutes(it)?.let { value -> put("monthlyTargetMinutes", value) } }

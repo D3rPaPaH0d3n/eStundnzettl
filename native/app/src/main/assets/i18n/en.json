@@ -976,6 +976,25 @@
     "data": {
       "cardTitle": "My work schedule",
       "cardSubtitle": "Weekly model, daily hours and input precision",
+      "schedule": {
+        "edit": "Change working hours",
+        "planned": "Scheduled changes",
+        "history": "History",
+        "editOriginal": "Correct original working hours",
+        "original": "Original schedule: {{hours}}",
+        "current": "Current: {{hours}} per week",
+        "originalHint": "Use only to correct overwritten working hours. Enter the original schedule; it applies before the first dated change.",
+        "beginning": "Start of records",
+        "open": "until further notice",
+        "range": "Period: {{start}} – {{end}}",
+        "from": "Effective from: {{date}}",
+        "preview": "Weekly total: {{before}} → {{after}}",
+        "save": "Save change",
+        "confirm": "Change past working hours?",
+        "effect": "Balances and reports may change. Saved entries will not be modified.",
+        "confirmSave": "Apply retroactively",
+        "discrepancies": "Stored absence entries that differ from the new daily target and will not be changed: {{count}}."
+      },
       "workModel": {
         "heading": "Work schedule",
         "currentLabel": "Current: ",

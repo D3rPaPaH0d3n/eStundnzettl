@@ -42,8 +42,6 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.ContactMail
@@ -103,6 +101,13 @@ import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
 import com.estundnzettl.core.model.WORK_CODE_PRESETS
+import android.app.DatePickerDialog
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import com.estundnzettl.core.calc.daysAt
+import com.estundnzettl.core.calc.changeAt
+import com.estundnzettl.core.model.WorkScheduleChange
 import com.estundnzettl.core.model.WORK_MODELS
 import com.estundnzettl.core.calc.formatMonthlyTargetInput
 import com.estundnzettl.core.calc.parseMonthlyTargetInput
@@ -167,7 +172,7 @@ fun SettingsScreen(
                         viewModel.currentOvertimeAccount()
                     }
                     CalculationSection(
-                        config = config,
+                        config = config.copy(weeklyTargetMinutes = state.userData.daysAt(LocalDate.now().toString(), state.locale).sum()),
                         language = state.language,
                         simpleMode = state.userData?.simpleMode == true,
                         overtimeAccountPreview = overtimeAccountPreview,
@@ -511,182 +516,103 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
     val userData = state.userData ?: UserData()
-    val workDays = userData.workDays ?: List(7) { 0 }
-    val activeModelId = userData.workModelId ?: "custom"
-    val isCustomMode = activeModelId == "custom"
-    val activeModelLabel = WORK_MODELS.firstOrNull { it.id == activeModelId }?.label
-        ?: t.t("settings.data.workModel.defaultLabel")
-
-    var isLocked by rememberSaveable(activeModelId) { mutableStateOf(true) }
-    var showPresetWarning by remember { mutableStateOf(false) }
-    var showPresetPicker by remember { mutableStateOf(false) }
-    var dayPickerIndex by remember { mutableStateOf<Int?>(null) }
-
-    if (showPresetWarning) {
-        AlertDialog(
-            onDismissRequest = { showPresetWarning = false },
-            title = { Text(t.t("settings.data.presetWarning.title")) },
-            text = { Text(t.t("settings.data.presetWarning.message")) },
-            confirmButton = {
-                TextButton(onClick = { showPresetWarning = false; showPresetPicker = true }) {
-                    Text(t.t("settings.data.presetWarning.confirm"), color = colors.danger)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPresetWarning = false }) { Text(t.t("common.cancel")) }
-            },
-        )
+    val today = LocalDate.now().toString()
+    val ctx = LocalContext.current
+    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+        .withLocale(java.util.Locale.forLanguageTag(state.language))
+    fun display(date: String) = LocalDate.parse(date).format(formatter)
+    fun duration(minutes: Int) = "%d:%02d h".format(minutes / 60, minutes % 60)
+    fun hours(days: List<Int>) = formatHoursLocalized(days.sum(), state.language)
+    fun label(key: String, vararg args: Pair<String, Any?>) = t.t("settings.data.schedule.$key", *args)
+    val active = userData.daysAt(today, state.locale)
+    val history = userData.workScheduleChanges
+    val base = userData.workDays ?: state.locale.defaultWorkDays
+    val weekdays = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var baseline by rememberSaveable { mutableStateOf(false) }
+    var date by rememberSaveable { mutableStateOf(today) }
+    var draft by rememberSaveable { mutableStateOf(active.toIntArray()) }
+    var modelId by rememberSaveable { mutableStateOf<String?>(null) }
+    var picker by remember { mutableStateOf(false) }
+    var day by remember { mutableStateOf<Int?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    fun begin(start: String, initial: Boolean = false) {
+        date = start
+        baseline = initial
+        draft = (if (initial) base else userData.daysAt(start, state.locale)).map { it.coerceIn(0, 1440) }.toIntArray()
+        modelId = if (initial) userData.workModelId else userData.changeAt(start)?.modelId ?: userData.workModelId
+        editing = true
     }
-
-    if (showPresetPicker) {
-        OptionSheet(
-            title = t.t("settings.data.workModel.templatesButton"),
-            options = WORK_MODELS.map { it.id to "${it.label} — ${it.description}" },
-            selected = activeModelId,
-            onSelect = { id ->
-                WORK_MODELS.firstOrNull { it.id == id }?.let { viewModel.applyWorkModel(it) }
-                showPresetPicker = false
-            },
-            onDismiss = { showPresetPicker = false },
-        )
-    }
-
-    dayPickerIndex?.let { index ->
-        DayDurationDialog(
-            title = t.t(
-                "settings.editDay",
-                "weekday" to t.t("settings.weekdays.${listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")[index]}"),
-            ),
-            initialMinutes = workDays.getOrElse(index) { 0 },
-            onConfirm = { minutes ->
-                viewModel.setWorkDayMinutes(index, minutes)
-                dayPickerIndex = null
-            },
-            onDismiss = { dayPickerIndex = null },
-        )
-    }
-
     CollapsibleSettingsCard(
-        title = t.t("settings.data.cardTitle"),
+        title = t.t("settings.data.cardTitle") + if (userData.simpleMode) "" else " · ${hours(active)}",
         subtitle = t.t("settings.data.cardSubtitle"),
         icon = { SectionIconBadge(Icons.Filled.CalendarMonth, colors.accent) },
         defaultExpanded = false,
     ) {
         if (userData.simpleMode) {
-            Text(
-                t.t("settings.data.simpleWorkScheduleHint"),
-                color = colors.accent, fontSize = 12.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.accent.copy(alpha = 0.08f))
-                    .padding(12.dp),
-            )
+            Text(t.t("settings.data.simpleWorkScheduleHint"), color = colors.textSecondary)
             return@CollapsibleSettingsCard
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    t.t("settings.data.workModel.heading"),
-                    color = colors.textSecondary, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                )
-                Text(
-                    t.t("settings.data.workModel.currentLabel") + activeModelLabel,
-                    color = colors.textMuted, fontSize = 11.sp,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (isCustomMode) {
-                    Icon(
-                        if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                        contentDescription = null,
-                        tint = if (isLocked) colors.textMuted else colors.accent,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (isLocked) colors.surfaceVariant else colors.accent.copy(alpha = 0.15f))
-                            .clickable {
-                                isLocked = !isLocked
-                                if (!isLocked) viewModel.showRawMessage(t.t("settings.toast.unlocked"))
-                            }
-                            .padding(8.dp)
-                            .size(14.dp),
-                    )
-                }
-                Text(
-                    t.t("settings.data.workModel.templatesButton"),
-                    color = colors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-                        .clickable { showPresetWarning = true }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        }
-
-        // Wochenstunden-Chip
-        Text(
-            t.t("settings.data.workModel.weekHours", "hours" to formatHoursLocalized(workDays.sum(), state.language).removeSuffix(" h")),
-            color = colors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .clip(RoundedCornerShape(50))
-                .background(colors.accent.copy(alpha = 0.12f))
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-        )
-
-        // 7-Tage-Grid (Mo..So, wie die Web-App)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(
-                "mon" to 1, "tue" to 2, "wed" to 3, "thu" to 4, "fri" to 5, "sat" to 6, "sun" to 0,
-            ).forEach { (key, dayIndex) ->
-                val isWeekend = dayIndex == 0 || dayIndex == 6
-                val minutes = workDays.getOrElse(dayIndex) { 0 }
-                val interactive = isCustomMode && !isLocked
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        t.t("settings.weekdays.$key").uppercase(),
-                        color = if (isWeekend) Palette.Red400 else colors.textMuted,
-                        fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        if (minutes > 0) {
-                            String.format(java.util.Locale.GERMAN, "%.2f", minutes / 60.0)
-                        } else "-",
-                        color = if (interactive) colors.textPrimary else colors.textFaint,
-                        fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (interactive) colors.surface else Color.Transparent)
-                            .border(
-                                1.dp,
-                                if (interactive) colors.border else Color.Transparent,
-                                RoundedCornerShape(8.dp),
-                            )
-                            .clickable {
-                                when {
-                                    !isCustomMode -> viewModel.showRawMessage(t.t("settings.toast.customModeRequired"))
-                                    isLocked -> viewModel.showRawMessage(t.t("settings.toast.unlockRequired"))
-                                    else -> dayPickerIndex = dayIndex
-                                }
-                            }
-                            .padding(vertical = 8.dp),
-                    )
+        if (!editing) {
+            Text(label("current", "hours" to hours(active)), color = colors.textPrimary)
+            ActionButton(label("edit"), colors.accent, filled = true) { begin(today) }
+            if (history.isNotEmpty()) {
+                for ((key, changes) in listOf("planned" to history.filter { it.abDatum > today },
+                    "history" to history.filter { it.abDatum <= today }.asReversed())) {
+                    if (changes.isNotEmpty() || key == "history") Text(label(key), color = colors.textSecondary)
+                    changes.forEach { ch ->
+                        TextButton(onClick = { begin(ch.abDatum) }) { Text("${display(ch.abDatum)} · ${hours(ch.days)}") }
+                    }
+                    if (key == "history") Text(label("original", "hours" to hours(base)), color = colors.textSecondary)
                 }
             }
+            TextButton(onClick = { begin(today, initial = true) }) { Text(label("editOriginal")) }
+            return@CollapsibleSettingsCard
         }
+        val before = if (baseline) base else userData.daysAt(date, state.locale)
+        val change = WorkScheduleChange(date, draft.toList(), modelId)
+        val next = history.firstOrNull { baseline || it.abDatum > date }
+        val range = label("range", "start" to if (baseline) label("beginning") else display(date),
+            "end" to (next?.let { display(LocalDate.parse(it.abDatum).minusDays(1).toString()) } ?: label("open")))
+        if (baseline) Text(label("originalHint"), color = colors.textPrimary)
+        else TextButton(onClick = {
+            val d = LocalDate.parse(date)
+            DatePickerDialog(ctx, { _, y, m, n ->
+                val newDate = LocalDate.of(y, m + 1, n).toString()
+                if (draft.toList() == before) begin(newDate) else date = newDate
+            }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+        }) { Text(label("from", "date" to display(date))) }
+        ActionButton(t.t("settings.data.workModel.templatesButton"), colors.accent, outlined = true) { picker = true }
+        if (picker) OptionSheet(t.t("settings.data.workModel.templatesButton"), WORK_MODELS.map { it.id to it.label },
+            selected = modelId ?: "custom", onSelect = { id ->
+                WORK_MODELS.firstOrNull { it.id == id && id != "custom" }?.let { draft = it.days.toIntArray() }
+                modelId = id
+                picker = false
+            }, onDismiss = { picker = false })
+        for (i in listOf(1, 2, 3, 4, 5, 6, 0)) {
+            TextButton(onClick = { day = i }, modifier = Modifier.fillMaxWidth()) {
+                Text(t.t("settings.weekdays.${weekdays[i]}"), modifier = Modifier.weight(1f))
+                Text("${duration(before[i])} → ${duration(draft[i])}")
+            }
+        }
+        day?.let { i -> DayDurationDialog(t.t("settings.weekdays.${weekdays[i]}"), draft[i], { minutes ->
+            draft = draft.copyOf().also { it[i] = minutes }; modelId = "custom"; day = null
+        }, { day = null }) }
+        Text(label("preview", "before" to hours(before), "after" to hours(change.days)), color = colors.textPrimary)
+        Text(range, color = colors.textSecondary)
+        val discrepancies = remember(change, baseline, state.appData, userData, state.calculationConfig) {
+            viewModel.scheduleDiscrepancies(change, baseline)
+        }
+        if (discrepancies > 0) Text(label("discrepancies", "count" to discrepancies), color = colors.textPrimary)
+        fun save() { viewModel.saveSchedule(change, baseline); confirm = false; editing = false }
+        ActionButton(label("save"), colors.accent, filled = true, enabled = before != change.days || (!baseline && history.none { it.abDatum == date })) {
+            if (baseline || date < today) confirm = true else save()
+        }
+        TextButton(onClick = { editing = false }) { Text(t.t("common.cancel")) }
+        if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(label("confirm")) },
+            text = { Text(range + "\n" + label("effect")) },
+            confirmButton = { TextButton(onClick = { save() }) { Text(label("confirmSave")) } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text(t.t("common.cancel")) } })
     }
 }
 
@@ -702,7 +628,7 @@ private fun DayDurationDialog(
     DurationWheelSheet(
         title = title,
         initialMinutes = initialMinutes,
-        maxHours = 16,
+        maxHours = 24,
         onConfirm = { minutes -> onConfirm(minutes.coerceIn(0, 24 * 60)) },
         onDismiss = onDismiss,
     )

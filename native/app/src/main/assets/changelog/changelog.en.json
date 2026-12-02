@@ -1,5 +1,39 @@
 [
  {
+  "version": "5.3.0",
+  "date": "2026-12-02",
+  "title": "New workweek, familiar timesheet 👋",
+  "isMajor": false,
+  "playStoreText": "New workweek, familiar timesheet 👋\n\n• Easy opens a new entry straight away. In Pro, set up what you need and skip the rest.\n• Change your weekly schedule from a date you choose. Earlier balances stay as they were.\n• Enter breaks in minutes or by start and end time, without double counting.\n• Reports and PDFs show the same daily total as the dashboard. Enter your remaining leave directly.\n\nThanks for testing! – Markus",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Getting started",
+    "items": [
+     "Easy opens a new entry without a profile. All seven Pro setup steps can wait.",
+     "The familiar cards stay, with new timesheet icons."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "When your workweek changes",
+    "items": [
+     "Choose when your new schedule starts and preview the changes before saving. Earlier balances stay unchanged.",
+     "Enter your remaining leave directly."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "From entry to report",
+    "items": [
+     "Record breaks as minutes or a time range without double counting.",
+     "Day sorting is remembered. Overnight work counts on the calendar days actually worked.",
+     "The dashboard, report and PDF show the same daily total."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.2.8",
   "date": "2026-10-22",
   "title": "Documents safe in the backup 🗂️",

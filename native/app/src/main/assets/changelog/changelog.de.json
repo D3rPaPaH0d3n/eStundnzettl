@@ -1,5 +1,39 @@
 [
  {
+  "version": "5.3.0",
+  "date": "02.12.2026",
+  "title": "Neiche Woch, gleicher Zettl 👋",
+  "isMajor": false,
+  "playStoreText": "Neiche Woch, gleicher Zettl 👋\n\n• Mit Easy tragst glei dei Stundn ein. Bei Profi richtest nur ein, was du grad brauchst.\n• A neicher Wochenplan gilt ab deinem Wunschdatum. Was vorher war, bleibt wie’s war.\n• Pausen: Minuten oder von/bis – nix zählt doppelt.\n• Im Rapport und im PDF steht dieselbe Tagessumme wie in der Übersicht. Dein Resturlaub lässt sich direkt eintragen.\n\nDanke fürs Testen! – Markus",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Servus beinand!",
+    "items": [
+     "Mit Easy geht’s ohne Profil glei zum ersten Eintrag. Bei Profi kannst jeden der sieben Schritte auf später verschieben.",
+     "Die vertrauten Karten bleiben. Die neichen Zettl-Symbole helfen dir beim Zurechtfinden."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Wenn si die Arbeitswoch ändert",
+    "items": [
+     "Unter „Meine Arbeitszeit“ stellst ein, ab wann dei neicher Plan gilt. Vorm Speichern siehst, was si ändert. Dei alten Stundn bleiben, wie’s waren.",
+     "Weißt, wie viel Urlaub dir noch bleibt? Dann trag den Rest direkt ein."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Vom Eintrag bis zum Rapport",
+    "items": [
+     "A Pause tragst in Minuten oder mit Anfang und End ein. Doppelt abgezogen wird nix.",
+     "Dei Tagessortierung bleibt gespeichert. Hackelst über Mitternacht, zählt die Arbeit zu den Tagen, an denen du wirklich ghackelt hast.",
+     "Ob Übersicht, Rapport oder PDF: Unterm Strich steht dieselbe Tagessumme."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.2.8",
   "date": "22.10.2026",
   "title": "Dokumente sicher im Backup 🗂️",

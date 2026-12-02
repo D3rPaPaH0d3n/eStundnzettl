@@ -1,9 +1,52 @@
 package com.estundnzettl.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.util.concurrent.TimeUnit
 
 class ShareBundleTest {
+    @get:Rule val cache = TemporaryFolder()
+
+    @Test
+    fun `later share cannot overwrite a report or original with the same name`() {
+        fun share(content: String) = createReportShareDirectory(cache.root).also { bundle ->
+            bundle.resolve("Rapport.pdf").writeText("report $content")
+            bundle.resolve("originals").mkdir()
+            bundle.resolve("originals/Beleg.pdf").writeText("receipt $content")
+        }
+        val first = share("one")
+        val second = share("two")
+        assertNotEquals(first, second)
+        assertEquals("report one", first.resolve("Rapport.pdf").readText())
+        assertEquals("receipt one", first.resolve("originals/Beleg.pdf").readText())
+        assertEquals("report two", second.resolve("Rapport.pdf").readText())
+        assertEquals("receipt two", second.resolve("originals/Beleg.pdf").readText())
+    }
+
+    @Test
+    fun `cleanup only removes expired share directories`() {
+        val expired = createReportShareDirectory(cache.root)
+        expired.resolve("originals").mkdir()
+        expired.resolve("originals/Beleg.pdf").writeText("receipt")
+        val recent = createReportShareDirectory(cache.root)
+        val unrelated = expired.parentFile.resolve("other").apply { mkdir() }
+        val legacy = cache.root.resolve("reports/originals").apply { mkdir() }
+        val now = System.currentTimeMillis()
+        for (dir in listOf(expired, unrelated, legacy)) {
+            assertTrue(dir.setLastModified(now - TimeUnit.DAYS.toMillis(8)))
+        }
+        createReportShareDirectory(cache.root, now)
+        assertFalse(expired.exists())
+        assertTrue(recent.isDirectory)
+        assertTrue(unrelated.isDirectory)
+        assertTrue(legacy.isDirectory)
+    }
+
     @Test
     fun `report with pdf originals is shared as pdf`() {
         assertEquals(

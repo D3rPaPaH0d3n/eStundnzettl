@@ -1,5 +1,35 @@
 package com.estundnzettl.app
 
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.util.concurrent.TimeUnit
+
+/** Each URI refers to one export, even if its recipient opens it after the next export. */
+internal fun createReportShareDirectory(cacheDir: File, nowMillis: Long = System.currentTimeMillis()): File {
+    val root = File(cacheDir, "reports/share-bundles").toPath()
+    Files.createDirectories(root)
+    val cutoff = nowMillis - TimeUnit.DAYS.toMillis(7)
+    Files.newDirectoryStream(root, "bundle-*").use { bundles ->
+        for (bundle in bundles) {
+            try {
+                if (Files.isDirectory(bundle, NOFOLLOW_LINKS) && Files.getLastModifiedTime(bundle, NOFOLLOW_LINKS).toMillis() < cutoff) {
+                    // Files.walk does not follow symbolic links. Delete children before parents.
+                    Files.walk(bundle).use { paths ->
+                        paths.sorted(Comparator.reverseOrder()).forEach { Files.deleteIfExists(it) }
+                    }
+                }
+            } catch (_: IOException) {
+                // Best effort: another cleanup may have removed it already.
+            } catch (_: java.io.UncheckedIOException) {
+                // An entry disappeared during the lazy walk; retry on a later share.
+            }
+        }
+    }
+    return Files.createTempDirectory(root, "bundle-").toFile()
+}
+
 /**
  * Narrowest MIME type covering every file of a share bundle.
  *

@@ -114,6 +114,7 @@ import com.estundnzettl.app.ShareTemplateRenderer
 import com.estundnzettl.app.ShareTargetCapabilities
 import com.estundnzettl.app.attachmentShareFileName
 import com.estundnzettl.app.commonShareMimeType
+import com.estundnzettl.app.createReportShareDirectory
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.pdf.ReportPdfGenerator
 import com.estundnzettl.app.pdf.ReportPdfInput
@@ -494,7 +495,7 @@ fun ReportScreen(viewModel: MainViewModel) {
         val bytes = pdfBytes ?: return
         try {
             val authority = "${context.packageName}.fileprovider"
-            val dir = File(context.cacheDir, "reports").apply { mkdirs() }
+            val dir = createReportShareDirectory(context.cacheDir)
             val file = File(dir, buildFilename())
             file.writeBytes(bytes)
             val uris = arrayListOf(FileProvider.getUriForFile(context, authority, file))
@@ -504,10 +505,7 @@ fun ReportScreen(viewModel: MainViewModel) {
             // teilen, als Kopie mit lesbarem Namen statt der internen Id.
             // Fotos gehen als einseitiges PDF: WhatsApp & Co. nehmen mehrere
             // PDFs an, ein Bündel aus PDF und Foto aber nicht.
-            val originalsDir = File(dir, "originals").apply {
-                deleteRecursively()
-                mkdirs()
-            }
+            val originalsDir = File(dir, "originals").apply { mkdir() }
             val entryDates = filteredEntries.associate { it.id to it.date }
             val takenNames = mutableSetOf<String>()
             reportAttachments.forEach { attachment ->

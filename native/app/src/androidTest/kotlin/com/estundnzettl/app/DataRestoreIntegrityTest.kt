@@ -18,6 +18,14 @@ import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.model.EntryType
+import com.estundnzettl.core.calc.calculatePeriodStats
+import com.estundnzettl.core.calc.hashMonthContent
+import com.estundnzettl.core.calc.scheduledTarget
+import com.estundnzettl.core.calc.withSchedule
+import com.estundnzettl.core.locale.getLocale
+import com.estundnzettl.core.model.UserData
+import com.estundnzettl.core.model.WorkScheduleChange
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -172,6 +180,46 @@ class DataRestoreIntegrityTest {
         assertEquals(old, settings.getUserData())
         assertTrue(backup.apply(snapshot, "ALL"))
         assertEquals(current, settings.getUserData())
+    }
+
+    @Test
+    fun legacySevenHourWeekSurvivesTwoChangesAndFullRestore() = runBlocking {
+        val file = "historic-plans.db"
+        migrationHelper.createDatabase(file, 2).use { legacy ->
+            legacy.execSQL("INSERT INTO settings (`key`, value) VALUES (?, ?)",
+                arrayOf("user", """{"name":"Testprofil","workDays":[0,84,84,84,84,84,0]}"""))
+            legacy.execSQL("INSERT INTO entries (id, type, date, pause, netDuration) VALUES (9, 'work', '2026-11-30', 0, 100)")
+        }
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, file).build()
+        database = db
+        val settings = SettingsRepository(db.settingsDao())
+        val backup = BackupRepository(db, settings)
+        val locale = getLocale("at")
+        val original = requireNotNull(settings.getUserData())
+        val entries = db.entryDao().getAll().map { it.toDomain() }
+        assertEquals(100, entries.single().netDuration)
+        fun november(user: UserData) = calculatePeriodStats(entries, user, LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-30"), locale = locale)
+        fun archive(user: UserData) = hashMonthContent(entries, user, 2026, 11, locale, currentDate = LocalDate.parse("2027-02-28"))
+        val expected = november(original)
+        val hash = archive(original)
+        fun days(minutes: Int) = listOf(0, minutes, minutes, minutes, minutes, minutes, 0)
+        val first = original.withSchedule(WorkScheduleChange("2026-12-01", days(264)), locale)
+        val both = first.withSchedule(WorkScheduleChange("2027-02-01", days(360)), locale)
+        settings.setUserData(both)
+        val snapshot = backup.analyze(backup.toFileContent(backup.createBackupPayload()))
+        settings.setUserData(UserData(name = "Ohne Verlauf"))
+        assertTrue(backup.apply(snapshot, "ALL"))
+        val restored = requireNotNull(settings.getUserData())
+        assertEquals(both, restored)
+        assertEquals(entries, db.entryDao().getAll().map { it.toDomain() })
+        for (profile in listOf(first, both, restored)) {
+            assertEquals(expected, november(profile))
+            assertEquals(hash, archive(profile))
+        }
+        assertEquals(84, scheduledTarget("2026-11-30", restored, locale, null))
+        assertEquals(264, scheduledTarget("2027-01-29", restored, locale, null))
+        assertEquals(360, scheduledTarget("2027-02-01", restored, locale, null))
+        assertEquals(1140, calculatePeriodStats(entries, restored, LocalDate.parse("2026-11-30"), LocalDate.parse("2026-12-06"), locale = locale).totalTarget)
     }
 
     private fun entry(id: Long, project: String) = Entry(

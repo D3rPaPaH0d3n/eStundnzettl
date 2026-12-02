@@ -862,6 +862,7 @@
       "import": "Import",
       "toast": {
         "pollingTimeout": "Zeitüberschreitung — bitte erneut versuchen",
+        "ncHttpsRequired": "Nextcloud braucht HTTPS. Bitte verbinde dich mit der endgültigen https://-Adresse. Vorhandene Sicherungen bleiben erhalten.",
         "nextcloudLoginFailed": "Nextcloud Login fehlgeschlagen",
         "ncConnectedAs": "Verbunden als {{loginName}}",
         "ncEnterUrl": "Bitte Server-URL eingeben",

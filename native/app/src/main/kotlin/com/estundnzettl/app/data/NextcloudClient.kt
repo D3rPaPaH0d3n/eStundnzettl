@@ -72,7 +72,7 @@ object NextcloudClient {
         timeoutMs: Int = 30_000,
     ): HttpResult = withContext(Dispatchers.IO) {
         checkRateLimit()
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URL(nextcloudHttps(url)).openConnection() as HttpURLConnection
         try {
             // WebDAV-Verben (PROPFIND, MKCOL) via Reflection-freiem Trick:
             // HttpURLConnection erlaubt nur Standard-Methoden — für andere
@@ -87,7 +87,7 @@ object NextcloudClient {
             }
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
-            connection.instanceFollowRedirects = true
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json, */*")
             connection.setRequestProperty("OCS-APIRequest", "true")
             connection.setRequestProperty("User-Agent", "eStundnzettl-Native")
@@ -102,6 +102,7 @@ object NextcloudClient {
             }
 
             val status = connection.responseCode
+            if (status in 300..399) throw NextcloudException("Nextcloud leitet die Anfrage um. Bitte direkt mit der endgültigen HTTPS-Adresse verbinden.")
             val stream = if (status >= 400) connection.errorStream else connection.inputStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
 
@@ -144,12 +145,7 @@ object NextcloudClient {
     // ─── Login Flow v2 ──────────────────────────────────────────────
 
     suspend fun initiateLoginFlow(serverUrl: String): LoginFlowStart {
-        var normalized = serverUrl.trim()
-        if (normalized.isEmpty()) throw NextcloudException("Server-URL fehlt")
-        if (!normalized.startsWith("http://") && !normalized.startsWith("https://")) {
-            normalized = "https://$normalized"
-        }
-        normalized = normalizeUrl(normalized)
+        val normalized = normalizeUrl(nextcloudHttps(serverUrl, typedServer = true))
 
         val res = http("$normalized/index.php/login/v2", "POST")
         if (res.status !in 200..299) {
@@ -167,7 +163,7 @@ object NextcloudClient {
         if (login == null || endpoint == null || token == null) {
             throw NextcloudException("Antwort vom Server ist unvollständig")
         }
-        return LoginFlowStart(login, endpoint, token)
+        return LoginFlowStart(nextcloudHttps(login), nextcloudHttps(endpoint), token)
     }
 
     suspend fun pollLoginResult(pollEndpoint: String, token: String): PollResult {
@@ -192,7 +188,7 @@ object NextcloudClient {
         if (server == null || loginName == null || appPassword == null) {
             throw NextcloudException("Antwort vom Server ist unvollständig")
         }
-        return PollResult.Complete(normalizeUrl(server), loginName, appPassword)
+        return PollResult.Complete(normalizeUrl(nextcloudHttps(server)), loginName, appPassword)
     }
 
     // ─── DAV-User-Auflösung + Verbindung ────────────────────────────

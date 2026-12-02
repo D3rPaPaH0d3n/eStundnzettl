@@ -297,6 +297,7 @@ data class MainUiState(
 )
 
 data class NextcloudUiState(
+    val needsHttps: Boolean = false,
     val connected: Boolean = false,
     val user: String = "",
     val connecting: Boolean = false,
@@ -1729,10 +1730,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun refreshNextcloudState(connecting: Boolean = _state.value.nextcloud.connecting) {
         val creds = runCatching { nextcloudManager.getCredentials() }.getOrNull()
         val enabled = settings.getBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED)
+        val needsHttps = creds != null && runCatching { com.estundnzettl.app.data.nextcloudHttps(creds.url) }.isFailure
         _state.update {
             it.copy(
                 nextcloud = NextcloudUiState(
-                    connected = creds != null && enabled,
+                    needsHttps = needsHttps,
+                    connected = creds != null && enabled && !needsHttps,
                     user = creds?.user ?: "",
                     connecting = connecting,
                 ),

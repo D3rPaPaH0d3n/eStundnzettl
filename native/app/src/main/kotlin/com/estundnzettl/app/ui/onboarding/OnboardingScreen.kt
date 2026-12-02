@@ -429,8 +429,8 @@ private fun RestoreOptions(viewModel: MainViewModel, ob: OnboardingUiState) {
                                             ncRestoreRequested = true
                                             CustomTabsIntent.Builder().build()
                                                 .launchUrl(context, Uri.parse(loginUrl))
-                                        } catch (_: Exception) {
-                                            viewModel.showRawMessage(t.t("settings.backup.toast.nextcloudLoginFailed"))
+                                        } catch (e: Exception) {
+                                            viewModel.showRawMessage(t.t(if (e is com.estundnzettl.app.data.NextcloudHttpsRequired) "settings.backup.toast.ncHttpsRequired" else "settings.backup.toast.nextcloudLoginFailed"))
                                         }
                                     }
                                 }

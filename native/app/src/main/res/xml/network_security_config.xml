@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Compatibility with existing self-hosted Nextcloud installations. -->
-    <base-config cleartextTrafficPermitted="true">
+    <!-- Allow private certificate authorities for self-hosted HTTPS servers, never plain HTTP. -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
             <certificates src="user" />

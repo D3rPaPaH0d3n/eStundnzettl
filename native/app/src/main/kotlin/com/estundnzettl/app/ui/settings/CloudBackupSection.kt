@@ -315,7 +315,7 @@ fun CloudBackupContent(viewModel: MainViewModel) {
 
                         else -> {
                             Text(
-                                t.t("settings.backup.nextcloud.notConfigured"),
+                                t.t(if (nc.needsHttps) "settings.backup.toast.ncHttpsRequired" else "settings.backup.nextcloud.notConfigured"),
                                 color = colors.textMuted, fontSize = 12.sp,
                             )
                             OutlinedTextField(
@@ -336,8 +336,8 @@ fun CloudBackupContent(viewModel: MainViewModel) {
                                         val loginUrl = viewModel.nextcloudInitiate(serverUrl)
                                         CustomTabsIntent.Builder().build()
                                             .launchUrl(context, Uri.parse(loginUrl))
-                                    } catch (_: Exception) {
-                                        toast(t.t("settings.backup.toast.nextcloudLoginFailed"))
+                                    } catch (e: Exception) {
+                                        toast(t.t(if (e is com.estundnzettl.app.data.NextcloudHttpsRequired) "settings.backup.toast.ncHttpsRequired" else "settings.backup.toast.nextcloudLoginFailed"))
                                     }
                                 }
                             }

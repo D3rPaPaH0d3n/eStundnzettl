@@ -6,12 +6,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.estundnzettl.app.data.CrashRecoveryStore
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.core.calc.DEMO_USER
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.regex.Pattern
@@ -33,9 +34,11 @@ class ReportPinchZoomTest {
 
         // Zustand seeden, damit weder Onboarding noch der einmalige
         // Report-Hinweis den Ablauf ueberlagern (frische Installation).
+        CrashRecoveryStore(context).clear()
         runBlocking {
             val settings = SettingsRepository(AppDatabase.get(context).settingsDao())
             settings.setUserData(DEMO_USER)
+            settings.setString("estundnzettl_native_welcome_seen_v1", "1")
             settings.setString("estundnzettl_hint_report_seen_v2", "1")
             settings.setString("last_seen_changelog_version_code", BuildConfig.VERSION_CODE.toString())
             settings.setString("last_seen_changelog_version_name", BuildConfig.VERSION_NAME)
@@ -56,17 +59,20 @@ class ReportPinchZoomTest {
         assertNotNull("Report-Button nicht gefunden — Onboarding offen?", reportButton)
         reportButton.click()
 
-        // PDF-Generierung + PdfRenderer brauchen einen Moment
-        Thread.sleep(6_000)
-
-        val root = device.findObject(By.pkg(pkg).depth(0))
-        root.pinchOpen(0.5f)
+        // A rendered page (not the whole window or the loading indicator) receives the gesture.
+        val page = device.wait(
+            Until.findObject(By.desc(Pattern.compile("(?:Seite|Page) 1/[1-9]\\d*"))),
+            15_000,
+        )
+        assertNotNull("Erste PDF-Seite nicht gerendert", page)
+        page.pinchOpen(0.5f, 600)
 
         val zoomLabel = device.wait(
             Until.findObject(By.text(Pattern.compile("\\d+%"))),
             3_000,
         )
         assertNotNull("Kein Zoom-Label — Pinch-Out hat den Zoom nicht geaendert", zoomLabel)
-        assertNotEquals("100%", zoomLabel.text)
+        val percent = requireNotNull(zoomLabel.text).removeSuffix("%").toInt()
+        assertTrue("Pinch-Out muss über 100% vergrößern: $percent%", percent > 100)
     }
 }

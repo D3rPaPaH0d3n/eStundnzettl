@@ -1,6 +1,6 @@
 package com.estundnzettl.app
 
-import android.content.Intent
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -11,6 +11,7 @@ import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.core.calc.DEMO_USER
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -23,7 +24,7 @@ class CoreUserFlowsSmokeTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
-    private val pkg = context.packageName
+    private lateinit var activity: ActivityScenario<MainActivity>
 
     @Before
     fun launchWithProfile() {
@@ -37,10 +38,12 @@ class CoreUserFlowsSmokeTest {
             settings.setString("estundnzettl_support_prompt_dismissed_v1", "true")
             settings.setString("estundnzettl_hint_report_seen_v2", "1")
         }
-        val intent = context.packageManager.getLaunchIntentForPackage(pkg)!!
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        context.startActivity(intent)
-        device.wait(Until.hasObject(By.pkg(pkg).depth(0)), TIMEOUT)
+        activity = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After
+    fun closeActivity() {
+        if (::activity.isInitialized) activity.close()
     }
 
     @Test
@@ -92,7 +95,8 @@ class CoreUserFlowsSmokeTest {
             Until.findObject(By.desc(Pattern.compile("Neuen Eintrag.*|Add new entry.*"))), TIMEOUT,
         )
         assertNotNull(button)
-        button.click()
+        // The FAB distinguishes a short touch from holding to start the timer.
+        button.click(100L)
         assertNotNull(device.wait(Until.findObject(By.text(Pattern.compile("Neuer Eintrag|New entry"))), TIMEOUT))
     }
 

@@ -1696,7 +1696,9 @@ private fun PreviewPage(doc: ReportPreviewDocument, index: Int, widthPx: Int, el
     if (current != null) {
         Image(
             bitmap = remember(current) { current.asImageBitmap() },
-            contentDescription = null,
+            contentDescription = LocalI18n.current.t(
+                "reports.attachmentPages.page", "current" to index + 1, "total" to doc.pageCount,
+            ),
             contentScale = ContentScale.FillWidth,
             modifier = modifier,
         )

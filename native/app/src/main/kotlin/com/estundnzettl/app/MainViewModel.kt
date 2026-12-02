@@ -11,6 +11,7 @@ import com.estundnzettl.app.data.MAX_IMAGE_INPUT_BYTES
 import com.estundnzettl.app.data.MAX_PDF_BYTES
 import com.estundnzettl.app.data.compressedImageFileName
 import com.estundnzettl.app.data.AutoBackupManager
+import com.estundnzettl.app.data.RestoreResult
 import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.EntriesRepository
 import com.estundnzettl.app.data.replaceFullSnapshot
@@ -210,6 +211,13 @@ data class UiMessage(
         else -> UiMessageDuration.SHORT
     },
 )
+
+internal fun RestoreResult.messageOr(success: UiMessage): UiMessage =
+    if (available == expected) success else UiMessage(
+        "settings.toast.restoreDocumentsIncomplete",
+        listOf("available" to available, "expected" to expected, "missing" to expected - available),
+        tone = UiMessageTone.WARNING,
+    )
 
 /**
  * Übergang für vorhandene i18n-Aufrufe: Die Darstellungsart hängt nur vom
@@ -1308,13 +1316,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(pendingImport = analysis) }
         } else {
             viewModelScope.launch {
-                val ok = backupRepo.apply(analysis, "ALL")
-                if (ok) {
+                val result = backupRepo.apply(analysis, "ALL")
+                if (result != null) {
                     reloadAfterImport()
-                    emit(UiMessage(
+                    emit(result.messageOr(UiMessage(
                         "settings.toast.entriesImported",
                         listOf("count" to analysis.entryCount),
-                    ))
+                    )))
                 } else {
                     emit(UiMessage("settings.toast.restoreError"))
                 }
@@ -1326,10 +1334,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pending = _state.value.pendingImport ?: return
         _state.update { it.copy(pendingImport = null) }
         viewModelScope.launch {
-            val ok = backupRepo.apply(pending, mode)
-            if (ok) {
+            val result = backupRepo.apply(pending, mode)
+            if (result != null) {
                 reloadAfterImport()
-                emit(UiMessage("settings.toast.restoreSuccess"))
+                emit(result.messageOr(UiMessage("settings.toast.restoreSuccess")))
             } else {
                 emit(UiMessage("settings.toast.restoreError"))
             }
@@ -2564,7 +2572,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onboardingFinish() {
         val backup = _state.value.onboarding.restoreData ?: return
         viewModelScope.launch {
-            if (!backupRepo.apply(backup, "ALL")) {
+            val result = backupRepo.apply(backup, "ALL")
+            if (result == null) {
                 emit(UiMessage("onboarding.toast.restoreError"))
                 return@launch
             }
@@ -2572,7 +2581,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (settings.getUserData() == null) settings.setUserData(UserData())
             reloadAfterImport()
             _state.update { it.copy(onboarding = OnboardingUiState(), view = "dashboard") }
-            emit(UiMessage("onboarding.toast.restoreSuccess"))
+            emit(result.messageOr(UiMessage("onboarding.toast.restoreSuccess")))
             scheduleDataProtection()
         }
     }

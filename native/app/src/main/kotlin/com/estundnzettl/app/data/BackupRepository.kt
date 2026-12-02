@@ -16,6 +16,9 @@ import java.util.Base64
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** Counts refer to document records, not just embedded payloads. */
+data class RestoreResult(val available: Int, val expected: Int)
+
 /**
  * Backup-Erstellung und -Wiederherstellung — Port der Kernlogik aus
  * src/utils/storageBackup.ts (collectBackupSections, composeBackupPayload,
@@ -117,18 +120,32 @@ class BackupRepository(
             result
         }
 
-    /** Schreibt die Dokument-Dateien eines Backups zurück (fehlerhafte werden übersprungen). */
-    private suspend fun restoreAttachmentFiles(analysis: BackupAnalysis) = withContext(Dispatchers.IO) {
-        val byId = analysis.attachments.associateBy { it.id }
-        analysis.attachmentFiles.forEach { (id, base64) ->
-            val attachment = byId[id] ?: return@forEach
-            val target = resolveAttachmentFile(attachment.storagePath) ?: return@forEach
-            runCatching {
-                val bytes = Base64.getDecoder().decode(base64)
-                target.parentFile?.mkdirs()
-                target.writeBytes(bytes)
+    private suspend fun restoreAttachmentFiles(analysis: BackupAnalysis): RestoreResult = withContext(Dispatchers.IO) {
+        // Room replaces duplicate IDs; the last metadata record wins there too.
+        val documents = analysis.attachments.associateBy { it.id }.values
+        val available = documents.count { document ->
+            try {
+                val target = resolveAttachmentFile(document.storagePath) ?: return@count false
+                val encoded = analysis.attachmentFiles[document.id]
+                if (encoded == null) return@count target.isFile && target.canRead()
+
+                val bytes = Base64.getDecoder().decode(encoded)
+                val parent = requireNotNull(target.parentFile)
+                parent.mkdirs()
+                // A failed write must not leave a truncated document that a later
+                // metadata-only restore would mistake for an available file.
+                val temp = File.createTempFile("restore-", ".tmp", parent)
+                try {
+                    temp.writeBytes(bytes)
+                    temp.renameTo(target)
+                } finally {
+                    temp.delete()
+                }
+            } catch (_: Exception) {
+                false
             }
         }
+        RestoreResult(available, documents.size)
     }
 
     /** Pfade aus Backups bleiben im Dokument-Ordner (kein `../`). */
@@ -148,12 +165,12 @@ class BackupRepository(
     }
 
     /**
-     * Wendet ein analysiertes Backup atomar an (eine Transaktion — entweder
-     * kommt das ganze Backup an oder gar nichts). mode="ALL" übernimmt auch
+     * DB-Daten werden atomar angewendet (null bei Fehlschlag). Dateien werden
+     * anschließend unabhängig voneinander wiederhergestellt. mode="ALL" übernimmt auch
      * Profil, CalculationConfig, Locale und Theme; sonst nur die Daten.
      */
-    suspend fun apply(analysis: BackupAnalysis, mode: String = "ALL"): Boolean {
-        if (!analysis.valid) return false
+    suspend fun apply(analysis: BackupAnalysis, mode: String = "ALL"): RestoreResult? {
+        if (!analysis.valid) return null
 
         return runCatching {
             db.replaceFullSnapshot(
@@ -176,9 +193,8 @@ class BackupRepository(
             )
             // Nach der Transaktion: ein Schreibfehler bei einer Datei soll die
             // wiederhergestellten Daten nicht verwerfen
-            if (analysis.hasAttachments) restoreAttachmentFiles(analysis)
-            true
-        }.getOrDefault(false)
+            if (analysis.hasAttachments) restoreAttachmentFiles(analysis) else RestoreResult(0, 0)
+        }.getOrNull()
     }
 
 }

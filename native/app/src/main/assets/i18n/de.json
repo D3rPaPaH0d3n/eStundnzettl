@@ -733,6 +733,7 @@
       "invalidBackup": "Ungültiges Backup-Format",
       "restoreError": "Wiederherstellung fehlgeschlagen — es wurde nichts verändert.",
       "integrityMismatch": "⚠️ Prüfsumme stimmt nicht — Backup wurde möglicherweise verändert",
+      "restoreDocumentsIncomplete": "Daten wiederhergestellt. Belege: {{available}} von {{expected}} verfügbar. Fehlend oder nicht gespeichert: {{missing}}.",
       "entriesImported_one": "{{count}} Eintrag importiert!",
       "entriesImported_other": "{{count}} Einträge importiert!",
       "fileReadError": "Fehler beim Lesen der Datei",

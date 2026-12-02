@@ -13,6 +13,7 @@ import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.replaceFullSnapshot
 import com.estundnzettl.app.data.toDomain
 import com.estundnzettl.app.data.toRow
+import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.core.backup.BackupAnalysis
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
@@ -25,6 +26,8 @@ import com.estundnzettl.core.calc.withSchedule
 import com.estundnzettl.core.locale.getLocale
 import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WorkScheduleChange
+import java.io.File
+import java.nio.file.Files
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -156,7 +159,9 @@ class DataRestoreIntegrityTest {
             entries = emptyList(),
         )
 
-        assertTrue(repo.apply(analysis, "ALL"))
+        val result = requireNotNull(repo.apply(analysis, "ALL"))
+        val success = UiMessage("settings.toast.restoreSuccess")
+        assertEquals(success, result.messageOr(success))
 
         val entries = db.entryDao().getAll()
         assertEquals(1, entries.size)
@@ -176,9 +181,9 @@ class DataRestoreIntegrityTest {
         settings.setUserData(current)
         val snapshot = backup.analyze(backup.toFileContent(backup.createBackupPayload()))
         settings.setUserData(old)
-        assertTrue(backup.apply(snapshot, "ENTRIES"))
+        assertTrue(backup.apply(snapshot, "ENTRIES") != null)
         assertEquals(old, settings.getUserData())
-        assertTrue(backup.apply(snapshot, "ALL"))
+        assertTrue(backup.apply(snapshot, "ALL") != null)
         assertEquals(current, settings.getUserData())
     }
 
@@ -208,7 +213,7 @@ class DataRestoreIntegrityTest {
         settings.setUserData(both)
         val snapshot = backup.analyze(backup.toFileContent(backup.createBackupPayload()))
         settings.setUserData(UserData(name = "Ohne Verlauf"))
-        assertTrue(backup.apply(snapshot, "ALL"))
+        assertTrue(backup.apply(snapshot, "ALL") != null)
         val restored = requireNotNull(settings.getUserData())
         assertEquals(both, restored)
         assertEquals(entries, db.entryDao().getAll().map { it.toDomain() })
@@ -220,6 +225,45 @@ class DataRestoreIntegrityTest {
         assertEquals(264, scheduledTarget("2027-01-29", restored, locale, null))
         assertEquals(360, scheduledTarget("2027-02-01", restored, locale, null))
         assertEquals(1140, calculatePeriodStats(entries, restored, LocalDate.parse("2026-11-30"), LocalDate.parse("2026-12-06"), locale = locale).totalTarget)
+    }
+
+    @Test
+    fun partialRestoreKeepsTimeAndReportsOnlyAvailableDocuments() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
+        database = db
+        val dir = Files.createTempDirectory(context.cacheDir.toPath(), "partial-restore").toFile()
+        try {
+            val repo = BackupRepository(db, SettingsRepository(db.settingsDao()), dir)
+            val backup = repo.analyze("""{
+                "entries":[{"id":1,"type":"work","date":"2026-07-17","netDuration":450}],
+                "attachments":[{"id":"a","entryId":1,"storagePath":"attachments/a"},
+                               {"id":"b","entryId":1,"storagePath":"attachments/b"}],
+                "attachmentFiles":{"a":"YWJj"}
+            }""")
+            val result = requireNotNull(repo.apply(backup))
+            assertEquals(450, db.entryDao().getAll().single().netDuration)
+            assertEquals(2, db.attachmentDao().getAll().size)
+            assertEquals("abc", File(dir, "attachments/a").readText())
+            assertEquals(2, result.expected)
+            assertEquals(1, result.available)
+            val success = UiMessage("onboarding.toast.restoreSuccess")
+            val warning = result.messageOr(success)
+            assertEquals(UiMessageTone.WARNING, warning.tone)
+            assertEquals(1, warning.args.toMap()["missing"])
+            for ((lang, counts) in listOf("de" to "1 von 2", "en" to "1 of 2")) {
+                val text = I18n.load(context, lang).t(warning.key, *warning.args.toTypedArray())
+                assertTrue(text, counts in text)
+            }
+            // b cannot be replaced by a file. a is already available locally,
+            // even though this second backup contains only b's bytes.
+            assertTrue(File(dir, "attachments/b").mkdir())
+            val failedWrite = requireNotNull(repo.apply(backup.copy(attachmentFiles = mapOf("b" to "Yg=="))))
+            assertEquals(result, failedWrite)
+            assertEquals(450, db.entryDao().getAll().single().netDuration)
+        } finally {
+            dir.deleteRecursively()
+        }
+        Unit
     }
 
     private fun entry(id: Long, project: String) = Entry(

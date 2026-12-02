@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -217,10 +218,11 @@ class MainActivity : ComponentActivity() {
                 // Meldungen aus dem ViewModel als Snackbar im App-Look
                 // (Ersatz für die gestylten react-hot-toast-Toasts)
                 val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+                val currentI18n by rememberUpdatedState(i18n)
                 LaunchedEffect(Unit) {
                     viewModel.messages.collect { message ->
                         val text = if (message.raw) message.key
-                        else i18n.t(message.key, *message.args.toTypedArray())
+                        else currentI18n.t(message.key, *message.args.toTypedArray())
                         val tone = message.tone
                         snackbarHostState.showSnackbar(
                             message = tone.name + TOAST_SEPARATOR + text,

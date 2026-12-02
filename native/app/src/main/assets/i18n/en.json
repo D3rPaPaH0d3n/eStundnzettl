@@ -733,6 +733,7 @@
       "invalidBackup": "Invalid backup format",
       "restoreError": "Restore failed — nothing was changed.",
       "integrityMismatch": "⚠️ Checksum mismatch — backup may have been tampered with",
+      "restoreDocumentsIncomplete": "Data restored. Documents available: {{available}} of {{expected}}. Missing or not saved: {{missing}}.",
       "entriesImported_one": "{{count}} entry imported!",
       "entriesImported_other": "{{count}} entries imported!",
       "fileReadError": "Couldn't read the file",

@@ -8,27 +8,53 @@
   "sections": [
    {
     "iconName": "FileText",
-    "title": "Getting started",
+    "title": "How would you like to start?",
     "items": [
-     "Easy opens a new entry without a profile. All seven Pro setup steps can wait.",
-     "The familiar cards stay, with new timesheet icons."
+     "Easy opens a new entry straight away. You don’t need a profile or a target schedule just to record your hours.",
+     "In Pro, skip just the current step with Later, or leave the whole setup and resume from Settings when you’re ready."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "When your workweek changes",
+    "title": "Settings, right where you left them",
     "items": [
-     "Choose when your new schedule starts and preview the changes before saving. Earlier balances stay unchanged.",
-     "Enter your remaining leave directly."
+     "The cards stay in their familiar order and expand where you tap. Look for the new timesheet icons; the work schedule card shows your weekly hours even when closed."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "From entry to report",
+    "title": "A new workweek, from the right date",
     "items": [
-     "Record breaks as minutes or a time range without double counting.",
-     "Day sorting is remembered. Overnight work counts on the calendar days actually worked.",
-     "The dashboard, report and PDF show the same daily total."
+     "Working longer hours from December? Open your work schedule, choose the hours for each weekday and set the effective date. Preview what changes before saving.",
+     "Earlier days still use the old schedule, so your November balance stays put. You don’t have to switch back before entering the next change. Thanks for pointing this out, Daniela!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "One total for the whole day",
+    "items": [
+     "If you record several entries on one day, the report and PDF show the daily total alongside the individual times. It’s calculated the same way as on the dashboard, so there’s no need to add the entries yourself. Thanks for flagging this, Thomas!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Your days in the overview",
+    "items": [
+     "Prefer the newest day first? Choose the order once and the app remembers it. The days-worked count follows actual calendar days: a shift from Monday evening to Tuesday morning counts work on both days. Thanks for the overview suggestion, Stefan!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Breaks: duration or start and end?",
+    "items": [
+     "For a lunch break from 12:00 to 12:30, enter 30 minutes or use the start and end times. There’s no need to enter both: only half an hour is deducted. Thanks for the suggestion, Stefan!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "How much leave is left?",
+    "items": [
+     "If your payslip says you have five days left, enter five directly as remaining leave. No need to work backwards to figure out how many days you’ve already used. Thanks for the idea, Daniel!"
     ]
    }
   ]

@@ -8,27 +8,53 @@
   "sections": [
    {
     "iconName": "FileText",
-    "title": "Servus beinand!",
+    "title": "Servus! Wie magst anfangen?",
     "items": [
-     "Mit Easy geht’s ohne Profil glei zum ersten Eintrag. Bei Profi kannst jeden der sieben Schritte auf später verschieben.",
-     "Die vertrauten Karten bleiben. Die neichen Zettl-Symbole helfen dir beim Zurechtfinden."
+     "Mit Easy landest glei bei „Neuer Eintrag“. Du brauchst ka Profil und musst ka Sollzeit festlegen, nur damit du deine Stundn aufschreiben kannst.",
+     "Bei Profi gehst die Einrichtung Schritt für Schritt durch. Mit „Später“ lässt nur den aktuellen Schritt aus. Magst für heut ganz aufhören, tipp auf „Einrichtung später fortsetzen“. In den Einstellungen kannst wieder einsteigen."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "Wenn si die Arbeitswoch ändert",
+    "title": "Dei Einstellungen am gewohnten Platz",
     "items": [
-     "Unter „Meine Arbeitszeit“ stellst ein, ab wann dei neicher Plan gilt. Vorm Speichern siehst, was si ändert. Dei alten Stundn bleiben, wie’s waren.",
-     "Weißt, wie viel Urlaub dir noch bleibt? Dann trag den Rest direkt ein."
+     "Die Karten bleiben in der gewohnten Reihenfolge. Tipp auf a Karte, dann klappt sie gleich dort auf. Die neichen Zettl-Symbole helfen beim Finden; bei „Meine Arbeitszeit“ siehst die Wochenstunden schon vorm Aufklappen."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "Vom Eintrag bis zum Rapport",
+    "title": "A neicher Wochenplan – ab wann er wirklich gilt",
     "items": [
-     "A Pause tragst in Minuten oder mit Anfang und End ein. Doppelt abgezogen wird nix.",
-     "Dei Tagessortierung bleibt gespeichert. Hackelst über Mitternacht, zählt die Arbeit zu den Tagen, an denen du wirklich ghackelt hast.",
-     "Ob Übersicht, Rapport oder PDF: Unterm Strich steht dieselbe Tagessumme."
+     "Arbeitest ab Dezember mehr als im November? Unter „Meine Arbeitszeit“ → „Arbeitszeit ändern“ stellst die Stunden pro Wochentag und das Datum bei „Gültig ab“ ein. Die Vorschau zeigt dir den Unterschied. Erst mit „Änderung speichern“ gilt der Plan ab dem gewählten Tag.",
+     "Bis dahin rechnet der Zettl mit deinem bisherigen Plan. So bleibt der November, wie er war, und beim nächsten Wechsel brauchst nix zurückstellen. Danke, Daniela, für den Hinweis!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "A Tag, a Summe – auch am Rapport",
+    "items": [
+     "Hast an einem Tag mehrere Einträge, siehst am Rapport und im PDF neben den einzelnen Zeiten auch die Summe für den Tag. Die wird genauso gerechnet wie in der Übersicht. Du brauchst also nimmer selber zusammenzählen. Danke, Thomas, fürs Aufzeigen!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Dei Tage in der Übersicht",
+    "items": [
+     "Magst den neuesten Tag zuerst sehen? Stell die Reihenfolge einmal ein – der Zettl merkt sie sich. Bei den gearbeiteten Tagen zählen die Kalendertage, an denen du tatsächlich ghackelt hast. Geht die Schicht von Montagabend bis Dienstagfrüh, zählt die Arbeit auf beiden Tagen. Danke, Stefan, für die Anregung zur Übersicht!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Jausenpause: wie lang oder von wann bis wann?",
+    "items": [
+     "Warst von 12:00 bis 12:30 auf Jausen, kannst die halbe Stund als Dauer eintragen oder bei „+ Pause von/bis“ die zwei Uhrzeiten wählen. Für dieselbe Pause brauchst net beides: Von der Arbeitszeit geht die halbe Stund nur einmal weg. Danke, Stefan, für den Vorschlag!"
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Wie viel Urlaub is noch übrig?",
+    "items": [
+     "Weißt vom letzten Lohnzettl, dass dir noch fünf Urlaubstage bleiben? Dann trag die fünf direkt als Resturlaub ein. Du musst net erst ausrechnen, wie viele Tage du davor schon verbraucht hast. Danke, Daniel, für die Idee!"
     ]
    }
   ]

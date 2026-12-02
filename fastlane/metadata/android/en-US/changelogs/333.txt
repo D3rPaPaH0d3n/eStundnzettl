@@ -1,0 +1,8 @@
+New workweek, familiar timesheet 👋
+
+• Easy opens a new entry straight away. In Pro, set up what you need and skip the rest.
+• Change your weekly schedule from a date you choose. Earlier balances stay as they were.
+• Enter breaks in minutes or by start and end time, without double counting.
+• Reports and PDFs show the same daily total as the dashboard. Enter your remaining leave directly.
+
+Thanks for testing! – Markus

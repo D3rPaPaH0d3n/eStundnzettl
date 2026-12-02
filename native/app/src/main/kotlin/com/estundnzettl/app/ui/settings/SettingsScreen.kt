@@ -133,7 +133,7 @@ fun SettingsScreen(
 
     // Tour-Ziele + Scroll-Hook für die Einstellungen-Tour (Spotlight
     // scrollt die jeweilige Sektion mittig ins Bild)
-    val scrollState = rememberScrollState()
+    val scrollState = androidx.compose.runtime.key(chapter) { rememberScrollState() }
     val tourTargets = LocalTourTargets.current
     androidx.compose.runtime.DisposableEffect(scrollState) {
         tourTargets.settingsScroll = { delta -> scrollState.animateScrollBy(delta) }
@@ -142,77 +142,73 @@ fun SettingsScreen(
     fun Modifier.tourSection(key: String) = tourTarget(tourTargets, "settings:$key")
 
     val wizardShape = RoundedCornerShape(16.dp)
-    Column(modifier = Modifier.fillMaxSize().then(if (classic) Modifier else Modifier
-        .padding(12.dp).shadow(16.dp, wizardShape).clip(wizardShape).background(colors.surface))) {
-        if (chapter != null) ChapterProgress(chapter)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth().weight(1f)
-                .verticalScroll(scrollState)
-                .padding(if (classic) 16.dp else 20.dp),
-            verticalArrangement = Arrangement.spacedBy(if (classic) 12.dp else 20.dp),
-        ) {
-            if (chapter != null) ChapterHeading(chapter)
-            if (show(SetupChapter.PROFILE)) Box(Modifier.tourSection("profile")) { ProfileSection(viewModel, expandedInitially = !classic) }
-            if (classic) Box(Modifier.tourSection("recording")) { RecordingModeSection(viewModel) }
-            if (classic && pro && state.setupProgress?.finished == false) {
-                ActionButton(label = t.t("setup.resume"), tint = colors.accent, outlined = true) { viewModel.openSetup() }
-            }
-            if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel, expandedInitially = !classic)
-            if (chapter == SetupChapter.WEEK) LocaleSection(viewModel)
-            if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel, showPreview = !classic) }
+    Column(Modifier.fillMaxSize().verticalScroll(scrollState).padding(if (classic) 16.dp else 12.dp)) {
+        Column(Modifier.fillMaxWidth().then(if (classic) Modifier else Modifier
+            .shadow(16.dp, wizardShape).clip(wizardShape).background(colors.surface))) {
+            if (chapter != null) ChapterProgress(chapter)
+            Column(Modifier.fillMaxWidth().padding(if (classic) 0.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (classic) 12.dp else 16.dp)) {
+                if (chapter != null) ChapterHeading(chapter)
+                if (show(SetupChapter.PROFILE)) Box(Modifier.tourSection("profile")) { ProfileSection(viewModel, expandedInitially = !classic) }
+                if (classic) Box(Modifier.tourSection("recording")) { RecordingModeSection(viewModel) }
+                if (classic && pro && state.setupProgress?.finished == false) {
+                    ActionButton(label = t.t("setup.resume"), tint = colors.accent, outlined = true) { viewModel.openSetup() }
+                }
+                if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel, expandedInitially = !classic)
+                if (chapter == SetupChapter.WEEK) LocaleSection(viewModel)
+                if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel, showPreview = !classic) }
 
-            // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
-            if (pro && show(SetupChapter.RULES)) Box(Modifier.tourSection("calculation")) {
-                CollapsibleSettingsCard(
-                    title = t.t("settings.locale.header"),
-                    subtitle = t.t("settings.locale.subtitle"),
-                    icon = { ZettlBadge(R.drawable.zettl_calculation) },
-                    defaultExpanded = !classic,
-                ) {
-                    if (expertMode && classic) {
-                        LocaleSection(viewModel)
-                    }
-                    state.calculationConfig?.let { config ->
-                        val overtimeAccountPreview = remember(config, state.appData, state.userData, state.locale) {
-                            viewModel.currentOvertimeAccount()
+                // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
+                if (pro && show(SetupChapter.RULES)) Box(Modifier.tourSection("calculation")) {
+                    CollapsibleSettingsCard(
+                        title = t.t("settings.locale.header"),
+                        subtitle = t.t("settings.locale.subtitle"),
+                        icon = { ZettlBadge(R.drawable.zettl_calculation) },
+                        defaultExpanded = !classic,
+                    ) {
+                        if (expertMode && classic) {
+                            LocaleSection(viewModel)
                         }
-                        CalculationSection(
-                            config = config.copy(weeklyTargetMinutes = state.userData.daysAt(LocalDate.now().toString(), state.locale).sum()),
-                            language = state.language,
-                            simpleMode = state.userData?.simpleMode == true,
-                            overtimeAccountPreview = overtimeAccountPreview,
-                            onPatch = viewModel::patchCalculationConfig,
-                            onRecalculate = viewModel::recalculateAllEntries,
-                            onMessage = { viewModel.showRawMessage(it) },
-                        )
+                        state.calculationConfig?.let { config ->
+                            val overtimeAccountPreview = remember(config, state.appData, state.userData, state.locale) {
+                                viewModel.currentOvertimeAccount()
+                            }
+                            CalculationSection(
+                                config = config.copy(weeklyTargetMinutes = state.userData.daysAt(LocalDate.now().toString(), state.locale).sum()),
+                                language = state.language,
+                                simpleMode = state.userData?.simpleMode == true,
+                                overtimeAccountPreview = overtimeAccountPreview,
+                                onPatch = viewModel::patchCalculationConfig,
+                                onRecalculate = viewModel::recalculateAllEntries,
+                                onMessage = { viewModel.showRawMessage(it) },
+                            )
+                        }
                     }
                 }
-            }
 
-            if (show(SetupChapter.BACKUP)) Box(Modifier.tourSection("backup")) {
-                BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup, expandedInitially = !classic)
-            }
-            if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
-            if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
-            if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()
-            if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel, expandedInitially = !classic) }
-            if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
-            if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
-            // Column statt Box: AppInfoSection besteht aus mehreren Karten +
-            // Footer — eine Box würde sie übereinander stapeln.
-            if (show(SetupChapter.OTHER)) Column(
-                modifier = Modifier.tourSection("help-card"),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                AppInfoSection(viewModel)
-            }
+                if (show(SetupChapter.BACKUP)) Box(Modifier.tourSection("backup")) {
+                    BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup, expandedInitially = !classic)
+                }
+                if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
+                if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
+                if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()
+                if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel, expandedInitially = !classic) }
+                if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
+                if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
+                // Column statt Box: AppInfoSection besteht aus mehreren Karten +
+                // Footer — eine Box würde sie übereinander stapeln.
+                if (show(SetupChapter.OTHER)) Column(
+                    modifier = Modifier.tourSection("help-card"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    AppInfoSection(viewModel)
+                }
 
-            Spacer(Modifier.height(24.dp))
-        }
-        if (chapter != null) {
-            ChapterFooter(chapter, onBack = viewModel::backFromSetup, onNext = { viewModel.advanceSetup(true) },
-                onSkip = { viewModel.advanceSetup(false) }, onPause = { viewModel.setView("dashboard") })
+                if (chapter == null) Spacer(Modifier.height(24.dp)) else {
+                    ChapterActions(chapter, onBack = viewModel::backFromSetup, onNext = { viewModel.advanceSetup(true) },
+                        onSkip = { viewModel.advanceSetup(false) }, onPause = { viewModel.setView("dashboard") })
+                }
+            }
         }
     }
 }

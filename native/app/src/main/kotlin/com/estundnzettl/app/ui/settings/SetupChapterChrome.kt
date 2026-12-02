@@ -64,14 +64,13 @@ internal fun ChapterHeading(chapter: SetupChapter) {
 }
 
 @Composable
-internal fun ChapterFooter(chapter: SetupChapter, onBack: () -> Unit, onNext: () -> Unit,
+internal fun ChapterActions(chapter: SetupChapter, onBack: () -> Unit, onNext: () -> Unit,
     onSkip: () -> Unit, onPause: () -> Unit) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
     val ink = if (colors.isDark) Palette.Zinc900 else Color.White
     val pill = RoundedCornerShape(12.dp)
-    HorizontalDivider(color = colors.borderSubtle)
-    Column(Modifier.fillMaxWidth().background(colors.background.copy(alpha = 0.5f)).padding(horizontal = 16.dp, vertical = 4.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) {
@@ -89,8 +88,8 @@ internal fun ChapterFooter(chapter: SetupChapter, onBack: () -> Unit, onNext: ()
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onSkip) { Text(t.t("setup.skip"), color = colors.accent) }
-            TextButton(onClick = onPause) { Text(t.t("setup.pause"), color = colors.textMuted) }
+            TextButton(onClick = onSkip) { Text(t.t("setup.skip"), color = colors.textMuted, fontSize = 12.sp) }
+            TextButton(onClick = onPause) { Text(t.t("setup.pause"), color = colors.textMuted, fontSize = 12.sp) }
         }
     }
 }

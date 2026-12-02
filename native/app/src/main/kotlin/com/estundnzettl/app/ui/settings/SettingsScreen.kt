@@ -65,6 +65,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.text.KeyboardOptions
@@ -140,27 +141,26 @@ fun SettingsScreen(
     }
     fun Modifier.tourSection(key: String) = tourTarget(tourTargets, "settings:$key")
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    val wizardShape = RoundedCornerShape(16.dp)
+    Column(modifier = Modifier.fillMaxSize().then(if (classic) Modifier else Modifier
+        .padding(12.dp).shadow(16.dp, wizardShape).clip(wizardShape).background(colors.surface))) {
+        if (chapter != null) ChapterProgress(chapter)
         Column(
             modifier = Modifier
                 .fillMaxWidth().weight(1f)
                 .verticalScroll(scrollState)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(if (classic) 16.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(if (classic) 12.dp else 20.dp),
         ) {
-            if (chapter != null) {
-                Text(t.t("setup.step", "n" to (chapter.ordinal + 1), "total" to SetupChapter.entries.size), color = colors.textMuted)
-                Text(t.t("setup.${chapter.id}"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                Text(t.t("setup.hint"), color = colors.textSecondary)
-            }
+            if (chapter != null) ChapterHeading(chapter)
             if (show(SetupChapter.PROFILE)) Box(Modifier.tourSection("profile")) { ProfileSection(viewModel, expandedInitially = !classic) }
             if (classic) Box(Modifier.tourSection("recording")) { RecordingModeSection(viewModel) }
             if (classic && pro && state.setupProgress?.finished == false) {
                 ActionButton(label = t.t("setup.resume"), tint = colors.accent, outlined = true) { viewModel.openSetup() }
             }
-            if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel)
+            if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel, expandedInitially = !classic)
             if (chapter == SetupChapter.WEEK) LocaleSection(viewModel)
-            if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel) }
+            if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel, showPreview = !classic) }
 
             // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
             if (pro && show(SetupChapter.RULES)) Box(Modifier.tourSection("calculation")) {
@@ -168,7 +168,7 @@ fun SettingsScreen(
                     title = t.t("settings.locale.header"),
                     subtitle = t.t("settings.locale.subtitle"),
                     icon = { ZettlBadge(R.drawable.zettl_calculation) },
-                    defaultExpanded = false,
+                    defaultExpanded = !classic,
                 ) {
                     if (expertMode && classic) {
                         LocaleSection(viewModel)
@@ -191,12 +191,12 @@ fun SettingsScreen(
             }
 
             if (show(SetupChapter.BACKUP)) Box(Modifier.tourSection("backup")) {
-                BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup)
+                BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup, expandedInitially = !classic)
             }
             if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
             if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
             if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()
-            if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel) }
+            if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel, expandedInitially = !classic) }
             if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
             if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
             // Column statt Box: AppInfoSection besteht aus mehreren Karten +
@@ -211,16 +211,8 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
         }
         if (chapter != null) {
-            HorizontalDivider(color = colors.borderSubtle)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { viewModel.advanceSetup(false) }, modifier = Modifier.weight(1f)) { Text(t.t("setup.skip")) }
-                    androidx.compose.material3.Button(onClick = { viewModel.advanceSetup(true) }, modifier = Modifier.weight(1f)) {
-                        Text(t.t(if (chapter == SetupChapter.OTHER) "setup.finish" else "onboarding.nav.next"))
-                    }
-                }
-                TextButton(onClick = { viewModel.setView("dashboard") }, modifier = Modifier.fillMaxWidth()) { Text(t.t("setup.pause")) }
-            }
+            ChapterFooter(chapter, onBack = viewModel::backFromSetup, onNext = { viewModel.advanceSetup(true) },
+                onSkip = { viewModel.advanceSetup(false) }, onPause = { viewModel.setView("dashboard") })
         }
     }
 }
@@ -471,7 +463,7 @@ private fun ModeCard(
 // ─── 3. Arbeitszeitmodell ────────────────────────────────────
 
 @Composable
-private fun WorkScheduleSection(viewModel: MainViewModel) {
+private fun WorkScheduleSection(viewModel: MainViewModel, expandedInitially: Boolean) {
     val state by viewModel.state.collectAsState()
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -486,8 +478,9 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
     fun label(key: String, vararg args: Pair<String, Any?>) = t.t("settings.data.schedule.$key", *args)
     val active = userData.daysAt(today, state.locale)
     val history = userData.workScheduleChanges
-    val base = userData.workDays ?: state.locale.defaultWorkDays
+    val base = userData.workDays?.takeIf { it.size == 7 } ?: state.locale.defaultWorkDays
     val weekdays = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+    val weekOrder = listOf(1, 2, 3, 4, 5, 6, 0)
     var editing by rememberSaveable { mutableStateOf(false) }
     var baseline by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable { mutableStateOf(today) }
@@ -504,18 +497,30 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
         editing = true
     }
     CollapsibleSettingsCard(
-        title = t.t("settings.data.cardTitle") + if (userData.simpleMode) "" else " · ${hours(active)}",
+        title = t.t("settings.data.cardTitle"),
         subtitle = t.t("settings.data.cardSubtitle"),
         icon = { ZettlBadge(R.drawable.zettl_clock) },
-        defaultExpanded = false,
+        defaultExpanded = expandedInitially,
     ) {
         if (userData.simpleMode) {
             Text(t.t("settings.data.simpleWorkScheduleHint"), color = colors.textSecondary)
             return@CollapsibleSettingsCard
         }
         if (!editing) {
-            Text(label("current", "hours" to hours(active)), color = colors.textPrimary)
-            ActionButton(label("edit"), colors.accent, filled = true) { begin(today) }
+            val activeId = userData.changeAt(today)?.modelId ?: userData.workModelId
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.t("settings.data.workModel.heading"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(WORK_MODELS.find { it.id == activeId }?.label ?: t.t("settings.data.workModel.defaultLabel"),
+                        color = colors.textMuted, fontSize = 12.sp)
+                }
+                TextButton(onClick = { begin(today) }) { Text(label("edit"), color = colors.accent) }
+            }
+            Text(label("current", "hours" to hours(active)), color = colors.accent, fontSize = 12.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally)
+                    .background(colors.accent.copy(alpha = 0.12f), CircleShape).padding(horizontal = 12.dp, vertical = 4.dp))
+            WeekGrid(active)
             if (history.isNotEmpty()) {
                 for ((key, changes) in listOf("planned" to history.filter { it.abDatum > today },
                     "history" to history.filter { it.abDatum <= today }.asReversed())) {
@@ -549,21 +554,25 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
                 modelId = id
                 picker = false
             }, onDismiss = { picker = false })
-        for (i in listOf(1, 2, 3, 4, 5, 6, 0)) {
-            TextButton(onClick = { day = i }, modifier = Modifier.fillMaxWidth()) {
-                Text(t.t("settings.weekdays.${weekdays[i]}"), modifier = Modifier.weight(1f))
-                Text("${duration(before[i])} → ${duration(draft[i])}")
-            }
-        }
+        WeekGrid(draft.toList(), onDay = { day = it })
         day?.let { i -> DayDurationDialog(t.t("settings.weekdays.${weekdays[i]}"), draft[i], { minutes ->
             draft = draft.copyOf().also { it[i] = minutes }; modelId = "custom"; day = null
         }, { day = null }) }
-        Text(label("preview", "before" to hours(before), "after" to hours(change.days)), color = colors.textPrimary)
-        Text(range, color = colors.textSecondary)
         val discrepancies = remember(change, baseline, state.appData, userData, state.calculationConfig) {
             viewModel.scheduleDiscrepancies(change, baseline)
         }
-        if (discrepancies > 0) Text(label("discrepancies", "count" to discrepancies), color = colors.textPrimary)
+        Column(Modifier.fillMaxWidth().background(colors.accent.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+            .padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(t.t("reports.preview"), color = colors.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(label("preview", "before" to hours(before), "after" to hours(change.days)),
+                color = colors.textPrimary, fontWeight = FontWeight.Bold)
+            Text(range, color = colors.textSecondary, fontSize = 13.sp)
+            weekOrder.filter { before[it] != draft[it] }.forEach { i ->
+                Text("${t.t("settings.weekdays.${weekdays[i]}")}: ${duration(before[i])} → ${duration(draft[i])}",
+                    color = colors.textSecondary, fontSize = 13.sp)
+            }
+            if (discrepancies > 0) Text(label("discrepancies", "count" to discrepancies), color = colors.textPrimary, fontSize = 13.sp)
+        }
         fun save() { viewModel.saveSchedule(change, baseline); confirm = false; editing = false }
         ActionButton(label("save"), colors.accent, filled = true, enabled = before != change.days || (!baseline && history.none { it.abDatum == date })) {
             if (baseline || date < today) confirm = true else save()
@@ -573,6 +582,29 @@ private fun WorkScheduleSection(viewModel: MainViewModel) {
             text = { Text(range + "\n" + label("effect")) },
             confirmButton = { TextButton(onClick = { save() }) { Text(label("confirmSave")) } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text(t.t("common.cancel")) } })
+    }
+}
+
+/** The classic Monday–Sunday strip doubles as the dated editor's day picker. */
+@Composable
+private fun WeekGrid(days: List<Int>, onDay: ((Int) -> Unit)? = null) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    val keys = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        for (i in listOf(1, 2, 3, 4, 5, 6, 0)) {
+            val minutes = days.getOrElse(i) { 0 }
+            val shape = RoundedCornerShape(8.dp)
+            Column(Modifier.weight(1f).clip(shape).then(if (onDay == null) Modifier else Modifier
+                .background(colors.surfaceVariant).clickable(onClickLabel = t.t("settings.editDay", "weekday" to t.t("settings.weekdays.${keys[i]}"))) { onDay(i) })
+                .heightIn(min = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center) {
+                Text(t.t("settings.weekdays.${keys[i]}"), color = if (i == 6 || i == 0) Palette.Red400 else colors.textMuted,
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(if (minutes == 0) "–" else "%d:%02d".format(minutes / 60, minutes % 60),
+                    color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 
@@ -597,7 +629,7 @@ private fun DayDurationDialog(
 // ─── 4. Tätigkeitscodes ─────────────────────────────────────
 
 @Composable
-private fun WorkCodesSection(viewModel: MainViewModel) {
+private fun WorkCodesSection(viewModel: MainViewModel, showPreview: Boolean) {
     val state by viewModel.state.collectAsState()
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -630,12 +662,14 @@ private fun WorkCodesSection(viewModel: MainViewModel) {
                 modifier = Modifier.weight(1f),
             ) {
                 ZettlBadge(R.drawable.zettl_codes)
-                Text(
-                    t.t("settings.workCodesCard.title"),
-                    color = colors.textPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                )
+                Column {
+                    Text(t.t("settings.workCodesCard.title"), color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    if (showPreview && state.workCodes.isNotEmpty()) {
+                        Text(state.workCodes.joinToString(limit = 3, truncated = "…") { it.label },
+                            color = colors.textMuted, fontSize = 12.sp)
+                    }
+                }
             }
             Text(
                 t.t("settings.workCodesCard.manageButton"),
@@ -659,6 +693,7 @@ private fun BackupSection(
     accent: Color,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    expandedInitially: Boolean,
 ) {
     val colors = LocalAppColors.current
     val state by viewModel.state.collectAsState()
@@ -670,7 +705,7 @@ private fun BackupSection(
         icon = {
             ZettlBadge(if (backupNeedsAttention) R.drawable.zettl_warning else R.drawable.zettl_backup)
         },
-        defaultExpanded = false,
+        defaultExpanded = expandedInitially,
     ) {
         CloudBackupContent(viewModel)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1143,7 +1178,7 @@ private fun PlaceholderInsertChip(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AppearanceSection(viewModel: MainViewModel) {
+private fun AppearanceSection(viewModel: MainViewModel, expandedInitially: Boolean) {
     val state by viewModel.state.collectAsState()
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -1154,7 +1189,7 @@ private fun AppearanceSection(viewModel: MainViewModel) {
         icon = {
             ZettlBadge(R.drawable.zettl_appearance)
         },
-        defaultExpanded = false,
+        defaultExpanded = expandedInitially,
     ) {
         // Sprache
         SettingsFieldLabel(t.t("settings.language.header"))

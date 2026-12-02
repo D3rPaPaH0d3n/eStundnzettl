@@ -28,7 +28,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Upload
@@ -80,8 +85,8 @@ fun OnboardingScreen(viewModel: MainViewModel) {
     Box(Modifier.fillMaxSize().background(colors.background).safeDrawingPadding().imePadding().padding(16.dp),
         contentAlignment = Alignment.Center) {
         androidx.compose.runtime.key(ob.step) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface)
-                .verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().shadow(24.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(colors.surface)
+                .verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 when (ob.step) {
                     6 -> {
                         Text(t.t("onboarding.backup.titleRestore"), color = colors.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -122,26 +127,37 @@ private fun WelcomeStep(viewModel: MainViewModel) {
                 modifier = Modifier.size(80.dp),
             )
         }
-        Text(t.t("setup.question"), color = colors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
-
+        Text(t.t("onboarding.welcome.hello"), color = colors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
+        Text(t.t("onboarding.welcome.glad"), color = colors.textSecondary, fontSize = 16.sp)
+        WelcomeIntroText(t.t("onboarding.welcome.intro"))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+        ) {
+            WelcomeBadge(Icons.Outlined.Smartphone, t.t("onboarding.welcome.badgeMobile"), Modifier.weight(1f))
+            WelcomeBadge(Icons.Outlined.WifiOff, t.t("onboarding.welcome.badgeOffline"), Modifier.weight(1f))
+            WelcomeBadge(Icons.Outlined.Lock, t.t("onboarding.welcome.badgePrivate"), Modifier.weight(1f))
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         WelcomeChoice(
-            icon = Icons.AutoMirrored.Outlined.Assignment,
+            icon = R.drawable.zettl_recording,
             title = t.t("onboarding.welcome.simpleStart"),
             subtitle = t.t("onboarding.welcome.simpleStartHint"),
             iconTint = Color.White,
             filled = true,
         ) { viewModel.onboardingStartSimple() }
         WelcomeChoice(
-            icon = Icons.Outlined.Calculate,
+            icon = R.drawable.zettl_calculation,
             title = t.t("onboarding.welcome.calculatedStart"),
             subtitle = t.t("onboarding.welcome.calculatedStartHint"),
-            iconTint = Palette.Blue600,
+            iconTint = colors.accent,
         ) { viewModel.onboardingStartNew() }
         WelcomeChoice(
-            icon = Icons.Outlined.Refresh,
+            icon = R.drawable.zettl_backup,
             title = t.t("onboarding.welcome.restore"),
             subtitle = null,
             iconTint = colors.textSecondary,
@@ -167,9 +183,54 @@ private fun WelcomeStep(viewModel: MainViewModel) {
     }
 }
 
+/** Intro-Text mit hervorgehobenem <brand>-Markup wie im Original. */
+@Composable
+private fun WelcomeIntroText(raw: String) {
+    val colors = LocalAppColors.current
+    val text = buildAnnotatedString {
+        val start = raw.indexOf("<brand>")
+        val end = raw.indexOf("</brand>")
+        if (start >= 0 && end > start) {
+            append(raw.substring(0, start))
+            withStyle(SpanStyle(color = colors.accent, fontWeight = FontWeight.Bold)) {
+                append(raw.substring(start + "<brand>".length, end))
+            }
+            append(raw.substring(end + "</brand>".length))
+        } else {
+            append(raw.replace("<brand>", "").replace("</brand>", ""))
+        }
+    }
+    Text(text, color = colors.textMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun WelcomeBadge(icon: ImageVector, text: String, modifier: Modifier = Modifier) {
+    val colors = LocalAppColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (colors.isDark) colors.accent.copy(alpha = 0.12f) else Palette.Emerald50)
+            .border(
+                1.dp,
+                if (colors.isDark) colors.accent.copy(alpha = 0.25f) else Palette.Emerald100,
+                RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(18.dp))
+        Text(
+            text,
+            color = if (colors.isDark) Palette.Emerald400 else Palette.Emerald700,
+            fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
+    }
+}
+
 @Composable
 private fun WelcomeChoice(
-    icon: ImageVector,
+    @androidx.annotation.DrawableRes icon: Int,
     title: String,
     subtitle: String?,
     iconTint: Color,
@@ -192,7 +253,7 @@ private fun WelcomeChoice(
             .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
         Column {
             Text(
                 title,

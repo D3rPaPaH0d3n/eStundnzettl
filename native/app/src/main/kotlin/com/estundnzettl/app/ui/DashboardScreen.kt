@@ -11,6 +11,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,6 +38,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SwipeToDismissBox
@@ -66,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.estundnzettl.app.i18n.I18n
@@ -89,6 +94,7 @@ import com.estundnzettl.core.calc.parseSignedDurationInput
 import com.estundnzettl.core.calc.pendingMissingDayHint
 import com.estundnzettl.core.format.formatSignedTime
 import com.estundnzettl.core.format.formatTime
+import com.estundnzettl.core.locale.LocaleCountry
 import com.estundnzettl.core.locale.AppLocale
 import com.estundnzettl.core.model.CalculationConfig
 import com.estundnzettl.core.model.Entry
@@ -171,6 +177,7 @@ fun DashboardScreen(
                     currentMonth = currentMonth,
                     appData = appData,
                     simpleMode = simpleMode,
+                    country = locale.country,
                     javaLocale = javaLocale,
                     language = language,
                     onChangeMonth = onChangeMonth,
@@ -266,6 +273,7 @@ private fun MonthStatsCard(
     currentMonth: YearMonth,
     appData: AppData,
     simpleMode: Boolean,
+    country: LocaleCountry,
     javaLocale: JavaLocale,
     language: String,
     onChangeMonth: (Long) -> Unit,
@@ -319,47 +327,20 @@ private fun MonthStatsCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.Top,
             ) {
-                Column {
-                    StatLabel(t.t(if (simpleMode) "dashboard.total" else "dashboard.actual"), colors)
-                    Text(
-                        formatTime(stats.totalIst),
-                        color = colors.textPrimary,
-                        fontSize = 24.sp,
-                        // leading-none des Originals
-                        lineHeight = 24.sp,
-                        fontWeight = FontWeight.Bold,
+                MonthStat(
+                    t.t(if (simpleMode) "dashboard.total" else "dashboard.actual"), formatTime(stats.totalIst),
+                    colors.textPrimary, 24.sp, Modifier.weight(1f), centered = !simpleMode,
+                )
+                if (!simpleMode) {
+                    MonthStat(t.t("dashboard.target"), formatTime(stats.totalTarget), colors.textSecondary, 14.sp, Modifier.weight(1f))
+                    MonthStat(
+                        t.t("dashboard.balance"), formatSignedTime(overtime),
+                        if (overtime >= 0) colors.positive else colors.negative, 20.sp, Modifier.weight(1f),
                     )
                 }
-                if (!simpleMode) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(horizontalAlignment = Alignment.End) {
-                            StatLabel(t.t("dashboard.target"), colors)
-                            Text(
-                                formatTime(stats.totalTarget),
-                                color = colors.textSecondary,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            StatLabel(t.t("dashboard.balance"), colors)
-                            Text(
-                                formatSignedTime(overtime),
-                                color = if (overtime >= 0) colors.positive else colors.negative,
-                                fontSize = 20.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                }
             }
-
-            WorkedDays(appData.workedDates.size)
 
             if (!simpleMode) {
                 // Durchgehender Balken wie das Original (motion.div: Breite
@@ -446,10 +427,25 @@ private fun MonthStatsCard(
 
             val account = appData.overtimeAccount
             val vacation = appData.vacationBalance
-            if (account != null || vacation != null) {
-                MonthDetails(account, vacation, javaLocale, language, onBookPayout)
-            }
+            MonthDetails(account, vacation, appData.workedDates.size, country, javaLocale, language, onBookPayout)
         }
+    }
+}
+
+@Composable
+private fun MonthStat(label: String, value: String, color: Color, size: TextUnit, modifier: Modifier, centered: Boolean = true) {
+    Column(modifier = modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+        StatLabel(label, LocalAppColors.current)
+        BasicText(
+            value,
+            modifier = Modifier.fillMaxWidth(),
+            style = LocalTextStyle.current.copy(
+                color = color, fontSize = size, lineHeight = 24.sp, fontWeight = FontWeight.Bold,
+                textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+            ),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = size),
+            maxLines = 1,
+        )
     }
 }
 
@@ -746,19 +742,23 @@ private fun OvertimeAccountHint(
 
 /**
  * ZA-Konto und Urlaub unter der Monatskarte: startet immer zugeklappt, damit
- * das Dashboard ruhig bleibt; die Leiste zeigt die zwei wichtigsten Werte
+ * das Dashboard ruhig bleibt; die Leiste zeigt die wichtigsten Werte
  * trotzdem. Animation wie beim Aufklappen der Kalenderwochen.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MonthDetails(
     account: OvertimeAccountMonth?,
     vacation: VacationBalance?,
+    workedDays: Int,
+    country: LocaleCountry,
     javaLocale: JavaLocale,
     language: String,
     onBookPayout: (Int) -> Unit,
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
+    val hasDetails = account != null || vacation != null
     // Bewusst nicht gespeichert: Jeder App-Start beginnt zugeklappt
     var expanded by remember { mutableStateOf(false) }
     val chevronRotation by androidx.compose.animation.core.animateFloatAsState(
@@ -780,20 +780,20 @@ private fun MonthDetails(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .clickable(
+                .then(if (hasDetails) Modifier.clickable(
                     onClickLabel = t.t(if (expanded) "dashboard.details.hide" else "dashboard.details.show"),
                     role = Role.Button,
                 ) { expanded = !expanded }
                 .semantics {
                     stateDescription = t.t(if (expanded) "common.expanded" else "common.collapsed")
-                }
+                } else Modifier)
                 .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (account != null) {
                     DetailsSummary(
@@ -802,9 +802,6 @@ private fun MonthDetails(
                         if (account.closingMinutes >= 0) colors.positive else colors.negative,
                     )
                 }
-                if (account != null && vacation != null) {
-                    Text("·", color = colors.textFaint, fontSize = 13.sp)
-                }
                 if (vacation != null) {
                     DetailsSummary(
                         t.t("dashboard.details.vacation"),
@@ -812,8 +809,13 @@ private fun MonthDetails(
                         if (vacation.remainingHalfDays >= 0) colors.textSecondary else colors.negative,
                     )
                 }
+                DetailsSummary(
+                    t.t(monthWorkedLabelKey(country)),
+                    t.t("dashboard.details.dayCount", "count" to workedDays),
+                    colors.textSecondary,
+                )
             }
-            Icon(
+            if (hasDetails) Icon(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
                 tint = colors.textMuted,
@@ -823,7 +825,7 @@ private fun MonthDetails(
             )
         }
         AnimatedVisibility(
-            visible = expanded,
+            visible = expanded && hasDetails,
             enter = androidx.compose.animation.expandVertically(animationSpec = expandSpec) +
                 androidx.compose.animation.fadeIn(animationSpec = fadeSpec),
             exit = androidx.compose.animation.shrinkVertically(animationSpec = expandSpec) +

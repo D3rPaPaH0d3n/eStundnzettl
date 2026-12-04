@@ -9,6 +9,13 @@ import org.junit.Test
 class LocalBackupFolderTest {
 
     @Test
+    fun `selected folders display a localized breadcrumb without changing nested names`() {
+        assertEquals("Interner Speicher › Dokumente › Firma › Documents", folderBreadcrumb("Interner Speicher", "Documents/Firma/Documents", "Dokumente"))
+        assertEquals("SD-Karte", folderBreadcrumb("SD-Karte", "", "Dokumente"))
+        assertEquals("Internal storage › Documents", folderBreadcrumb("Internal storage", "Documents", "Documents"))
+    }
+
+    @Test
     fun `only an active legacy local PDF inherits the former shared folder`() {
         assertEquals("tree-A", legacyArchiveFolder(true, "tree-A"))
         assertEquals("", legacyArchiveFolder(false, "tree-A"))

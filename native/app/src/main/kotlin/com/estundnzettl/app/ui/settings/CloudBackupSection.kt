@@ -96,14 +96,14 @@ fun CloudBackupContent(viewModel: MainViewModel) {
         }
     }
 
-    LaunchedEffect(refreshTick, nc.connected, state.googleDrive.backupConnected, simpleMode) {
+    LaunchedEffect(t.language, refreshTick, nc.connected, state.googleDrive.backupConnected, simpleMode) {
         // The switch shows the flag the backup run uses. Local backup that
         // was turned on before folders existed has no folder and still runs.
         localEnabled = viewModel.settings.getBoolean(SettingsRepository.Keys.LOCAL_BACKUP_ENABLED)
         easyAutomatic = if (viewModel.settings.getRaw(AutoBackupManager.KEY_EASY_AUTO) == null)
             localEnabled || state.googleDrive.backupConnected else viewModel.settings.getBoolean(AutoBackupManager.KEY_EASY_AUTO)
-        pdfFolder = viewModel.chosenFolderLabel(forPdf = true)
-        folderLabel = viewModel.chosenFolderLabel(forPdf = false)
+        pdfFolder = viewModel.chosenFolderLabel(forPdf = true, t = t)
+        folderLabel = viewModel.chosenFolderLabel(forPdf = false, t = t)
         lastBackup = viewModel.settings.getString(AutoBackupManager.KEY_LAST_BACKUP) ?: ""
         ncLastError = viewModel.settings.getString(AutoBackupManager.KEY_NC_LAST_ERROR) ?: ""
     }

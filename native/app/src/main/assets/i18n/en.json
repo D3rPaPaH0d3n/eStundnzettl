@@ -1,4 +1,5 @@
 {
+  "folderDisplay": { "internal": "Internal storage", "documents": "Documents", "selected": "Selected folder" },
   "setup": {
     "saveError": "Could not save your setup. Please try again.",
     "autoBackup": "Back up app data automatically",
@@ -126,6 +127,11 @@
       "add": "Add entry"
     },
     "details": {
+      "workedAt": "Worked",
+      "workedDe": "Worked",
+      "worked": "Worked",
+      "dayCount_one": "{{count}} day",
+      "dayCount_other": "{{count}} days",
       "overtime": "Time off",
       "vacation": "Vacation",
       "show": "Show details",

@@ -71,7 +71,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
         if (uri != null) scope.launch {
             if (viewModel.adoptLocalPdfFolder(uri)) {
                 localTarget = true
-                folderLabel = viewModel.chosenFolderLabel(forPdf = true)
+                folderLabel = viewModel.chosenFolderLabel(forPdf = true, t = t)
                 toast(t.t("onboarding.toast.folderLinked"))
             } else toast(t.t("onboarding.toast.folderAccessError"))
         }
@@ -82,11 +82,11 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
         lastError = viewModel.settings.getString(PdfArchiveManager.KEY_LAST_ERROR) ?: ""
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(t.language) {
         viewModel.refreshGooglePlayServices()
-        backupFolder = viewModel.chosenFolderLabel(forPdf = false)
+        backupFolder = viewModel.chosenFolderLabel(forPdf = false, t = t)
         enabled = viewModel.settings.getBoolean(PdfArchiveManager.KEY_ENABLED)
-        folderLabel = viewModel.chosenFolderLabel(forPdf = true)
+        folderLabel = viewModel.chosenFolderLabel(forPdf = true, t = t)
         localTarget = viewModel.settings.getBoolean(PdfArchiveManager.KEY_LOCAL)
         nextcloudTarget = viewModel.settings.getBoolean(PdfArchiveManager.KEY_NEXTCLOUD)
         reloadStatus()
@@ -160,7 +160,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
                         scope.launch {
                             if (viewModel.reuseFolder(forPdf = true)) {
                                 localTarget = true
-                                folderLabel = viewModel.chosenFolderLabel(forPdf = true)
+                                folderLabel = viewModel.chosenFolderLabel(forPdf = true, t = t)
                             } else toast(t.t("onboarding.toast.folderAccessError"))
                         }
                     }

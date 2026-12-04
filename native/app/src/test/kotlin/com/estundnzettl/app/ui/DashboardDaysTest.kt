@@ -1,6 +1,7 @@
 package com.estundnzettl.app.ui
 
 import com.estundnzettl.core.calc.MissingWorkDay
+import com.estundnzettl.core.locale.LocaleCountry
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryId
 import java.time.LocalDate
@@ -8,6 +9,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DashboardDaysTest {
+    @Test
+    fun `month footer follows selected work region`() {
+        assertEquals("dashboard.details.workedAt", monthWorkedLabelKey(LocaleCountry.AT))
+        assertEquals("dashboard.details.workedDe", monthWorkedLabelKey(LocaleCountry.DE))
+        for (country in listOf(LocaleCountry.CH, LocaleCountry.NEUTRAL)) {
+            assertEquals("dashboard.details.worked", monthWorkedLabelKey(country))
+        }
+    }
+
     @Test
     fun `night shift carried over from prior month is not a missing day`() {
         val monday = LocalDate.of(2026, 6, 1)

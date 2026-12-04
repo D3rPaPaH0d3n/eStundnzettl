@@ -451,11 +451,6 @@ private fun MainScreen(viewModel: MainViewModel) {
     val headerTitle = when (state.view) {
         "setup" -> t.t("setup.title")
         "settings" -> t.t("header.settingsTitle")
-        "add" -> if (state.form.editingEntry != null) {
-            t.t("header.editEntryTitle")
-        } else {
-            t.t("header.newEntryTitle")
-        }
         "report" -> t.t("header.reportTitle")
         else -> "eStundnzettl"
     }
@@ -499,9 +494,8 @@ private fun MainScreen(viewModel: MainViewModel) {
             .background(colors.background),
     ) {
         Column(modifier = Modifier.fillMaxSize().then(tourBlur)) {
-            // Der Bericht ist im Original ein Vollbild-Overlay mit eigener
-            // Toolbar — der App-Header entfällt dort komplett.
-            if (state.view != "report") {
+            // The report and entry form provide their own navigation.
+            if (state.view != "report" && state.view != "add") {
                 AppHeader(
                     view = state.view,
                     headerTitle = headerTitle,

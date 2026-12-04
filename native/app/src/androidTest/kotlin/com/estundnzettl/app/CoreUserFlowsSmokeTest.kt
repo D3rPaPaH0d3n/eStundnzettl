@@ -97,7 +97,7 @@ class CoreUserFlowsSmokeTest {
         assertNotNull(button)
         // The FAB distinguishes a short touch from holding to start the timer.
         button.click(100L)
-        assertNotNull(device.wait(Until.findObject(By.text(Pattern.compile("Neuer Eintrag|New entry"))), TIMEOUT))
+        assertNotNull(device.wait(Until.findObject(By.desc(Pattern.compile("Zurück zur Übersicht|Back to overview"))), TIMEOUT))
     }
 
     companion object {

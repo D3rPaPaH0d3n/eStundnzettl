@@ -640,6 +640,7 @@ class ReportPdfGenerator(
         val balanceText: String?,
         val balancePaint: TextPaint?,
         val meta: DayBalanceMeta?,
+        val subtotalMinutes: Int?,
         /** "Nächtigung" unter der Tätigkeit — unabhängig von der Code-Spalte sichtbar. */
         val overnightLayout: StaticLayout? = null,
     )
@@ -755,8 +756,10 @@ class ReportPdfGenerator(
             (attachmentLayout?.let { 2f + it.height.toFloat() } ?: 0f)
         val codeH = codeLayout?.height?.toFloat() ?: 0f
         val contentH = maxOf(timeH, projectH, codeH, textPaint(9f, C.textDark).lineHeight)
+        // Only the final row of a multi-entry day needs space for the addition.
+        val subtotalMinutes = if (sameDay) meta?.displayedDayTotal else null
         val height = 4f + contentH + 4f + 0.5f +
-            (if (meta?.displayedDayTotal != null) DAY_FOOTER_HEIGHT else 0f)
+            (if (subtotalMinutes != null) DAY_FOOTER_HEIGHT else 0f)
 
         return RowLayout(
             height, sameDay,
@@ -765,7 +768,7 @@ class ReportPdfGenerator(
             codeLayout = codeLayout,
             hoursText = hoursText, hoursPaint = hoursPaint,
             balanceText = balanceText, balancePaint = balancePaint,
-            meta = meta,
+            meta = meta, subtotalMinutes = subtotalMinutes,
             overnightLayout = overnightLayout,
         )
     }
@@ -847,13 +850,11 @@ class ReportPdfGenerator(
         }
 
         // The subtotal is part of the final row, so a page break never orphans it.
-        row.meta?.displayedDayTotal?.let { minutes ->
-            val footerTop = top + row.height - DAY_FOOTER_HEIGHT + 3f
+        row.subtotalMinutes?.let { minutes ->
+            val ruleY = top + row.height - DAY_FOOTER_HEIGHT
             val paint = textPaint(9f, C.textBlack, bold = true)
-            canvas.drawTextTop(t("reports.dayTotal"), xProject, footerTop, paint)
-            canvas.drawTextTopRight(formatTime(minutes), hoursRight, footerTop, paint)
-            val by = top + row.height - 0.25f
-            canvas.drawLine(PAD_L, by, CONTENT_RIGHT, by, linePaint(C.borderLight, 0.5f))
+            canvas.drawLine(hoursRight - COL_HOURS, ruleY, hoursRight, ruleY, linePaint(C.borderDark, 0.75f))
+            canvas.drawTextTopRight(formatTime(minutes), hoursRight, ruleY + 3f, paint)
         }
     }
 

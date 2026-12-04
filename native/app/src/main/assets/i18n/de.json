@@ -1,4 +1,5 @@
 {
+  "folderDisplay": { "internal": "Interner Speicher", "documents": "Dokumente", "selected": "Gewählter Ordner" },
   "setup": {
     "saveError": "Einrichtung konnte nicht gespeichert werden. Bitte erneut versuchen.",
     "autoBackup": "App-Daten automatisch sichern",
@@ -126,6 +127,11 @@
       "add": "Eintrag nachtragen"
     },
     "details": {
+      "workedAt": "Ghacklt",
+      "workedDe": "Malocht",
+      "worked": "Gearbeitet",
+      "dayCount_one": "{{count}} Tag",
+      "dayCount_other": "{{count}} Tage",
       "overtime": "ZA",
       "vacation": "Urlaub",
       "show": "Details anzeigen",

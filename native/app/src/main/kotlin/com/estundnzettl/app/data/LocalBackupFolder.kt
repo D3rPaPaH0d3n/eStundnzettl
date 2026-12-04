@@ -40,6 +40,23 @@ class LocalBackupFolder(
         settings.getString(treeKey)?.takeIf { it.isNotBlank() }
     }
 
+    /** A tree ID is provider-specific. Only Android's external-storage provider has volume:path IDs. */
+    suspend fun displayLabel(internal: String, documents: String, fallback: String): String? = withContext(Dispatchers.IO) {
+        val uri = readUri() ?: return@withContext null
+        if (uri.authority == "com.android.externalstorage.documents") {
+            val id = runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri) }.getOrNull()
+            if (id != null && ':' in id) {
+                val volume = id.substringBefore(':')
+                val label = if (volume == "primary") internal else runCatching {
+                    context.getSystemService(android.os.storage.StorageManager::class.java)?.storageVolumes
+                        ?.firstOrNull { it.uuid.equals(volume, ignoreCase = true) }?.getDescription(context)
+                }.getOrNull()
+                return@withContext folderBreadcrumb(label, id.substringAfter(':'), documents).ifBlank { fallback }
+            }
+        }
+        runCatching { DocumentFile.fromTreeUri(context, uri)?.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
+    }
+
     suspend fun hasPersistedTree(): Boolean {
         val uri = readUri() ?: return false
         return context.contentResolver.persistedUriPermissions.any { permission ->
@@ -201,3 +218,8 @@ internal fun legacyArchiveFolder(localPdfEnabled: Boolean, oldBackupFolder: Stri
 
 internal fun canReleaseTree(old: String?, current: String?, other: String?): Boolean =
     !old.isNullOrBlank() && old != current && old != other
+
+internal fun folderBreadcrumb(volume: String?, path: String, documents: String): String =
+    (listOfNotNull(volume) + path.split('/').filter { it.isNotEmpty() }.mapIndexed { index, part ->
+        if (index == 0 && part == "Documents") documents else part
+    }).joinToString(" › ")

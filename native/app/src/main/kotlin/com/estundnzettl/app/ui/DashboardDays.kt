@@ -2,6 +2,7 @@ package com.estundnzettl.app.ui
 
 import com.estundnzettl.core.calc.MissingWorkDay
 import com.estundnzettl.core.calc.getWeekNumber
+import com.estundnzettl.core.locale.LocaleCountry
 import com.estundnzettl.core.model.Entry
 import java.time.LocalDate
 
@@ -20,4 +21,11 @@ internal fun dashboardWeeks(
     return dates.map { date ->
         DashboardDay(date, entries[date].orEmpty(), missing[date]?.takeUnless { date in workedDates })
     }.groupBy { getWeekNumber(it.date) }
+}
+
+/** The selected work region chooses the key; translations decide whether to use dialect. */
+internal fun monthWorkedLabelKey(country: LocaleCountry): String = when (country) {
+    LocaleCountry.AT -> "dashboard.details.workedAt"
+    LocaleCountry.DE -> "dashboard.details.workedDe"
+    LocaleCountry.CH, LocaleCountry.NEUTRAL -> "dashboard.details.worked"
 }

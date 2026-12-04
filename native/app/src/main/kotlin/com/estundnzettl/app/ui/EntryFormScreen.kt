@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
@@ -32,6 +34,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Hotel
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,12 +58,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.estundnzettl.app.FormUiState
-import com.estundnzettl.app.ui.settings.SettingsToggleRow
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
@@ -219,6 +225,7 @@ fun EntryFormScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(scrollState)
             .onGloballyPositioned { scrollAnchors.content = it }
             .padding(12.dp),
@@ -256,7 +263,14 @@ fun EntryFormScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    FieldLabel(t.t(if (simpleMode) "entryForm.types.work" else "entryForm.entryTypeLabel"))
+                    IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, t.t("header.backToOverview"),
+                            tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (form.editingEntry != null) FieldLabel(t.t("header.editEntryTitle"))
+                        FieldLabel(t.t(if (simpleMode) "entryForm.types.work" else "entryForm.entryTypeLabel"))
+                    }
                     if (form.entryType == "work" && !isArrival && hasLastWorkEntry) {
                         Text(
                             text = "✨ " + t.t("entryForm.asLast"),
@@ -462,31 +476,13 @@ fun EntryFormScreen(
                     if (form.entryType == "work" && !isArrival) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             FieldLabel(t.t("entryForm.pause"))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                PauseButton(
-                                    label = t.t("entryForm.noPause"),
-                                    selected = form.pauseIntervals.isEmpty() && form.pauseDuration == 0,
-                                    modifier = Modifier.weight(1f),
-                                ) { onUpdateForm { it.copy(pauseDuration = 0, pauseIntervals = emptyList()) } }
-                                PauseButton(
-                                    label = if (form.pauseDuration > 0) {
-                                        if (form.pauseDuration >= 60) {
-                                            "${form.pauseDuration / 60}h" +
-                                                (if (form.pauseDuration % 60 > 0) " ${form.pauseDuration % 60}m" else "")
-                                        } else {
-                                            t.t("entryForm.pauseMinutes", "minutes" to form.pauseDuration)
-                                        }
-                                    } else {
-                                        t.t("entryForm.pauseDuration")
-                                    },
-                                    selected = form.pauseDuration > 0,
-                                    withChevron = true,
-                                    modifier = Modifier.weight(1f),
-                                ) { showPausePicker = true }
-                            }
-                            IntervalPauseEditor(form) { ranges ->
-                                onUpdateForm { it.copy(pauseDuration = 0, pauseIntervals = ranges) }
-                            }
+                            PauseOptions(
+                                form = form,
+                                language = language,
+                                onDuration = { minutes -> onUpdateForm { it.copy(pauseDuration = minutes, pauseIntervals = emptyList()) } },
+                                onCustomDuration = { showPausePicker = true },
+                                onChange = { ranges -> onUpdateForm { it.copy(pauseDuration = 0, pauseIntervals = ranges) } },
+                            )
                         }
                     }
 
@@ -508,11 +504,21 @@ fun EntryFormScreen(
                                 }
                             }
 
-                            InputButton(
-                                value = currentCodeLabel,
-                                icon = { Icon(Icons.AutoMirrored.Filled.List, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
-                                centered = false,
-                            ) { showCodeDialog = true }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                InputButton(
+                                    value = currentCodeLabel,
+                                    icon = { Icon(Icons.AutoMirrored.Filled.List, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
+                                    modifier = Modifier.weight(1f),
+                                    centered = false,
+                                ) { showCodeDialog = true }
+                                val overnightLabel = t.t("entryForm.overnight.title")
+                                Switch(
+                                    checked = form.overnight,
+                                    onCheckedChange = { checked -> onUpdateForm { it.copy(overnight = checked) } },
+                                    thumbContent = { Icon(Icons.Outlined.Hotel, null, modifier = Modifier.size(16.dp)) },
+                                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = overnightLabel },
+                                )
+                            }
                         }
                     }
 
@@ -591,32 +597,6 @@ fun EntryFormScreen(
                                 }
                             }
                         }
-                    }
-                }
-
-                // Nächtigung: reine Markierung hinter dem Code, rechnet nichts
-                if (!simpleMode && form.entryType == "work" && !isArrival) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        SettingsToggleRow(
-                            title = t.t("entryForm.overnight.title"),
-                            checked = form.overnight,
-                            accent = colors.accentStrong,
-                            icon = {
-                                Icon(
-                                    Icons.Outlined.Hotel,
-                                    contentDescription = null,
-                                    tint = if (form.overnight) colors.special else colors.textFaint,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
-                            onToggle = { checked -> onUpdateForm { it.copy(overnight = checked) } },
-                        )
                     }
                 }
 
@@ -816,7 +796,7 @@ private fun PauseButton(
             textAlign = TextAlign.Center,
         )
         if (withChevron) {
-            // Dropdown-Pfeil wie das Original (öffnet den Dauer-Picker)
+            // Duration menu affordance.
             Icon(
                 Icons.Filled.KeyboardArrowDown,
                 contentDescription = null,
@@ -829,12 +809,46 @@ private fun PauseButton(
 
 /** The first confirmed interval replaces duration mode. Cancelling either clock changes nothing. */
 @Composable
-private fun IntervalPauseEditor(form: FormUiState, onChange: (List<PauseInterval>) -> Unit) {
+private fun PauseOptions(
+    form: FormUiState,
+    language: String,
+    onDuration: (Int) -> Unit,
+    onCustomDuration: () -> Unit,
+    onChange: (List<PauseInterval>) -> Unit,
+) {
     val t = LocalI18n.current
     val colors = LocalAppColors.current
     val ranges = form.pauseIntervals
     var editIndex by remember { mutableStateOf<Int?>(null) }
     var from by remember { mutableStateOf<String?>(null) }
+    var durationMenu by remember { mutableStateOf(false) }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PauseButton(t.t("entryForm.noPause"), ranges.isEmpty() && form.pauseDuration == 0, Modifier.weight(1f)) {
+            onDuration(0)
+        }
+        PauseButton(rangeModeLabel(language), ranges.isNotEmpty(), Modifier.weight(1f)) {
+            editIndex = ranges.size
+        }
+        Box(modifier = Modifier.weight(1f)) {
+            val durationLabel = if (form.pauseDuration > 0) t.t("entryForm.pauseMinutes", "minutes" to form.pauseDuration)
+                else t.t("entryForm.pauseDuration")
+            PauseButton(durationLabel, form.pauseDuration > 0, Modifier.fillMaxWidth(), withChevron = true) {
+                durationMenu = true
+            }
+            DropdownMenu(expanded = durationMenu, onDismissRequest = { durationMenu = false }) {
+                for (minutes in listOf(15, 30, 45, 60)) {
+                    DropdownMenuItem(text = { Text(t.t("entryForm.pauseMinutes", "minutes" to minutes)) }, onClick = {
+                        durationMenu = false
+                        onDuration(minutes)
+                    })
+                }
+                DropdownMenuItem(text = { Text(customDurationLabel(language)) }, onClick = {
+                    durationMenu = false
+                    onCustomDuration()
+                })
+            }
+        }
+    }
     fun close() { editIndex = null; from = null }
     editIndex?.let { index ->
         val existing = ranges.getOrNull(index)
@@ -870,11 +884,14 @@ private fun IntervalPauseEditor(form: FormUiState, onChange: (List<PauseInterval
         val total = intervalPauseMinutes(form.startTime, form.endTime, ranges)
         Text(if (total == null) t.t("entryForm.invalidPause") else t.t("entryForm.pauseTotal", "minutes" to total),
             color = if (total == null) colors.danger else colors.textSecondary)
-    }
-    PauseButton(label = t.t("entryForm.addPauseRange"), selected = false, modifier = Modifier.fillMaxWidth()) {
-        editIndex = ranges.size
+        PauseButton(label = t.t("entryForm.addPauseRange"), selected = false, modifier = Modifier.fillMaxWidth()) {
+            editIndex = ranges.size
+        }
     }
 }
+
+private fun rangeModeLabel(language: String) = if (language == "en") "From–to" else "Von–Bis"
+private fun customDurationLabel(language: String) = if (language == "en") "Custom…" else "Andere Dauer…"
 
 /** Layout-Anker fürs gezielte Scrollen — bewusst kein State, ändert nichts an der Anzeige. */
 private class ScrollAnchors {

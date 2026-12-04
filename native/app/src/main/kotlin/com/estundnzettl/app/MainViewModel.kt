@@ -1630,10 +1630,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (enabled) scheduleDataProtection()
     }
 
-    suspend fun chosenFolderLabel(forPdf: Boolean): String? {
-        val uri = (if (forPdf) localPdfFolder else localBackupFolder).treeUri() ?: return null
-        return runCatching { android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(uri)) }.getOrNull()
-    }
+    suspend fun chosenFolderLabel(forPdf: Boolean, t: I18n): String? =
+        (if (forPdf) localPdfFolder else localBackupFolder).displayLabel(
+            t.t("folderDisplay.internal"), t.t("folderDisplay.documents"), t.t("folderDisplay.selected"),
+        )
 
     suspend fun hasLocalBackupFolder(): Boolean = localBackupFolder.hasPersistedTree()
 

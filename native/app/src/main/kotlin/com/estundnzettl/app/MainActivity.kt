@@ -61,6 +61,9 @@ import com.estundnzettl.app.ui.ChangelogSheet
 import com.estundnzettl.app.ui.MigrationRecoveryScreen
 import com.estundnzettl.app.ui.DashboardScreen
 import com.estundnzettl.app.ui.EntryFormScreen
+import com.estundnzettl.app.ui.EntrySyncConflictButton
+import com.estundnzettl.app.ui.EntrySyncHistoryButton
+import com.estundnzettl.app.ui.EntrySyncHistorySheet
 import com.estundnzettl.app.ui.LiveTimerBar
 import com.estundnzettl.app.ui.LocalTourTargets
 import com.estundnzettl.app.ui.NativeWelcomeDialog
@@ -442,6 +445,19 @@ private fun MainScreen(viewModel: MainViewModel) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
 
+    val syncProvider by viewModel.entrySyncProvider.collectAsStateWithLifecycle()
+    val syncHistory by viewModel.entrySyncHistory.collectAsStateWithLifecycle()
+    val conflictedEntries = remember(syncHistory) {
+        syncHistory.filter { it.alternatives.isNotEmpty() }.mapTo(mutableSetOf()) { it.entryId }
+    }
+    var showSyncHistory by remember { mutableStateOf(false) }
+    var inspectEntry by remember { mutableStateOf<Long?>(null) }
+    fun openSyncHistory() {
+        inspectEntry = null
+        showSyncHistory = true
+        viewModel.readEntrySyncHistory()
+    }
+
     // Hardware-Back: von Unteransichten zurück zum Dashboard
     BackHandler(enabled = state.view != "dashboard") {
         if (state.view == "setup") viewModel.backFromSetup() else viewModel.setView("dashboard")
@@ -592,11 +608,40 @@ private fun MainScreen(viewModel: MainViewModel) {
                         missingDaysHintEnabled = state.missingDaysHintEnabled,
                         missingDaysAcknowledgedThrough = state.missingDaysAcknowledgedThrough,
                         onDismissMissingDaysHint = viewModel::dismissMissingDaysHint,
+                        historyAction = {
+                            if (syncProvider.isNotEmpty() || syncHistory.isNotEmpty()) {
+                                EntrySyncHistoryButton(unread = syncHistory.any { it.unread }, onOpen = ::openSyncHistory)
+                            }
+                        },
+                        entrySyncAction = { entry ->
+                            // Generated holiday IDs are not persisted numeric entry IDs.
+                            val id = (entry.id as? com.estundnzettl.core.model.EntryId.Numeric)?.value
+                            if (id != null && id in conflictedEntries) {
+                                EntrySyncConflictButton {
+                                    inspectEntry = id
+                                    showSyncHistory = true
+                                }
+                            }
+                        },
                     )
 
                     else -> {}
                 }
             }
+        }
+
+        if (showSyncHistory && state.view == "dashboard") {
+            val syncStatus by viewModel.entrySyncStatus.collectAsStateWithLifecycle()
+            EntrySyncHistorySheet(
+                items = syncHistory,
+                inspectEntry = inspectEntry,
+                canResolve = syncProvider.isNotEmpty(),
+                syncStatus = syncStatus,
+                onInspect = { inspectEntry = it },
+                onShowAll = ::openSyncHistory,
+                onResolve = viewModel::resolveEntrySync,
+                onDismiss = { showSyncHistory = false },
+            )
         }
 
         // Import-Konflikt: Backup enthält auch Einstellungen → User entscheidet

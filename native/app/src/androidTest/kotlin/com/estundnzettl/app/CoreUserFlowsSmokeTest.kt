@@ -58,7 +58,9 @@ class CoreUserFlowsSmokeTest {
         assertNotNull(month)
         month.click()
         assertNotNull(device.wait(Until.findObject(By.text(Pattern.compile("Monat wählen|Select month"))), TIMEOUT))
-        assertNotNull(device.wait(Until.findObject(By.text(Pattern.compile("Jän\\.|Jan\\."))), TIMEOUT))
+        // Dashboard uses the device locale, not the app language: en-US shows "Jan" without a dot.
+        val january = java.time.Month.JANUARY.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
+        assertNotNull(device.wait(Until.findObject(By.text(january)), TIMEOUT))
     }
 
     @Test

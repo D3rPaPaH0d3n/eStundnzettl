@@ -115,6 +115,8 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    // WebDAV requires real PROPFIND/MKCOL verbs (no hidden Android APIs).
+    implementation(libs.okhttp)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.documentfile)

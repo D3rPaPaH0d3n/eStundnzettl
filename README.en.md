@@ -198,6 +198,12 @@ Find changes in **Settings → Changelog** in the app and in [GitHub Releases](h
 
   *Nextcloud is set up in power-user mode.*
 
+- **Time entries on phone and tablet (optional)**
+
+  Connect the same Drive or Nextcloud account on both devices and enable **Sync hours across devices** in Settings on each. Local entries appear immediately; sync runs without a startup prompt. Open the history icon when its dot shows new changes, or compare conflicting versions there. Android may defer background work.
+
+  Only entries are synced, not attachments, settings or PDFs. Keep separate backups. An exportable local copy of your entries is made before first use. Importing, loading demo data or resetting the app turns sync off until you explicitly enable it again.
+
 - **Documents in backups**
 
   The actual files are included too: **up to 15 MB in total per backup**, newest first.

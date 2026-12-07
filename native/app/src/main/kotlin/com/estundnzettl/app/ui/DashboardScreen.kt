@@ -137,6 +137,8 @@ fun DashboardScreen(
     missingDaysHintEnabled: Boolean = false,
     missingDaysAcknowledgedThrough: LocalDate? = null,
     onDismissMissingDaysHint: (LocalDate) -> Unit = {},
+    historyAction: @Composable () -> Unit = {},
+    entrySyncAction: @Composable (Entry) -> Unit = {},
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -223,6 +225,7 @@ fun DashboardScreen(
                     fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                 )
+                historyAction()
                 TextButton(onClick = { onSetOldestFirst(!oldestFirst) }) {
                     Text(t.t(if (oldestFirst) "dashboard.oldestFirst" else "dashboard.newestFirst"))
                 }
@@ -244,6 +247,7 @@ fun DashboardScreen(
                     onAddEntry = onAddEntryForDate,
                     attachmentCounts = attachmentCounts,
                     onManageAttachments = onManageAttachments,
+                    entrySyncAction = entrySyncAction,
                     week = week,
                     currentMonth = currentMonth,
                     expanded = week in expandedWeeks,
@@ -979,6 +983,7 @@ private fun WeekGroup(
     onDeleteEntry: (Entry) -> Unit,
     attachmentCounts: Map<EntryId, Int> = emptyMap(),
     onManageAttachments: (Entry) -> Unit = {},
+    entrySyncAction: @Composable (Entry) -> Unit,
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -1141,6 +1146,7 @@ private fun WeekGroup(
                         onDeleteEntry = onDeleteEntry,
                         attachmentCounts = attachmentCounts,
                         onManageAttachments = onManageAttachments,
+                        entrySyncAction = entrySyncAction,
                     )
                 }
             }
@@ -1162,6 +1168,7 @@ private fun DayCard(
     onDeleteEntry: (Entry) -> Unit,
     attachmentCounts: Map<EntryId, Int> = emptyMap(),
     onManageAttachments: (Entry) -> Unit = {},
+    entrySyncAction: @Composable (Entry) -> Unit,
 ) {
     val daySum = calculateDisplayedDayMinutes(dayEntries)
     val dayTarget = if (!simpleMode) {
@@ -1178,13 +1185,13 @@ private fun DayCard(
         SwipeToDelete(onDelete = { onDeleteEntry(cardEntry) }, shape = RoundedCornerShape(12.dp)) {
             DayCardContent(
                 date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = false, workCodeLabelMap, javaLocale,
-                onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments,
+                onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments, entrySyncAction,
             )
         }
     } else {
         DayCardContent(
             date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = true, workCodeLabelMap, javaLocale,
-            onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments,
+            onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments, entrySyncAction,
         )
     }
 }
@@ -1203,6 +1210,7 @@ private fun DayCardContent(
     onDeleteEntry: (Entry) -> Unit,
     attachmentCounts: Map<EntryId, Int>,
     onManageAttachments: (Entry) -> Unit,
+    entrySyncAction: @Composable (Entry) -> Unit,
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -1250,6 +1258,7 @@ private fun DayCardContent(
                         onDeleteEntry = onDeleteEntry,
                         attachmentCount = attachmentCounts[entry.id] ?: 0,
                         onManageAttachments = onManageAttachments,
+                        entrySyncAction = entrySyncAction,
                     )
                 }
             }
@@ -1411,6 +1420,7 @@ private fun EntryRow(
     onDeleteEntry: (Entry) -> Unit,
     attachmentCount: Int = 0,
     onManageAttachments: (Entry) -> Unit = {},
+    entrySyncAction: @Composable (Entry) -> Unit,
 ) {
     val isHoliday = entry.type == EntryType.PUBLIC_HOLIDAY
     val isTimeComp = entry.type == EntryType.TIME_COMP
@@ -1505,6 +1515,7 @@ private fun EntryRow(
                     if (!simpleMode && codeLine.isNotEmpty()) {
                         Text(codeLine, color = colors.textMuted, fontSize = 12.sp, lineHeight = 15.sp)
                     }
+                    entrySyncAction(entry)
                     if (!simpleMode && !isHoliday) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

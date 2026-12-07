@@ -198,6 +198,12 @@ Keine Soll/Ist-Berechnung gewünscht? Wähle **„Nur Aufzeichnung“**.
 
   *Nextcloud richtest du im Hausmasta-Modus ein.*
 
+- **Stunden auf Handy und Tablet (optional)**
+
+  Verbinde auf beiden Geräten dasselbe Drive- oder Nextcloud-Konto und aktiviere in den Einstellungen **„Stunden zwischen Geräten abgleichen“**. Zettl zeigt die lokalen Daten sofort und gleicht Änderungen ohne Startdialog ab. Der Punkt am Verlaufssymbol zeigt neue Änderungen; unterschiedliche Versionen kannst du dort vergleichen. Android kann den Hintergrundabgleich verzögern.
+
+  Nur Zeiteinträge werden abgeglichen, keine Anhänge, Einstellungen oder PDF-Dateien. Die Funktion ersetzt kein Backup. Vor der ersten Aktivierung wird eine exportierbare lokale Kopie der Zeiteinträge angelegt. Nach einem Import, Demo-Wechsel oder Zurücksetzen muss Sync bewusst neu aktiviert werden.
+
 - **Dokumente im Backup**
 
   Auch die Dateien selbst werden mitgesichert: **bis insgesamt 15 MB je Backup**, neueste zuerst.

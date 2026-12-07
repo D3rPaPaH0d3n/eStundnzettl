@@ -17,7 +17,7 @@
         <p class="app-name">f&uuml;r die Android-App &bdquo;eStundnzettl&ldquo;</p>
 
         <div class="highlight">
-            <strong>Kurzfassung:</strong> Deine Daten bleiben auf deinem Ger&auml;t. Wir sammeln keine personenbezogenen Daten, nutzen keine Tracking-Tools und schalten keine Werbung. Die optionalen Cloud-Sicherungen (Google&nbsp;Drive, Nextcloud) erfolgen ausschlie&szlig;lich in deinem eigenen Konto.
+            <strong>Kurzfassung:</strong> Deine Daten bleiben auf deinem Ger&auml;t. Wir sammeln keine personenbezogenen Daten, nutzen keine Tracking-Tools und schalten keine Werbung. Die optionalen Cloud-Sicherungen und der Ger&auml;teabgleich (Google&nbsp;Drive, Nextcloud) erfolgen ausschlie&szlig;lich in deinem eigenen Konto.
         </div>
 
         <h2>1. Verantwortlicher</h2>
@@ -28,16 +28,16 @@
         </div>
 
         <h2>2. Welche Daten werden verarbeitet?</h2>
-        <p>Die App &bdquo;eStundnzettl&ldquo; ist eine lokale Zeiterfassungs-App. Folgende Daten werden <strong>ausschlie&szlig;lich lokal auf deinem Ger&auml;t</strong> gespeichert:</p>
+        <p>Die App &bdquo;eStundnzettl&ldquo; ist eine lokale Zeiterfassungs-App. Folgende Daten werden <strong>standardm&auml;&szlig;ig lokal auf deinem Ger&auml;t</strong> gespeichert:</p>
         <ul>
             <li>Arbeitszeit-Eintr&auml;ge (Datum, Uhrzeit, Dauer, T&auml;tigkeitscode)</li>
             <li>Pers&ouml;nliche Einstellungen (Arbeitszeitmodell, Name, Profilfoto)</li>
             <li>Urlaubs-, Kranken- und Feiertagseintr&auml;ge</li>
             <li>Dokument-Anh&auml;nge (Fotos, Lieferscheine etc.) zu Eintr&auml;gen</li>
         </ul>
-        <p><strong>Diese Daten werden nicht an uns oder Dritte &uuml;bermittelt.</strong></p>
+        <p><strong>Ohne von dir eingerichtete Cloud-Funktion oder bewusstes Teilen verlassen diese Inhalte dein Ger&auml;t nicht.</strong></p>
 
-        <h2>3. Cloud-Backups (optional)</h2>
+        <h2>3. Cloud-Backups und Ger&auml;teabgleich (optional)</h2>
         <p>Die App bietet optionale Backup-Funktionen &uuml;ber zwei Cloud-Dienste. Beide m&uuml;ssen vom Nutzer aktiv eingerichtet werden.</p>
 
         <h3 style="margin-top:1rem; font-size:1.05rem; color:#555;">3a. Google Drive Backup</h3>
@@ -59,10 +59,14 @@
             <li>Wir haben keinen Zugriff auf deinen Nextcloud-Server oder deine Daten</li>
         </ul>
 
+        <h3 style="margin-top:1rem; font-size:1.05rem; color:#555;">3c. Ger&auml;teabgleich f&uuml;r Zeiteintr&auml;ge</h3>
+        <p>Nur wenn du den Abgleich auf diesem Ger&auml;t separat aktivierst, &uuml;bermittelt Zettl Zeiteintr&auml;ge (einschlie&szlig;lich Projekttext, Pausen, Kranken- und Urlaubstagen) und ihre Versionen per HTTPS an dein gew&auml;hltes Drive- oder Nextcloud-Konto. Die Sync-Dateien enthalten auch fr&uuml;here und gel&ouml;schte St&auml;nde. Sie sind nicht separat Ende-zu-Ende-verschl&uuml;sselt. Anh&auml;nge, Profil, Einstellungen und PDFs werden nicht synchronisiert. Es gibt keinen Zettl-Server und keinen Push-Dienst. Vor dem ersten Abgleich speichert die App eine lokale Kopie deiner Zeiteintr&auml;ge zum Exportieren.</p>
+        <p>Das Abschalten auf einem Ger&auml;t stoppt dessen weitere Abgleiche. Es entfernt keine bereits gespeicherten Cloud-Dateien oder Kopien auf anderen Ger&auml;ten. Um den Verlauf im Cloud-Konto zu entfernen, zuerst den Abgleich auf allen Ger&auml;ten stoppen. In Nextcloud lassen sich die getrennten Sync-Dateien im eigenen Konto l&ouml;schen. Bei Google Drive kann das L&ouml;schen der verborgenen App-Daten auch dort gespeicherte Backups entfernen; ben&ouml;tigte Sicherungen vorher separat exportieren.</p>
+
         <h2>4. Berechtigungen der App</h2>
         <p>Die App ben&ouml;tigt folgende Berechtigungen:</p>
         <ul>
-            <li><strong>Internet:</strong> F&uuml;r die optionalen Cloud-Backups (Google Drive, Nextcloud) und Update-Pr&uuml;fung</li>
+            <li><strong>Internet:</strong> F&uuml;r die optionalen Cloud-Funktionen (Google Drive, Nextcloud) und Update-Pr&uuml;fung</li>
             <li><strong>Speicher:</strong> Zum lokalen Speichern deiner Daten, Dokument-Anh&auml;nge und PDF-Exporte</li>
         </ul>
 
@@ -88,7 +92,7 @@
         <p>Deine Daten werden in einer SQLite-Datenbank im privaten Speicherbereich der App auf deinem Android-Ger&auml;t abgelegt. Die Android-App-Sandbox verhindert den Zugriff durch andere regul&auml;re Apps. Abh&auml;ngig von deinem Ger&auml;t und dessen Einstellungen werden die gespeicherten Daten zus&auml;tzlich durch die systemseitige Android-Ger&auml;teverschl&uuml;sselung gesch&uuml;tzt. Die SQLite-Datenbank selbst verwendet keine separate anwendungsseitige Verschl&uuml;sselung. Nextcloud-Zugangsdaten werden zus&auml;tzlich mit AES-GCM verschl&uuml;sselt. Die Sicherheit deiner Daten h&auml;ngt auch von den Sicherheitseinstellungen deines Ger&auml;ts ab (Bildschirmsperre, Ger&auml;teverschl&uuml;sselung etc.).</p>
 
         <h2>8. Deine Rechte</h2>
-        <p>Da alle Daten lokal auf deinem Ger&auml;t gespeichert werden, hast du die volle Kontrolle:</p>
+        <p>F&uuml;r die lokale App und deine optionalen Cloud-Kopien gilt:</p>
         <ul>
             <li><strong>Auskunft &amp; Zugriff:</strong> Alle Daten sind direkt in der App einsehbar</li>
             <li><strong>L&ouml;schung:</strong> L&ouml;sche die App oder nutze die Zur&uuml;cksetzen-Funktion in den Einstellungen</li>

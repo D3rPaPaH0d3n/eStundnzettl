@@ -189,6 +189,7 @@ fun SettingsScreen(
                 if (show(SetupChapter.BACKUP)) Box(Modifier.tourSection("backup")) {
                     BackupSection(viewModel, t, colors.accent, onExportBackup, onImportBackup, expandedInitially = !classic)
                 }
+                if (classic) EntrySyncSection(viewModel)
                 if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
                 if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
                 if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()

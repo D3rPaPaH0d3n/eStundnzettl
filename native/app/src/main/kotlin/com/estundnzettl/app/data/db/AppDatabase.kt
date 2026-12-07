@@ -5,6 +5,10 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.estundnzettl.app.data.sync.EntrySyncDao
+import com.estundnzettl.app.data.sync.SyncBatchRow
+import com.estundnzettl.app.data.sync.SyncHistoryRow
+import com.estundnzettl.app.data.sync.SyncVersionRow
 
 /**
  * Zentrale Room-Datenbank. Name und Tabellen entsprechen der SQLite-DB
@@ -19,17 +23,22 @@ import androidx.room.RoomDatabase
         AttachmentRow::class,
         AttachmentLabelRow::class,
         BackupMetadataRow::class,
+        SyncVersionRow::class,
+        SyncBatchRow::class,
+        SyncHistoryRow::class,
     ],
     // v2: entries.overnight (Nächtigung). Neue Spalte mit Standardwert —
     // Room erzeugt die Migration aus schemas/1.json und 2.json.
     // v3: nullable interval details; the legacy pause total stays intact.
-    version = 3,
+    // v4: local-only causal sync journal (initially empty; never part of a backup export).
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun entryDao(): EntryDao
+    abstract fun entrySyncDao(): EntrySyncDao
     abstract fun settingsDao(): SettingsDao
     abstract fun workCodeDao(): WorkCodeDao
     abstract fun attachmentDao(): AttachmentDao

@@ -3,6 +3,12 @@ package com.estundnzettl.app
 import android.app.Application
 import android.app.Activity
 import android.util.Log
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import com.estundnzettl.app.data.sync.ENTRY_SYNC_DRIVE_EMAIL
+import com.estundnzettl.app.data.sync.syncDriveLabel
+import com.estundnzettl.app.data.sync.SyncHistoryItem
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.estundnzettl.app.data.AttachmentCompressor
@@ -312,6 +318,7 @@ data class NextcloudUiState(
 )
 
 data class GoogleDriveUiState(
+    val syncAccountEmail: String = "",
     val backupConnected: Boolean = false,
     val backupEmail: String = "",
     val backupReconnectRequired: Boolean = false,
@@ -352,6 +359,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // internal: die Diagnose der Beta-Variante liest darüber (src/beta)
     internal val db = (application as EStundnzettlApp).database
+    private val sync = (application as EStundnzettlApp).entrySync
+    val entrySyncProvider = sync.provider
+    val entrySyncStatus = sync.status
+    val entrySyncHistory: StateFlow<List<SyncHistoryItem>> = sync.history.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
+    )
+    fun enableEntrySync(provider: String) { viewModelScope.launch { sync.enable(provider) } }
+    fun disableEntrySync() { viewModelScope.launch { sync.disable() } }
+    fun requestEntrySync() { sync.request() }
+    fun readEntrySyncHistory() { viewModelScope.launch { sync.markRead() } }
+    fun resolveEntrySync(entryId: Long, version: String) { viewModelScope.launch { sync.resolve(entryId, version) } }
+    suspend fun getPreSyncCopy() = sync.safetyCopyText()
+
     private val entriesRepo = EntriesRepository(db)
     private val workCodesRepo = WorkCodesRepository(db)
     private val attachmentsRepo = AttachmentsRepository(db)
@@ -415,6 +435,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (_state.value.userData == null && allEntries.isEmpty()) {
                 _state.update { it.copy(onboarding = OnboardingUiState(active = true)) }
             }
+            sync.scheduleAtOpen()
             prepareWhatsNew()
             refreshAttachments()
             refreshNextcloudState(connecting = false)
@@ -552,6 +573,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** App kam aus dem Hintergrund zurück (Port des appStateChange-Listeners). */
     fun onAppResume() {
+        sync.request()
         autoPdfArchiveRun("resume")
         viewModelScope.launch { refreshBackupHealth(notifyUser = true) }
     }
@@ -730,7 +752,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             is SaveEntryResult.Success -> viewModelScope.launch {
                 val editing = form.editingEntry != null
                 try {
-                    entriesRepo.upsert(result.entry)
+                    val saved = db.withTransaction {
+                        val id = (result.entry.id as EntryId.Numeric).value
+                        if (entriesRepo.getById(id) != form.editingEntry) false else {
+                            entriesRepo.upsert(result.entry)
+                            true
+                        }
+                    }
+                    if (!saved) {
+                        emit(UiMessage("entrySync.changedWhileEditing", tone = UiMessageTone.WARNING))
+                        return@launch
+                    }
+                    sync.request(afterEdit = true)
                 } catch (_: Exception) {
                     emit(UiMessage(if (editing) "toasts.entry.updateFailed" else "toasts.entry.saveFailed"))
                     return@launch
@@ -779,7 +812,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val orphanedFiles = _state.value.attachments
                     .filter { it.entryId == target.id }
                     .map { it.storagePath }
-                entriesRepo.delete(id)
+                val deleted = db.withTransaction {
+                    if (entriesRepo.getById(id) != target) false else { entriesRepo.delete(id); true }
+                }
+                if (!deleted) {
+                    emit(UiMessage("entrySync.changedWhileEditing", tone = UiMessageTone.WARNING))
+                    return@launch
+                }
+                sync.request(afterEdit = true)
                 orphanedFiles.forEach { deleteAttachmentFile(it) }
                 refreshAttachments()
                 emit(UiMessage("toasts.entry.deleted"))
@@ -1239,7 +1279,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         viewModelScope.launch {
             try {
-                val result = entriesRepo.recalculateAll(s.userData, s.locale, s.calculationConfig)
+                val result = db.withTransaction { entriesRepo.recalculateAll(s.userData, s.locale, s.calculationConfig) }
+                if (result.fixed > 0) sync.request(afterEdit = true)
                 emit(
                     if (result.fixed > 0) UiMessage(
                         "settings.calc.toast.recalcFixed",
@@ -1269,7 +1310,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     file.writeText(createBackupFileContent(), Charsets.UTF_8)
                 }
 
-                entriesRepo.deleteAll()
+                sync.replaceLocalData(eraseCopy = true) { entriesRepo.deleteAll() }
                 runCatching { attachmentsDir().deleteRecursively() }
                 val resetUser = UserData()
                 settings.delete(SettingsRepository.Keys.USER)
@@ -1316,7 +1357,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(pendingImport = analysis) }
         } else {
             viewModelScope.launch {
-                val result = backupRepo.apply(analysis, "ALL")
+                val result = sync.replaceLocalData { backupRepo.apply(analysis, "ALL") }
                 if (result != null) {
                     reloadAfterImport()
                     emit(result.messageOr(UiMessage(
@@ -1334,7 +1375,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pending = _state.value.pendingImport ?: return
         _state.update { it.copy(pendingImport = null) }
         viewModelScope.launch {
-            val result = backupRepo.apply(pending, mode)
+            val result = sync.replaceLocalData { backupRepo.apply(pending, mode) }
             if (result != null) {
                 reloadAfterImport()
                 emit(result.messageOr(UiMessage("settings.toast.restoreSuccess")))
@@ -1525,13 +1566,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val entries = generateDemoEntries()
-                db.replaceFullSnapshot(
+                sync.replaceLocalData { db.replaceFullSnapshot(
                     ImportSnapshot(
                         entries = entries,
                         userData = DEMO_USER.toJson(),
                         workCodes = DEMO_WORK_CODES,
                     ),
-                )
+                ) }
                 runCatching { db.settingsDao().delete("last_code") }
                 reloadAfterImport()
                 emit(UiMessage("settings.data.toast.demoLoaded"))
@@ -1752,15 +1793,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Startet Login Flow v2; liefert die Browser-URL. Wirft bei Fehlern. */
-    suspend fun nextcloudInitiate(serverUrl: String): String {
+    suspend fun nextcloudInitiate(serverUrl: String, syncOnly: Boolean = false): String {
         val flow = NextcloudClient.initiateLoginFlow(serverUrl)
         _state.update { it.copy(nextcloud = it.nextcloud.copy(connecting = true)) }
-        startNextcloudPolling(flow.pollEndpoint, flow.token)
+        startNextcloudPolling(flow.pollEndpoint, flow.token, syncOnly)
         return flow.loginUrl
     }
 
     /** Poll-Loop (3 s, max. 100 Versuche) — Port von startPolling. */
-    private fun startNextcloudPolling(pollEndpoint: String, token: String) {
+    private fun startNextcloudPolling(pollEndpoint: String, token: String, syncOnly: Boolean) {
         nextcloudPollJob?.cancel()
         nextcloudPollJob = viewModelScope.launch {
             repeat(100) {
@@ -1769,10 +1810,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     when (val result = NextcloudClient.pollLoginResult(pollEndpoint, token)) {
                         is NextcloudClient.PollResult.Pending -> {}
                         is NextcloudClient.PollResult.Complete -> {
-                            if (!nextcloudManager.persistLogin(result.server, result.loginName, result.appPassword)) {
+                            if (!nextcloudManager.persistLogin(result.server, result.loginName, result.appPassword, enableBackup = !syncOnly)) {
                                 refreshNextcloudState(connecting = false)
                                 emit(UiMessage("settings.backup.toast.nextcloudLoginFailed"))
                                 return@launch
+                            }
+                            if (syncOnly) {
+                                refreshNextcloudState(connecting = false)
+                                return@launch // No backup folder, upload, or automatic opt-in.
                             }
                             runCatching {
                                 NextcloudClient.testConnection(result.server, result.loginName, result.appPassword)
@@ -1902,6 +1947,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val googleAuthIntents: SharedFlow<android.app.PendingIntent> = _googleAuthIntents.asSharedFlow()
 
     private var pendingGoogleScope: String? = null
+    private var pendingSyncOnly = false
 
     /** true → der nächste Consent-Callback gehört zum Onboarding-Restore. */
     private var pendingGoogleRestore = false
@@ -1961,6 +2007,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshGoogleState() {
+        val syncEmail = settings.syncDriveLabel().orEmpty()
         val backupEmail = settings.getString(GoogleDriveManager.KEY_ACCOUNT_EMAIL) ?: ""
         val pdfEmail = settings.getString(GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL) ?: ""
         val backupReconnect = settings.getBoolean(
@@ -1978,6 +2025,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 googleDrive = GoogleDriveUiState(
+                    syncAccountEmail = syncEmail,
                     backupConnected = backupEmail.isNotEmpty() && !backupReconnect,
                     backupEmail = backupEmail,
                     backupReconnectRequired = backupReconnect,
@@ -2133,7 +2181,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun connectGoogleDrive(forPdfArchive: Boolean = false) {
+    fun connectGoogleDrive(forPdfArchive: Boolean = false, syncOnly: Boolean = false) {
         if (_state.value.googleDrive.playServices != GooglePlayServicesStatus.AVAILABLE) {
             emit(UiMessage("settings.backup.toast.gdriveUnavailable"))
             return
@@ -2148,11 +2196,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.i(GOOGLE_DRIVE_TAG, "Autorisierung gestartet (scope=${googleScopeLabel(scope)})")
                 val token = googleDrive.authorize(scope)
                 Log.i(GOOGLE_DRIVE_TAG, "Autorisierung ohne Dialog erfolgreich (scope=${googleScopeLabel(scope)})")
-                onGoogleConnected(scope, token)
+                if (syncOnly) onSyncDriveAuthorized(token) else onGoogleConnected(scope, token)
             } catch (e: GoogleDriveManager.AuthRequiredException) {
                 val intent = e.pendingIntent
                 if (intent != null) {
                     pendingGoogleScope = scope
+                    pendingSyncOnly = syncOnly
                     Log.i(GOOGLE_DRIVE_TAG, "Zustimmung erforderlich (scope=${googleScopeLabel(scope)})")
                     _googleAuthIntents.tryEmit(intent)
                 } else {
@@ -2187,6 +2236,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         pendingGoogleScope = null
+        val forSyncOnly = pendingSyncOnly
+        pendingSyncOnly = false
         val forRestore = pendingGoogleRestore
         pendingGoogleRestore = false
 
@@ -2217,6 +2268,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 Log.i(GOOGLE_DRIVE_TAG, "OAuth-Token übernommen (scope=${googleScopeLabel(scope)}, restore=$forRestore)")
                 if (forRestore) {
                     finishGoogleDriveRestore(token)
+                } else if (forSyncOnly) {
+                    onSyncDriveAuthorized(token)
                 } else {
                     onGoogleConnected(scope, token)
                 }
@@ -2226,6 +2279,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 reportGoogleAuthFailure(scope, describeGoogleDriveError(e))
             }
         }
+    }
+
+    private suspend fun onSyncDriveAuthorized(token: String) {
+        val email = googleDrive.fetchAccountEmail(token)
+        if (email.isBlank()) { emit(UiMessage("settings.backup.toast.gdriveFailed")); return }
+        settings.setString(ENTRY_SYNC_DRIVE_EMAIL, email)
+        refreshGoogleState() // connect only; user still confirms the account before enabling device sync
     }
 
     private suspend fun onGoogleConnected(scope: String, token: String) {
@@ -2373,13 +2433,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val demoConfig = getDefaultCalculationConfig(demoLocale, DEMO_USER.workDays)
                     .copy(vacationCarryoverDays = 3)
 
-                db.replaceFullSnapshot(
+                sync.replaceLocalData { db.replaceFullSnapshot(
                     ImportSnapshot(
                         entries = generateDemoEntries(),
                         userData = DEMO_USER.toJson(),
                         workCodes = DEMO_WORK_CODES,
                     ),
-                )
+                ) }
                 runCatching {
                     settings.setLocaleId("at")
                     settings.setCalculationConfig(demoConfig)
@@ -2446,6 +2506,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     // Callback (onGoogleAuthResult) den Restore fortsetzt.
                     pendingGoogleScope = GoogleDriveManager.SCOPE_APPDATA
                     pendingGoogleRestore = true
+                    pendingSyncOnly = false
                     _googleAuthIntents.tryEmit(intent)
                 } else {
                     updateOnboarding { it.copy(restoreLoading = false) }
@@ -2572,7 +2633,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onboardingFinish() {
         val backup = _state.value.onboarding.restoreData ?: return
         viewModelScope.launch {
-            val result = backupRepo.apply(backup, "ALL")
+            val result = sync.replaceLocalData { backupRepo.apply(backup, "ALL") }
             if (result == null) {
                 emit(UiMessage("onboarding.toast.restoreError"))
                 return@launch

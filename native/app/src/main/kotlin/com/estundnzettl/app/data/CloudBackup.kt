@@ -5,6 +5,8 @@ import android.util.Log
 import com.estundnzettl.core.backup.BackupSections
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.net.SocketException
 import java.net.SocketTimeoutException
@@ -27,17 +29,22 @@ class NextcloudManager(
     private val secrets: SecretStore,
 ) {
 
-    data class Credentials(val url: String, val user: String, val appPassword: String)
+    data class Credentials(val url: String, val user: String, val appPassword: String) {
+        override fun toString() = "Nextcloud credentials (redacted)"
+    }
+
+    // The UI and workers use separate managers over the same settings and keystore.
+    private companion object { val credentialsLock = Mutex() }
 
     /**
      * Credentials laden; migriert dabei einmalig das Legacy-Passwort
      * ("nextcloud_pass" + "crypto_mk_v1" aus der importierten DB) in den
      * SecretStore, falls der neue Speicher noch leer ist.
      */
-    suspend fun getCredentials(): Credentials? {
-        val url = settings.getString(SettingsRepository.Keys.NEXTCLOUD_URL) ?: return null
-        val user = settings.getString(SettingsRepository.Keys.NEXTCLOUD_USER) ?: return null
-        if (url.isEmpty() || user.isEmpty()) return null
+    suspend fun getCredentials(): Credentials? = credentialsLock.withLock {
+        val url = settings.getString(SettingsRepository.Keys.NEXTCLOUD_URL) ?: return@withLock null
+        val user = settings.getString(SettingsRepository.Keys.NEXTCLOUD_USER) ?: return@withLock null
+        if (url.isEmpty() || user.isEmpty()) return@withLock null
 
         var pass = secrets.get(SecretStore.NEXTCLOUD_SECRET_KEY)
         if (pass.isNullOrEmpty()) {
@@ -51,25 +58,33 @@ class NextcloudManager(
                 }
             }
         }
-        if (pass.isNullOrEmpty()) return null
-        return Credentials(url, user, pass)
+        if (pass.isNullOrEmpty()) return@withLock null
+        Credentials(url, user, pass)
     }
 
     /**
      * The app password is stored before the server address. A failed write
      * must not leave a new server paired with an older password.
      */
-    suspend fun persistLogin(server: String, loginName: String, appPassword: String): Boolean {
-        if (!secrets.set(SecretStore.NEXTCLOUD_SECRET_KEY, appPassword)) return false
-        settings.setString(SettingsRepository.Keys.NEXTCLOUD_URL, server)
+    suspend fun persistLogin(server: String, loginName: String, appPassword: String, enableBackup: Boolean = true): Boolean = credentialsLock.withLock {
+        if (!enableBackup && settings.getBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED)) return@withLock false
+        // Even a process death must not pair a new password with the previous server/user.
+        if (settings.getString(SettingsRepository.Keys.NEXTCLOUD_URL) != server ||
+            settings.getString(SettingsRepository.Keys.NEXTCLOUD_USER) != loginName) {
+            settings.setString(SettingsRepository.Keys.NEXTCLOUD_URL, "")
+        }
+        if (!secrets.set(SecretStore.NEXTCLOUD_SECRET_KEY, appPassword)) return@withLock false
         settings.setString(SettingsRepository.Keys.NEXTCLOUD_USER, loginName)
-        settings.setBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED, true)
-        settings.setString(AutoBackupManager.KEY_NC_UPLOADED_HASH, "")
+        settings.setString(SettingsRepository.Keys.NEXTCLOUD_URL, server)
+        if (enableBackup) {
+            settings.setBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED, true)
+            settings.setString(AutoBackupManager.KEY_NC_UPLOADED_HASH, "")
+        }
         clearLegacySecretMaterial()
-        return true
+        true
     }
 
-    suspend fun disconnect() {
+    suspend fun disconnect() = credentialsLock.withLock {
         settings.setBoolean(SettingsRepository.Keys.NEXTCLOUD_ENABLED, false)
         settings.setString(SettingsRepository.Keys.NEXTCLOUD_URL, "")
         settings.setString(SettingsRepository.Keys.NEXTCLOUD_USER, "")

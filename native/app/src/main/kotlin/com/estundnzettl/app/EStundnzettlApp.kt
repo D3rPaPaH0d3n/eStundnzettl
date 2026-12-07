@@ -32,6 +32,8 @@ class EStundnzettlApp : Application() {
 
     val database: AppDatabase by lazy { AppDatabase.get(this) }
 
+    val entrySync by lazy { com.estundnzettl.app.data.sync.EntrySyncCoordinator(this, database) }
+
     /**
      * Eine Instanz für App und [com.estundnzettl.app.data.CloudBackupWorker] —
      * so laufen nie zwei Uploads gleichzeitig.

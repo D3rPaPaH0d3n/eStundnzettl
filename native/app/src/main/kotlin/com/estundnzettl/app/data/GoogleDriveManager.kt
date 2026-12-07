@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.estundnzettl.app.data.sync.SYNC_NAME_PREFIX
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
@@ -210,7 +211,8 @@ class GoogleDriveManager(
      * verändern.
      */
     suspend fun listAppDataFiles(token: String): List<AppDataFile> = withContext(Dispatchers.IO) {
-        val query = "trashed = false and 'appDataFolder' in parents"
+        // The restore picker scans this first page. A long sync history must never hide backups.
+        val query = "trashed = false and 'appDataFolder' in parents and not name contains '$SYNC_NAME_PREFIX'"
         val url = "https://www.googleapis.com/drive/v3/files" +
             "?q=${URLEncoder.encode(query, "UTF-8")}" +
             "&spaces=appDataFolder" +

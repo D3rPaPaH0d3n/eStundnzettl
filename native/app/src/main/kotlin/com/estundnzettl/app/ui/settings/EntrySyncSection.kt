@@ -3,8 +3,17 @@ package com.estundnzettl.app.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.material3.OutlinedTextField
 import com.estundnzettl.app.GooglePlayServicesStatus
@@ -19,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estundnzettl.app.MainViewModel
 import com.estundnzettl.app.ui.AppConfirmDialog
@@ -37,6 +47,7 @@ internal fun EntrySyncSection(viewModel: MainViewModel) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var showServer by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     var server by remember { mutableStateOf("") }
     val provider by viewModel.entrySyncProvider.collectAsStateWithLifecycle()
     val status by viewModel.entrySyncStatus.collectAsStateWithLifecycle()
@@ -51,15 +62,34 @@ internal fun EntrySyncSection(viewModel: MainViewModel) {
     var proposed by remember(provider, accounts) { mutableStateOf<String?>(null) }
     fun name(id: String) = if (id == "drive") "Google Drive" else "Nextcloud"
 
+    val enabled = provider.isNotEmpty()
+    val paused = enabled && (status == "auth" || accounts[provider] == null)
+    val failed = enabled && !paused && status == "error"
+    val statusText = when {
+        !enabled -> t.t("entrySync.off")
+        paused -> t.t("entrySync.paused", "cloud" to name(provider))
+        failed -> t.t("entrySync.failed", "cloud" to name(provider))
+        else -> t.t("entrySync.active", "cloud" to name(provider))
+    }
+    val (statusIcon, tint) = when {
+        !enabled -> Icons.Outlined.RemoveCircleOutline to colors.textMuted
+        paused || failed -> Icons.Outlined.ErrorOutline to colors.danger
+        else -> Icons.Outlined.CheckCircle to colors.positive
+    }
     CollapsibleSettingsCard(
         title = t.t("entrySync.settingsTitle"),
-        subtitle = if (provider.isEmpty()) t.t("entrySync.off") else t.t("entrySync.active", "cloud" to name(provider)),
-        icon = { SectionIconBadge(Icons.Outlined.Sync, colors.accent) },
+        subtitle = statusText,
+        persistentSubtitle = true,
+        icon = { SectionIconBadge(statusIcon, tint, materialYouTint = tint) },
+        headerAction = {
+            IconButton(onClick = { showInfo = true }) {
+                Icon(Icons.Outlined.Info, contentDescription = t.t("entrySync.info"),
+                    tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+            }
+        },
         defaultExpanded = false,
     ) {
-        Text(t.t("entrySync.scope"), color = colors.textSecondary)
-        if (provider.isEmpty()) {
-            Text(t.t("entrySync.accountHint"), color = colors.textMuted)
+        if (!enabled) {
             if (status == "auth" || status == "error" || status == "pending") {
                 val key = when (status) {
                     "auth" -> "accountMismatch"
@@ -103,7 +133,7 @@ internal fun EntrySyncSection(viewModel: MainViewModel) {
                 status in setOf("idle", "running", "error", "pending") -> status
                 else -> "error"
             }
-            Text(t.t("entrySync.status.$key"), color = colors.textSecondary)
+            if (key != "idle") Text(t.t("entrySync.status.$key"), color = colors.textSecondary)
             OutlinedButton(
                 onClick = viewModel::requestEntrySync,
                 enabled = status != "running" && accounts[provider] != null,
@@ -113,6 +143,19 @@ internal fun EntrySyncSection(viewModel: MainViewModel) {
         }
         PreSyncCopyExport(viewModel)
     }
+
+    if (showInfo) AlertDialog(
+        onDismissRequest = { showInfo = false },
+        title = { Text(t.t("entrySync.info")) },
+        text = {
+            Text(listOf("scope", "accountHint", "copyHint").joinToString("\n\n") { t.t("entrySync.$it") },
+                modifier = Modifier.verticalScroll(rememberScrollState()), color = colors.textSecondary)
+        },
+        confirmButton = {
+            TextButton(onClick = { showInfo = false }) { Text(t.t("common.close")) }
+        },
+        containerColor = colors.surface,
+    )
 
     proposed?.let { id ->
         accounts[id]?.let { account ->
@@ -157,7 +200,6 @@ private fun PreSyncCopyExport(viewModel: MainViewModel) {
               finally { busy = false }
         }
     }
-    Text(t.t("entrySync.copyHint"), color = LocalAppColors.current.textMuted)
     TextButton(enabled = !busy, onClick = {
         busy = true
         message = null

@@ -106,6 +106,8 @@ fun CollapsibleSettingsCard(
     subtitle: String? = null,
     icon: (@Composable () -> Unit)? = null,
     defaultExpanded: Boolean = true,
+    persistentSubtitle: Boolean = false,
+    headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalAppColors.current
@@ -138,13 +140,14 @@ fun CollapsibleSettingsCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
-                    AnimatedVisibility(visible = expanded && subtitle != null) {
+                    AnimatedVisibility(visible = (expanded || persistentSubtitle) && subtitle != null) {
                         subtitle?.let {
                             Text(it, color = colors.textMuted, fontSize = 12.sp)
                         }
                     }
                 }
             }
+            headerAction?.invoke()
             val chevronRotation by androidx.compose.animation.core.animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
                 label = "settingsChevron",

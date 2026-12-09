@@ -31,7 +31,9 @@ import com.estundnzettl.app.ui.AppConfirmDialog
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -111,10 +113,10 @@ fun CalculationSection(
     val sickLabel = t.t("settings.calc.sickOptions.${config.sickOnWorkDayMode.wireName}")
     val holidayWorkLabel = t.t("settings.calc.holidayOnWorkOptions.${config.holidayOnWorkDayMode.wireName}")
 
-    // ─── Auswahl-Sheets ──────────────────────────────────────
+    // ─── Auswahldialoge ──────────────────────────────────────
 
     when (activeDrawer) {
-        "overtime" -> OptionSheet(
+        "overtime" -> OptionDialog(
             title = t.t("settings.calc.overtimeRule"),
             options = OvertimeMode.entries.map { it.wireName to t.t("settings.calc.overtimeOptions.${it.wireName}") },
             selected = config.overtimeMode.wireName,
@@ -135,7 +137,7 @@ fun CalculationSection(
             onDismiss = { activeDrawer = null },
         )
 
-        "sick" -> OptionSheet(
+        "sick" -> OptionDialog(
             title = t.t("settings.calc.sickOnWorkDay"),
             options = listOf(
                 SickOnWorkDayMode.CAP_TO_TARGET, SickOnWorkDayMode.ADDITIVE, SickOnWorkDayMode.IGNORE,
@@ -148,7 +150,7 @@ fun CalculationSection(
             onDismiss = { activeDrawer = null },
         )
 
-        "holidayWork" -> OptionSheet(
+        "holidayWork" -> OptionDialog(
             title = t.t("settings.calc.drawerHolidayWork"),
             options = listOf(
                 HolidayOnWorkDayMode.ADDITIVE, HolidayOnWorkDayMode.COUNTS_AS_OVERTIME, HolidayOnWorkDayMode.CAP_TO_TARGET,
@@ -161,7 +163,7 @@ fun CalculationSection(
             onDismiss = { activeDrawer = null },
         )
 
-        "import" -> OptionSheet(
+        "import" -> OptionDialog(
             title = t.t("settings.calc.drawerImportHolidays"),
             options = holidayImportOptions(t),
             selected = "",
@@ -707,9 +709,8 @@ private fun VacationRulesEditor(config: CalculationConfig, t: I18n, onPatch: ((C
 
 // ─── Bausteine ───────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OptionSheet(
+fun OptionDialog(
     title: String,
     options: List<Pair<String, String>>,
     selected: String,
@@ -717,30 +718,29 @@ fun OptionSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalAppColors.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .padding(bottom = 24.dp)
-                .heightIn(max = 480.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                title, fontWeight = FontWeight.Bold, fontSize = 16.sp,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-            options.forEach { (id, label) ->
-                Text(
-                    label,
-                    color = if (id == selected) colors.accent else colors.textPrimary,
-                    fontWeight = if (id == selected) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(id) }
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                )
+    val t = LocalI18n.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                options.forEach { (id, label) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().selectable(
+                            selected = id == selected, role = Role.RadioButton, onClick = { onSelect(id) },
+                        ).heightIn(min = 48.dp).padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(selected = id == selected, onClick = null)
+                        Text(label, color = colors.textPrimary)
+                    }
+                }
             }
-        }
-    }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t.t("common.close")) } },
+    )
 }
 
 @Composable

@@ -88,7 +88,7 @@ import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.ui.AppCard
 import com.estundnzettl.app.ui.AppConfirmDialog
 import com.estundnzettl.app.ui.ChangelogSheet
-import com.estundnzettl.app.ui.DurationWheelSheet
+import com.estundnzettl.app.ui.DurationWheelDialog
 import com.estundnzettl.app.ui.Haptics
 import com.estundnzettl.app.ui.HelpSheet
 import com.estundnzettl.app.ui.LocalTourTargets
@@ -545,7 +545,7 @@ private fun WorkScheduleSection(viewModel: MainViewModel, expandedInitially: Boo
             }, d.year, d.monthValue - 1, d.dayOfMonth).show()
         }) { Text(label("from", "date" to display(date))) }
         ActionButton(t.t("settings.data.workModel.templatesButton"), colors.accent, outlined = true) { picker = true }
-        if (picker) OptionSheet(t.t("settings.data.workModel.templatesButton"), WORK_MODELS.map { it.id to it.label },
+        if (picker) OptionDialog(t.t("settings.data.workModel.templatesButton"), WORK_MODELS.map { it.id to it.label },
             selected = modelId ?: "custom", onSelect = { id ->
                 WORK_MODELS.firstOrNull { it.id == id && id != "custom" }?.let { draft = it.days.toIntArray() }
                 modelId = id
@@ -614,7 +614,7 @@ private fun DayDurationDialog(
     onDismiss: () -> Unit,
 ) {
     // Dauer-Wheel im Original-Stil (Port von DecimalDurationPicker)
-    DurationWheelSheet(
+    DurationWheelDialog(
         title = title,
         initialMinutes = initialMinutes,
         maxHours = 24,

@@ -243,7 +243,6 @@ fun DashboardScreen(
             ) { (week, days) ->
                 WeekGroup(
                     days = days,
-                    workedDays = days.count { it.date in appData.workedDates },
                     onAddEntry = onAddEntryForDate,
                     attachmentCounts = attachmentCounts,
                     onManageAttachments = onManageAttachments,
@@ -960,15 +959,9 @@ private fun AccountLabel(text: String, colors: AppColors) {
 }
 
 @Composable
-private fun WorkedDays(count: Int) {
-    Text(LocalI18n.current.t("dashboard.workedDays", "count" to count), color = LocalAppColors.current.textSecondary, fontSize = 14.sp)
-}
-
-@Composable
 private fun WeekGroup(
     week: Int,
     days: List<DashboardDay>,
-    workedDays: Int,
     onAddEntry: (LocalDate) -> Unit,
     currentMonth: YearMonth,
     expanded: Boolean,
@@ -1053,7 +1046,6 @@ private fun WeekGroup(
                         lineHeight = 16.sp,
                     )
                 }
-                WorkedDays(workedDays)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,

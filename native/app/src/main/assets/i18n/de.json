@@ -115,8 +115,6 @@
     "newestFirst": "Neueste zuerst",
     "overnightContinuation": "{{date}} · Nachtschicht vom Vortag",
     "oldestFirst": "Älteste zuerst",
-    "workedDays_one": "{{count}} gearbeiteter Tag",
-    "workedDays_other": "{{count}} gearbeitete Tage",
     "noEntries": "Keine Einträge vorhanden.",
     "calendarWeek": "Kalenderwoche",
     "calendarWeekShort": "KW {{week}}",

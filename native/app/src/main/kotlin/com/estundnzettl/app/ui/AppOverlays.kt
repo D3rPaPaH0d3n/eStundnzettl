@@ -26,6 +26,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -138,7 +140,7 @@ private fun OverlayHeader(
             }
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text(title, modifier = Modifier.semantics { heading() }, color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, color = colors.textMuted, fontSize = 13.sp, lineHeight = 18.sp)
             }

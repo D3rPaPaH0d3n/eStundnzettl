@@ -63,7 +63,7 @@ import com.estundnzettl.app.ui.DashboardScreen
 import com.estundnzettl.app.ui.EntryFormScreen
 import com.estundnzettl.app.ui.EntrySyncConflictButton
 import com.estundnzettl.app.ui.EntrySyncHistoryButton
-import com.estundnzettl.app.ui.EntrySyncHistorySheet
+import com.estundnzettl.app.ui.EntrySyncHistoryDialog
 import com.estundnzettl.app.ui.LiveTimerBar
 import com.estundnzettl.app.ui.LocalTourTargets
 import com.estundnzettl.app.ui.NativeWelcomeDialog
@@ -632,7 +632,7 @@ private fun MainScreen(viewModel: MainViewModel) {
 
         if (showSyncHistory && state.view == "dashboard") {
             val syncStatus by viewModel.entrySyncStatus.collectAsStateWithLifecycle()
-            EntrySyncHistorySheet(
+            EntrySyncHistoryDialog(
                 items = syncHistory,
                 inspectEntry = inspectEntry,
                 canResolve = syncProvider.isNotEmpty(),

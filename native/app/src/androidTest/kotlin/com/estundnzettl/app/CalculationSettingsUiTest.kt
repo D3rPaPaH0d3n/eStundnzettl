@@ -55,6 +55,11 @@ class CalculationSettingsUiTest {
             ui.onNodeWithContentDescription("Beispiel zur Krankenregel").performScrollTo().performClick()
             ui.onNodeWithText("Bis zu 5 Krankenstunden", substring = true).assertIsDisplayed()
             ui.onNodeWithText("Schließen").performClick()
+            page("Arbeit und Krankenstand am selben Tag").performClick()
+            ui.onNode(isDialog()).assertExists()
+            ui.onNode(hasText("Krankenstunden nur bis zur geplanten Zeit") and hasAnyAncestor(isDialog())).assertIsSelected()
+            ui.onNodeWithText("Schließen").performClick()
+            page("Krankenstunden nur bis zur geplanten Zeit").assertIsDisplayed()
             for ((option, outcome) in listOf("Krankenstunden zusätzlich zählen" to "Zettl zählt 9 Stunden",
                 "Nur die Arbeitsstunden zählen" to "nur die 3 Arbeitsstunden")) {
                 page("Arbeit und Krankenstand am selben Tag").performClick()

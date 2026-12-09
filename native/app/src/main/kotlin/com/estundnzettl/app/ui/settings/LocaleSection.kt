@@ -34,7 +34,7 @@ import com.estundnzettl.core.locale.getLocale
 /**
  * Locale-Auswahl für die Stundenberechnung — Port von LocaleSettings.tsx
  * (mode="stundenberechnung"): Ländergruppen Neutral/AT/DE/CH, für DE/CH
- * ein Regions-Sheet. Ein Wechsel setzt die Berechnungsregeln nach
+ * ein Regionsdialog. Ein Wechsel setzt die Berechnungsregeln nach
  * Bestätigung auf die Locale-Defaults zurück.
  */
 @Composable
@@ -45,7 +45,7 @@ fun LocaleSection(viewModel: MainViewModel) {
     val currentLocale = state.locale
 
     var pendingLocaleId by remember { mutableStateOf<String?>(null) }
-    var regionSheet by remember { mutableStateOf<String?>(null) } // "de" | "ch"
+    var regionDialog by remember { mutableStateOf<String?>(null) } // "de" | "ch"
 
     // Bestätigung: Regeln auf neue Locale zurücksetzen
     pendingLocaleId?.let { targetId ->
@@ -65,17 +65,17 @@ fun LocaleSection(viewModel: MainViewModel) {
         )
     }
 
-    regionSheet?.let { country ->
+    regionDialog?.let { country ->
         val ids = if (country == "de") GERMANY_LOCALE_IDS else SWITZERLAND_LOCALE_IDS
-        OptionSheet(
+        OptionDialog(
             title = if (country == "de") t.t("settings.locale.stateDrawerTitle") else t.t("settings.locale.kantonDrawerTitle"),
             options = ids.map { id -> id to (getLocale(id).region ?: id) },
             selected = currentLocale.id,
             onSelect = { id ->
-                regionSheet = null
+                regionDialog = null
                 if (id != currentLocale.id) pendingLocaleId = id
             },
-            onDismiss = { regionSheet = null },
+            onDismiss = { regionDialog = null },
         )
     }
 
@@ -88,10 +88,10 @@ fun LocaleSection(viewModel: MainViewModel) {
                 if (currentLocale.id != "at") pendingLocaleId = "at"
             }
             LocaleGroupButton(t.t("settings.locale.group.germany"), currentLocale.id.startsWith("de-"), Modifier.weight(1f)) {
-                regionSheet = "de"
+                regionDialog = "de"
             }
             LocaleGroupButton(t.t("settings.locale.group.switzerland"), currentLocale.id.startsWith("ch-"), Modifier.weight(1f)) {
-                regionSheet = "ch"
+                regionDialog = "ch"
             }
         }
 
@@ -99,7 +99,7 @@ fun LocaleSection(viewModel: MainViewModel) {
             SelectRow(
                 label = if (currentLocale.id.startsWith("de-")) t.t("settings.locale.stateLabel") else t.t("settings.locale.kantonLabel"),
                 value = currentLocale.region ?: currentLocale.name,
-            ) { regionSheet = if (currentLocale.id.startsWith("de-")) "de" else "ch" }
+            ) { regionDialog = if (currentLocale.id.startsWith("de-")) "de" else "ch" }
         }
 
         Text(

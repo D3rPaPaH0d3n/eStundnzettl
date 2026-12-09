@@ -14,19 +14,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Difference
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,10 +65,9 @@ internal fun EntrySyncConflictButton(onInspect: () -> Unit) {
     }
 }
 
-/** A sheet only opened by the user. Viewing an entry never chooses a version for them. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** A dialog only opened by the user. Viewing an entry never chooses a version for them. */
 @Composable
-internal fun EntrySyncHistorySheet(
+internal fun EntrySyncHistoryDialog(
     items: List<SyncHistoryItem>,
     inspectEntry: Long?,
     canResolve: Boolean,
@@ -89,20 +82,11 @@ internal fun EntrySyncHistorySheet(
     val timestampFormat = remember(t.language) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag(t.language))
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = colors.surface,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    AppFullScreenDialog(
+        title = t.t(if (inspectEntry == null) "entrySync.history" else "entrySync.compare"),
+        onDismiss = onDismiss,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    t.t(if (inspectEntry == null) "entrySync.history" else "entrySync.compare"),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                )
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, t.t("common.close"), tint = colors.textMuted) }
-            }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
             if (inspectEntry == null) {
                 if (items.isEmpty()) Text(t.t("entrySync.empty"), color = colors.textMuted)
                 LazyColumn {

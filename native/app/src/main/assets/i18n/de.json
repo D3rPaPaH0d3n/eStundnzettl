@@ -949,14 +949,15 @@
     "calc": {
       "editRules": "Berechnungsregeln bearbeiten",
       "showLess": "Weniger anzeigen",
-      "contractedHours": "Vertragsstunden",
+      "contractedHours": "Geplante Stunden pro Woche",
       "hoursPerWeek": "{{hours}} / Woche",
-      "overtimeRule": "Überstunden-Regel",
+      "overtimeRule": "Überstunden",
       "overtimeThresholdLabel": "Überstunden ab Wochenstunden",
       "hoursPerWeekUnit": "h / Woche",
-      "sickOnWorkDay": "Krank am Arbeitstag",
+      "sickOnWorkDay": "Arbeit und Krankenstand am selben Tag",
       "holidaysHalfDays": "Feiertage & Halbtage",
       "importHolidays": "Feiertage aus Vorlage importieren",
+      "regionalHolidays": "Hier gilt die Auswahl für die Feiertage deiner Region.",
       "noHolidaysActive": "Keine Feiertage aktiv.",
       "removeHolidayAria": "{{name}} entfernen",
       "dateLabel": "Datum",
@@ -1001,17 +1002,17 @@
       "overtimeOptions": {
         "none": "Keine Unterscheidung",
         "split": "Mehrarbeit & Überstunden trennen",
-        "ueberstunden_only": "Alles ist Überstunden"
+        "ueberstunden_only": "Zusätzliche Stunden als Überstunden zählen"
       },
       "sickOptions": {
-        "cap_to_target": "Füllt bis Tagessoll auf",
-        "additive": "Zählt zusätzlich zur Arbeit",
-        "ignore": "Wird ignoriert"
+        "cap_to_target": "Krankenstunden nur bis zur geplanten Zeit",
+        "additive": "Krankenstunden zusätzlich zählen",
+        "ignore": "Nur die Arbeitsstunden zählen"
       },
       "holidayOnWorkOptions": {
-        "additive": "Feiertag zählt zusätzlich",
-        "counts_as_overtime": "Feiertag zählt als Überstunde",
-        "cap_to_target": "Füllt bis Tagessoll auf"
+        "additive": "Feiertagsstunden zusätzlich zählen",
+        "counts_as_overtime": "Feiertagsstunden als Überstunden zählen",
+        "cap_to_target": "Feiertagsstunden nur bis zur geplanten Zeit"
       },
       "importOptions": {
         "austria": "Österreich",
@@ -1039,8 +1040,24 @@
         "openingHint": "Kontostand am Anfang von {{month}} (Stunden:Minuten, Minus für Minusstunden)",
         "openingInvalid": "Bitte als Stunden:Minuten eingeben, z. B. 12:30 oder -4:15",
         "currentBalance": "Aktueller Stand",
-        "hint": "Jeder Monatssaldo wird auf das Konto gebucht und in den nächsten Monat übertragen. Zeitausgleich-Einträge werden vom Konto abgezogen. Ausbezahlte Überstunden buchst du am Dashboard, für Korrekturen setzt du Startmonat und Übertrag neu."
-      }
+        "hint": "Dein Stundenstand wird in den nächsten Monat übernommen. Hast du 5 Plusstunden und nimmst 2 Stunden Zeitausgleich, bleiben 3. Auszahlungen trägst du in der Übersicht ein."
+      },
+      "overtimeMode": "So werden zusätzliche Stunden gezählt",
+      "sickHelp": "Beispiel zur Krankenregel",
+      "sickExample": {
+        "cap_to_target": "8 Stunden geplant, 3 gearbeitet: Bis zu 5 Krankenstunden zählen dazu.",
+        "additive": "3 Stunden gearbeitet und 6 Stunden krank gemeldet: Zettl zählt 9 Stunden.",
+        "ignore": "3 Stunden gearbeitet und 6 Stunden krank gemeldet: Zettl zählt an diesem Tag nur die 3 Arbeitsstunden."
+      },
+      "transferOn": "Übertrag aktiv",
+      "transferOff": "Übertrag nicht aktiv",
+      "transferHelp": "Wie funktioniert der Übertrag?",
+      "breaksOff": "Nicht aktiv",
+      "breaksOn_one": "Aktiv · eine Regel",
+      "breaksOn_other": "Aktiv · {{count}} Regeln",
+      "daysPerYear": "{{days}} Tage pro Jahr",
+      "recalcEffect": "Zettl prüft auch frühere Einträge und korrigiert die berechnete Dauer, wenn sie abweicht.",
+      "recalcConfirm": "Jetzt neu berechnen"
     },
     "locale": {
       "header": "Stundenberechnung",

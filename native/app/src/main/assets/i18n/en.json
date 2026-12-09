@@ -949,14 +949,15 @@
     "calc": {
       "editRules": "Edit calculation rules",
       "showLess": "Show less",
-      "contractedHours": "Contracted hours",
+      "contractedHours": "Planned hours per week",
       "hoursPerWeek": "{{hours}} / week",
-      "overtimeRule": "Overtime rule",
+      "overtimeRule": "Overtime",
       "overtimeThresholdLabel": "Overtime from weekly hours",
       "hoursPerWeekUnit": "h / week",
-      "sickOnWorkDay": "Sick on a workday",
+      "sickOnWorkDay": "Work and sick leave on the same day",
       "holidaysHalfDays": "Holidays & half-days",
       "importHolidays": "Import holidays from template",
+      "regionalHolidays": "The regional holiday selection applies.",
       "noHolidaysActive": "No holidays active.",
       "removeHolidayAria": "Remove {{name}}",
       "dateLabel": "Date",
@@ -1001,17 +1002,17 @@
       "overtimeOptions": {
         "none": "No distinction",
         "split": "Separate extra hours & overtime",
-        "ueberstunden_only": "All is overtime"
+        "ueberstunden_only": "Count all extra hours as overtime"
       },
       "sickOptions": {
-        "cap_to_target": "Fill up to daily target",
-        "additive": "Count in addition to work",
-        "ignore": "Ignore"
+        "cap_to_target": "Count sick hours up to the planned time",
+        "additive": "Count sick hours on top of work",
+        "ignore": "Count working hours only"
       },
       "holidayOnWorkOptions": {
-        "additive": "Holiday counts in addition",
-        "counts_as_overtime": "Holiday counts as overtime",
-        "cap_to_target": "Fill up to daily target"
+        "additive": "Count holiday hours on top of work",
+        "counts_as_overtime": "Count holiday hours as overtime",
+        "cap_to_target": "Count holiday hours up to the planned time"
       },
       "importOptions": {
         "austria": "Austria",
@@ -1039,8 +1040,24 @@
         "openingHint": "Account balance at the start of {{month}} (hours:minutes, minus for negative hours)",
         "openingInvalid": "Please enter hours:minutes, e.g. 12:30 or -4:15",
         "currentBalance": "Current balance",
-        "hint": "Each month's balance is booked to the account and carried over into the next month. Time-off entries are deducted from the account. Book overtime payouts on the dashboard; for corrections, set a new start month and opening balance."
-      }
+        "hint": "The balance carries over each month. If you have 5 hours and take 2 hours off, 3 remain. Record payouts on the dashboard."
+      },
+      "overtimeMode": "How extra hours are counted",
+      "sickHelp": "Sick leave example",
+      "sickExample": {
+        "cap_to_target": "8 hours planned, 3 worked: up to 5 hours of sick leave count.",
+        "additive": "3 hours worked and 6 hours of sick leave: Zettl counts 9 hours.",
+        "ignore": "3 hours worked and 6 hours of sick leave: only the 3 hours worked count that day."
+      },
+      "transferOn": "Carryover active",
+      "transferOff": "Carryover off",
+      "transferHelp": "How does carryover work?",
+      "breaksOff": "Off",
+      "breaksOn_one": "Active · one rule",
+      "breaksOn_other": "Active · {{count}} rules",
+      "daysPerYear": "{{days}} days a year",
+      "recalcEffect": "Zettl also checks past entries and corrects the calculated duration if it differs.",
+      "recalcConfirm": "Recalculate now"
     },
     "locale": {
       "header": "Hours calculation",

@@ -18,6 +18,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.estundnzettl.app.ui.AppConfirmDialog
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,13 +82,7 @@ import java.time.format.TextStyle
 import java.util.Locale as JavaLocale
 import kotlin.math.roundToInt
 
-/**
- * Berechnungsregeln — Port von CalculationSettings.tsx (unwrapped-Variante):
- * Zusammenfassung mit "Regeln bearbeiten", darunter Überstunden-/Krank-Regel,
- * Feiertage & Halbtage (Import + eigene Liste), Auto-Pausen, Urlaub und der
- * "Alle Einträge neu berechnen"-Button. Das Zeitausgleichskonto steht direkt
- * unter der Zusammenfassung, damit der Monatsübertrag auffindbar bleibt.
- */
+/** Read-only summaries; editing and explanations are opened deliberately. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalculationSection(
@@ -93,10 +97,15 @@ fun CalculationSection(
     val colors = LocalAppColors.current
     val t = LocalI18n.current
 
-    var editOpen by rememberSaveable { mutableStateOf(false) }
-    var holidayOpen by rememberSaveable { mutableStateOf(false) }
-    var advancedOpen by rememberSaveable { mutableStateOf(false) }
-    var activeDrawer by remember { mutableStateOf<String?>(null) }
+    var topic by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeDrawer by rememberSaveable { mutableStateOf<String?>(null) }
+    var help by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmRecalc by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    fun toggle(id: String) {
+        focus.clearFocus()
+        topic = if (topic == id) null else id
+    }
 
     val overtimeLabel = t.t("settings.calc.overtimeOptions.${config.overtimeMode.wireName}")
     val sickLabel = t.t("settings.calc.sickOptions.${config.sickOnWorkDayMode.wireName}")
@@ -175,97 +184,93 @@ fun CalculationSection(
         )
     }
 
-    // ─── Inhalt ──────────────────────────────────────────────
+    help?.let { key ->
+        val isSick = key == "sick"
+        AlertDialog(onDismissRequest = { help = null }, containerColor = colors.surface,
+            title = { Text(t.t(if (isSick) "settings.calc.sickOnWorkDay" else "settings.calc.overtimeAccount.title")) },
+            text = { Text(t.t(if (isSick) "settings.calc.sickExample.${config.sickOnWorkDayMode.wireName}"
+                else "settings.calc.overtimeAccount.hint"), modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { help = null }) { Text(t.t("common.close")) } })
+    }
+    if (confirmRecalc) AppConfirmDialog(
+        title = t.t("settings.calc.recalcAll"), message = t.t("settings.calc.recalcEffect"),
+        confirmLabel = t.t("settings.calc.recalcConfirm"), dismissLabel = t.t("common.cancel"),
+        onDismiss = { confirmRecalc = false }, onConfirm = { confirmRecalc = false; onRecalculate() },
+    )
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Zusammenfassung (readonly)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column {
-                SettingsFieldLabel(t.t("settings.calc.contractedHours"))
-                Text(
-                    t.t("settings.calc.hoursPerWeek", "hours" to formatHoursLocalized(config.weeklyTargetMinutes, language)),
-                    color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsFieldLabel(t.t("settings.calc.contractedHours"))
+        Text(formatHoursLocalized(config.weeklyTargetMinutes, language), color = colors.textPrimary,
+            fontWeight = FontWeight.Bold, fontSize = 20.sp)
+
+        CalcTopicRow(t.t("settings.calc.overtimeRule"), overtimeLabel, topic == "overtime", { toggle("overtime") })
+        if (topic == "overtime") {
+            SelectRow(t.t("settings.calc.overtimeMode"), overtimeLabel) { activeDrawer = "overtime" }
+            if (config.overtimeMode == OvertimeMode.SPLIT) {
+                NumberInputRow(
+                    label = t.t("settings.calc.overtimeThresholdLabel"),
+                    unit = t.t("settings.calc.hoursPerWeekUnit"),
+                    value = ((config.overtimeThresholdMinutes ?: 2400) / 60.0).toString().removeSuffix(".0"),
+                    onCommit = { text ->
+                        val parsed = text.replace(",", ".").toDoubleOrNull()
+                        if (parsed != null && parsed > 0) {
+                            onPatch { it.copy(overtimeThresholdMinutes = (parsed * 60).roundToInt()) }
+                        }
+                    },
                 )
             }
-            Text(
-                t.t("settings.calc.overtimeRule") + ": " + overtimeLabel,
-                color = colors.textSecondary, fontSize = 14.sp,
-            )
-            Text(
-                t.t("settings.calc.sickOnWorkDay") + ": " + sickLabel,
-                color = colors.textSecondary, fontSize = 14.sp,
-            )
         }
-
-        // Ohne Soll (einfacher Modus) gibt es keinen Saldo zum Übertragen
+        CalcTopicRow(t.t("settings.calc.sickOnWorkDay"), sickLabel, null, {
+            focus.clearFocus(); topic = null; activeDrawer = "sick"
+        }, t.t("settings.calc.sickHelp"), { help = "sick" })
         if (!simpleMode) {
-            VacationOpeningEditor(config, language, onPatch)
-            OvertimeAccountEditor(config, t, language, overtimeAccountPreview, onPatch)
+            val enabled = config.overtimeAccount?.enabled == true
+            CalcTopicRow(t.t("settings.calc.overtimeAccount.title"),
+                t.t(if (enabled) "settings.calc.transferOn" else "settings.calc.transferOff"),
+                topic == "account", { toggle("account") }, t.t("settings.calc.transferHelp"), { help = "account" })
+            if (topic == "account") OvertimeAccountEditor(config, t, language, overtimeAccountPreview, onPatch)
         }
+        CalcTopicRow(t.t("settings.calc.autoPauses"),
+            t.t(if (config.autoPauseRules.isEmpty()) "settings.calc.breaksOff" else "settings.calc.breaksOn",
+                "count" to config.autoPauseRules.size), topic == "pauses", { toggle("pauses") })
+        if (topic == "pauses") PausesEditor(config, t, language, onPatch, onMessage)
 
-        ActionButton(
-            label = if (editOpen) t.t("settings.calc.showLess") else t.t("settings.calc.editRules"),
-            tint = colors.accent,
-        ) { editOpen = !editOpen }
+        CalcTopicRow(t.t("settings.calc.vacation"), t.t("settings.calc.daysPerYear", "days" to config.vacationAllowanceDays),
+            topic == "vacation", { toggle("vacation") })
+        if (topic == "vacation") {
+            VacationRulesEditor(config, t, onPatch)
+            if (!simpleMode) VacationOpeningEditor(config, language, onPatch)
+        }
+        CalcTopicRow(t.t("settings.calc.holidaysHalfDays"), holidayWorkLabel, topic == "holidays", { toggle("holidays") })
+        if (topic == "holidays") HolidaysEditor(config, t, colors.accent, onPatch, onMessage) { activeDrawer = it }
+        TextButton(onClick = { focus.clearFocus(); confirmRecalc = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(t.t("settings.calc.recalcAll"))
+        }
+    }
+}
 
-        AnimatedVisibility(visible = editOpen) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surfaceVariant.copy(alpha = 0.34f))
-                        .border(1.dp, colors.borderSubtle, RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    SelectRow(t.t("settings.calc.overtimeRule"), overtimeLabel) { activeDrawer = "overtime" }
-
-                    if (config.overtimeMode == OvertimeMode.SPLIT) {
-                        NumberInputRow(
-                            label = t.t("settings.calc.overtimeThresholdLabel"),
-                            unit = t.t("settings.calc.hoursPerWeekUnit"),
-                            value = ((config.overtimeThresholdMinutes ?: 2400) / 60.0).toString().removeSuffix(".0"),
-                            onCommit = { text ->
-                                val parsed = text.replace(",", ".").toDoubleOrNull()
-                                if (parsed != null && parsed > 0) {
-                                    onPatch { it.copy(overtimeThresholdMinutes = (parsed * 60).roundToInt()) }
-                                }
-                            },
-                        )
-                    }
-
-                    SelectRow(t.t("settings.calc.sickOnWorkDay"), sickLabel) { activeDrawer = "sick" }
-                }
-
-                // Feiertage & Halbtage
-                ActionButton(label = "📅 " + t.t("settings.calc.holidaysHalfDays"), tint = colors.textSecondary, outlined = true) {
-                    holidayOpen = !holidayOpen
-                }
-                AnimatedVisibility(visible = holidayOpen) {
-                    HolidaysEditor(config, t, colors.accent, onPatch, onMessage) { activeDrawer = it }
-                }
-
-                // Erweitert (Auto-Pausen + Urlaub)
-                ActionButton(label = "⚙️ " + t.t("settings.calc.advanced"), tint = colors.textSecondary, outlined = true) {
-                    advancedOpen = !advancedOpen
-                }
-                AnimatedVisibility(visible = advancedOpen) {
-                    AdvancedEditor(config, t, language, onPatch, onMessage)
-                }
-
-                ActionButton(label = t.t("settings.calc.recalcAll"), tint = colors.textPrimary, filled = true) {
-                    onRecalculate()
-                }
+/** Text wraps independently of the chevron and the optional 48-dp help target. */
+@Composable
+private fun CalcTopicRow(title: String, value: String, expanded: Boolean?, onOpen: () -> Unit,
+    helpLabel: String? = null, onHelp: (() -> Unit)? = null) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    val state = expanded?.let { t.t(if (it) "common.expanded" else "common.collapsed") }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant.copy(alpha = 0.5f)),
+        verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen)
+            .semantics { if (state != null) stateDescription = state }
+            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(value, color = colors.textSecondary, fontSize = 13.sp)
             }
+            Icon(if (expanded == true) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                contentDescription = null, tint = colors.textMuted)
+        }
+        if (onHelp != null && helpLabel != null) IconButton(onClick = onHelp) {
+            Icon(Icons.Outlined.Info, contentDescription = helpLabel, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -297,7 +302,8 @@ private fun HolidaysEditor(
 
         if (sorted.isEmpty()) {
             Text(
-                t.t("settings.calc.noHolidaysActive"),
+                t.t(if (config.holidaySet.mode == HolidaySetMode.LOCALE_DEFAULT) "settings.calc.regionalHolidays"
+                    else "settings.calc.noHolidaysActive"),
                 color = colors.textMuted, fontSize = 12.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -562,7 +568,6 @@ private fun OvertimeAccountEditor(
                         )
                     }
                 }
-                Text(t.t("settings.calc.overtimeAccount.hint"), color = colors.textMuted, fontSize = 12.sp)
             }
         }
     }
@@ -571,7 +576,7 @@ private fun OvertimeAccountEditor(
 // ─── Erweitert: Auto-Pausen + Urlaub ─────────────────────────
 
 @Composable
-private fun AdvancedEditor(
+private fun PausesEditor(
     config: CalculationConfig,
     t: I18n,
     language: String,
@@ -581,18 +586,10 @@ private fun AdvancedEditor(
     val colors = LocalAppColors.current
     var fromHours by remember { mutableStateOf("6") }
     var pauseMinutes by remember { mutableStateOf("30") }
-    var allowanceInput by remember(config.vacationAllowanceDays) {
-        mutableStateOf(config.vacationAllowanceDays.toString())
-    }
-    var carryoverInput by remember(config.vacationCarryoverDays) {
-        mutableStateOf(config.vacationCarryoverDays.toString())
-    }
-
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(start = 8.dp),
     ) {
-        SettingsFieldLabel(t.t("settings.calc.autoPauses"))
         Text(t.t("settings.calc.autoPauseInfo"), color = colors.textMuted, fontSize = 12.sp)
 
         if (config.autoPauseRules.isEmpty()) {
@@ -668,7 +665,20 @@ private fun AdvancedEditor(
             )
         }
 
-        SettingsFieldLabel(t.t("settings.calc.vacation"))
+    }
+}
+
+@Composable
+private fun VacationRulesEditor(config: CalculationConfig, t: I18n, onPatch: ((CalculationConfig) -> CalculationConfig) -> Unit) {
+    val colors = LocalAppColors.current
+    var allowanceInput by remember(config.vacationAllowanceDays) {
+        mutableStateOf(config.vacationAllowanceDays.toString())
+    }
+    var carryoverInput by remember(config.vacationCarryoverDays) {
+        mutableStateOf(config.vacationCarryoverDays.toString())
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         NumberInputRow(
             label = t.t("settings.calc.yearlyAllowance"),
             unit = t.t("settings.calc.days"),

@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import com.estundnzettl.app.data.db.EntryRow
 import kotlinx.coroutines.flow.Flow
 
 // Deliberately not settings or backup data. The projection, receipts and outbox must commit
@@ -17,7 +18,7 @@ data class SyncVersionRow(
     val value: String?, // canonical entry JSON; null is a tombstone, not an unknown version
     val singleParent: String?, // common base for safe independent-field merges
     val head: Boolean,
-    val visible: Boolean, // the version last materialized in `entries` on THIS device
+    val visible: Boolean, // last local per-ID baseline; not necessarily booked when a SyncHoldRow exists
 )
 
 @Entity(tableName = "entry_sync_batches")
@@ -29,6 +30,11 @@ data class SyncBatchRow(
 
 data class SyncReceipt(val id: String, val digest: String)
 data class SyncVersionRef(val version: String, val entryId: Long)
+
+/** Local projection only. Its raw entry can still own attachments, but does not contribute any
+ * hours. historyId points to the currently actionable comparison of the two immutable originals. */
+@Entity(tableName = "entry_sync_holds")
+data class SyncHoldRow(@PrimaryKey val heldId: Long, val bookedId: Long, val frontier: String, val historyId: Long)
 
 @Entity(tableName = "entry_sync_history", indices = [Index("entryId")])
 data class SyncHistoryRow(
@@ -42,6 +48,10 @@ data class SyncHistoryRow(
 
 @Dao
 interface EntrySyncDao {
+    @Query("SELECT * FROM entries ORDER BY date DESC, id DESC") suspend fun storedEntries(): List<EntryRow>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM entry_sync_versions)") suspend fun hasVersions(): Boolean
+
     @Query("SELECT * FROM entry_sync_versions WHERE version = :version")
     suspend fun version(version: String): SyncVersionRow?
 
@@ -81,6 +91,17 @@ interface EntrySyncDao {
     @Query("SELECT EXISTS(SELECT 1 FROM attachments WHERE entryId = :entryId)")
     suspend fun hasAttachments(entryId: Long): Boolean
 
+    @Query("SELECT DISTINCT entryId FROM attachments")
+    suspend fun attachedIds(): List<Long>
+
+    @Query("UPDATE attachments SET entryId = :kept WHERE entryId = :skipped")
+    suspend fun relinkAttachments(skipped: Long, kept: Long)
+
+    @Query("SELECT * FROM entry_sync_holds") suspend fun holds(): List<SyncHoldRow>
+    @Insert suspend fun hold(row: SyncHoldRow)
+    @Query("DELETE FROM entry_sync_holds WHERE heldId = :id") suspend fun release(id: Long)
+    @Query("DELETE FROM entry_sync_holds") suspend fun clearHolds()
+
     @Query("SELECT * FROM entry_sync_batches WHERE pendingPayload IS NOT NULL ORDER BY rowid")
     suspend fun pending(): List<SyncBatchRow>
 
@@ -88,10 +109,12 @@ interface EntrySyncDao {
     suspend fun acknowledge(ids: List<String>)
 
     @Insert
-    suspend fun record(row: SyncHistoryRow)
+    suspend fun record(row: SyncHistoryRow): Long
 
-    @Query("UPDATE entry_sync_history SET choices = NULL WHERE entryId = :entryId AND choices IS NOT NULL")
+    @Query("UPDATE entry_sync_history SET choices = NULL WHERE entryId = :entryId AND choices IS NOT NULL AND id NOT IN (SELECT historyId FROM entry_sync_holds)")
     suspend fun retireChoices(entryId: Long)
+
+    @Query("UPDATE entry_sync_history SET choices = NULL WHERE id = :id") suspend fun retireHold(id: Long)
 
     @Query("SELECT * FROM entry_sync_history ORDER BY id DESC")
     fun observeHistory(): Flow<List<SyncHistoryRow>>

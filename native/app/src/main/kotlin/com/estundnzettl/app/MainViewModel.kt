@@ -20,6 +20,10 @@ import com.estundnzettl.app.data.AutoBackupManager
 import com.estundnzettl.app.data.RestoreResult
 import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.EntriesRepository
+import com.estundnzettl.app.data.db.AppDatabase
+import com.estundnzettl.app.data.db.EntryRow
+import com.estundnzettl.app.data.toDomain
+import com.estundnzettl.app.data.toRow
 import com.estundnzettl.app.data.replaceFullSnapshot
 import com.estundnzettl.app.data.EntryIdGenerator
 import com.estundnzettl.app.data.GoogleDriveError
@@ -87,6 +91,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -140,6 +145,19 @@ internal fun withUpsertedEntry(entries: List<Entry>, saved: Entry): List<Entry> 
         }
     }
     return if (replaced) updated else listOf(saved) + updated
+}
+
+/** No original means insert only; no replacement means delete only. */
+internal suspend fun AppDatabase.writeEntryIfUnchanged(original: Entry?, replacement: EntryRow?): Boolean {
+    val id = replacement?.id ?: (original?.id as? EntryId.Numeric)?.value ?: return false
+    return withTransaction {
+        val entries = entryDao()
+        // A held sync original is deliberately absent from getById(), but its ID is occupied.
+        if (original == null) return@withTransaction replacement != null && entries.insertNew(replacement) != -1L
+        if (entries.getById(id)?.toDomain() != original) return@withTransaction false
+        if (replacement == null) entries.deleteWithAttachments(id) else entries.upsert(replacement)
+        true
+    }
 }
 
 internal enum class WhatsNewDecision { SHOW, MARK_CURRENT, NONE }
@@ -263,6 +281,8 @@ data class MainUiState(
     val view: String = "dashboard",
     val currentMonth: YearMonth = YearMonth.now(),
     val appData: AppData? = null,
+    /** Unadjusted rows from the same snapshot as [appData], not a live lookup by ID. */
+    val dashboardOriginals: List<Entry> = emptyList(),
     val userData: UserData? = null,
     val workCodes: List<WorkCode> = emptyList(),
     val locale: AppLocale = getLocale(null),
@@ -309,6 +329,10 @@ data class MainUiState(
     /** Bis zu diesem Tag sind Tage ohne Eintrag schon ausgeblendet. */
     val missingDaysAcknowledgedThrough: LocalDate? = null,
 )
+
+internal fun MainUiState.dashboardEntryAction(action: (Entry) -> Unit): (Entry) -> Unit = { shown ->
+    dashboardOriginals.firstOrNull { it.id == shown.id }?.let(action)
+}
 
 data class NextcloudUiState(
     val needsHttps: Boolean = false,
@@ -362,9 +386,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val sync = (application as EStundnzettlApp).entrySync
     val entrySyncProvider = sync.provider
     val entrySyncStatus = sync.status
-    val entrySyncHistory: StateFlow<List<SyncHistoryItem>> = sync.history.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList(),
-    )
+    val entrySyncHistory: StateFlow<List<SyncHistoryItem>> = sync.history
+        // Accepting an overlap can move existing local attachments to the chosen entry.
+        .onEach { refreshAttachments() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun enableEntrySync(provider: String) { viewModelScope.launch { sync.enable(provider) } }
     fun disableEntrySync() { viewModelScope.launch { sync.disable() } }
     fun requestEntrySync() { sync.request() }
@@ -503,7 +528,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             locale = s.locale,
             config = s.calculationConfig,
         )
-        _state.update { it.copy(appData = appData) }
+        _state.update { it.copy(appData = appData, dashboardOriginals = monthEntries) }
     }
 
     // ─── Navigation & Monat ──────────────────────────────────
@@ -751,18 +776,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             is SaveEntryResult.Overlap -> emit(UiMessage("toasts.entry.overlap"))
             is SaveEntryResult.Success -> viewModelScope.launch {
                 val editing = form.editingEntry != null
+                val saved: Entry
                 try {
-                    val saved = db.withTransaction {
-                        val id = (result.entry.id as EntryId.Numeric).value
-                        if (entriesRepo.getById(id) != form.editingEntry) false else {
-                            entriesRepo.upsert(result.entry)
-                            true
-                        }
-                    }
-                    if (!saved) {
+                    val row = result.entry.toRow()
+                    if (!db.writeEntryIfUnchanged(form.editingEntry, row)) {
                         emit(UiMessage("entrySync.changedWhileEditing", tone = UiMessageTone.WARNING))
                         return@launch
                     }
+                    // Same representation as a Room read, including empty project -> null.
+                    saved = row.toDomain()
                     sync.request(afterEdit = true)
                 } catch (_: Exception) {
                     emit(UiMessage(if (editing) "toasts.entry.updateFailed" else "toasts.entry.saveFailed"))
@@ -770,7 +792,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 // Do not wait for Room's Flow: immediate reopen must see the
                 // entry just saved when resolving activity/project defaults.
-                allEntries = withUpsertedEntry(allEntries, result.entry)
+                allEntries = withUpsertedEntry(allEntries, saved)
                 result.lastCodeToSave?.let { code ->
                     persistedLastCode = code
                     runCatching { settings.setRaw("last_code", JsonPrimitive(code)) }
@@ -804,7 +826,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun confirmDelete() {
         val target = _state.value.deleteTarget ?: return
         _state.update { it.copy(deleteTarget = null) }
-        val id = (target.id as? EntryId.Numeric)?.value ?: return
         viewModelScope.launch {
             try {
                 // Dateien der zugehörigen Anhänge merken; die Metadaten
@@ -812,10 +833,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val orphanedFiles = _state.value.attachments
                     .filter { it.entryId == target.id }
                     .map { it.storagePath }
-                val deleted = db.withTransaction {
-                    if (entriesRepo.getById(id) != target) false else { entriesRepo.delete(id); true }
-                }
-                if (!deleted) {
+                if (!db.writeEntryIfUnchanged(target, replacement = null)) {
                     emit(UiMessage("entrySync.changedWhileEditing", tone = UiMessageTone.WARNING))
                     return@launch
                 }

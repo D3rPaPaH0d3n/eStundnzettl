@@ -1,5 +1,46 @@
 [
  {
+  "version": "5.4.0",
+  "date": "2026-12-11",
+  "title": "Your hours on your phone and tablet",
+  "isMajor": false,
+  "playStoreText": "Your hours on your phone and tablet\n\n• Opt in to time entry sync with Google Drive or Nextcloud. Leave it off to keep working locally.\n• Recorded the same shift offline on both devices? Compare the entries in history without counting the hours twice.\n• In Easy mode, a start/end break added later now reduces the shift total.\n• For new automatic sick days, booking order no longer matters. You can edit a mixed sick day from the monthly view.",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Sync your hours if you want to",
+    "items": [
+     "Connect your phone and tablet to the same Google Drive or Nextcloud account, then turn on time entry sync in Settings on both devices. Leave it off to keep working locally as before.",
+     "Only time entries are synced, not attachments, settings or PDFs. Before you first turn sync on, the app saves a local recovery copy of your entries. Sync and full backups remain separate.",
+     "If you record the same shift offline on both devices, its hours are not simply added twice. Compare the entries in history and choose which one to keep.",
+     "If you used the earlier sync preview, update both devices. A normal backup contains booked entries, not unresolved alternatives from sync history. Review outstanding shifts before moving to another device."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Adding a break to an existing shift",
+    "items": [
+     "In Easy mode, adding a 12:00–12:30 break to an existing 08:00–16:00 shift leaves 7 hours and 30 minutes of work. Changing only the project name preserves the recorded hours."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Work and sick leave on the same day",
+    "items": [
+     "For new automatic sick days, you can enter work or sick leave first. If you later shorten the shift, the credited sick time adjusts. Sick leave entered manually remains manual.",
+     "Edit or delete a sick leave entry from the monthly view even when its displayed hours have been adjusted for work that day. A genuine change to the same entry is still reported."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Find a calculation rule by topic",
+    "items": [
+     "Calculation settings are grouped by topic, with explanations where you need them. The number of days you worked is shown in the monthly summary."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.3.0",
   "date": "2026-12-02",
   "title": "New workweek, familiar timesheet 👋",

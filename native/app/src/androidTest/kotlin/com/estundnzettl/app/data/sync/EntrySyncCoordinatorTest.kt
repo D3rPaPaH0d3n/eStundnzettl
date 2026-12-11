@@ -9,6 +9,7 @@ import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.EntryRow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -18,6 +19,35 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class EntrySyncCoordinatorTest {
+    @Test fun pausedBoundPreviewRepairsExistingProjectionOnOpenWithoutAccountLookupOrNetwork() = runBlocking {
+        val host = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "paused-preview-${UUID.randomUUID()}"
+        val ctx = object : ContextWrapper(host) {
+            override fun getSharedPreferences(n: String, mode: Int) = host.getSharedPreferences(name, mode)
+        }
+        val config = ctx.getSharedPreferences("entry-sync-local-v1", Context.MODE_PRIVATE)
+        check(config.edit().putString("target", "drive").putString("account", "synthetic-paused").commit())
+        val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
+        try {
+            val row = EntryRow(11, date = "2026-03-01", start = "08:00", end = "12:00", netDuration = 240)
+            for (original in listOf(row, row.copy(id = 22))) {
+                db.entryDao().upsert(original)
+                val root = EntryRevision(original.id, emptyList(), original.syncValue())
+                db.entrySyncDao().insertVersions(listOf(root.asNode(root.version()).copy(visible = true)))
+            }
+            val sync = EntrySyncCoordinator(ctx, db, { _, _ -> error("must stay offline") },
+                { _, _, _ -> error("must stay offline") }, object : EntrySyncSchedule {
+                    override fun request(context: Context, afterEdit: Boolean) = error("paused")
+                    override fun schedule(context: Context) = error("paused")
+                    override fun cancel(context: Context) = error("paused")
+                })
+            repeat(2) { sync.scheduleAtOpen() }
+            assertEquals("", sync.provider.value); assertEquals("idle", sync.status.value)
+            assertEquals(listOf(row), db.entryDao().getAll()); assertTrue(db.entrySyncDao().pending().isEmpty())
+            assertEquals(2, sync.history.first().single { it.alternatives.isNotEmpty() }.alternatives.size)
+        } finally { db.close(); host.deleteSharedPreferences(name) }
+    }
+
     @Test fun offByDefaultPausesOnReplacementAndNeverSendsToAnotherAccount() = runBlocking {
         val host = InstrumentationRegistry.getInstrumentation().targetContext
         val name = "sync-test-${UUID.randomUUID()}"

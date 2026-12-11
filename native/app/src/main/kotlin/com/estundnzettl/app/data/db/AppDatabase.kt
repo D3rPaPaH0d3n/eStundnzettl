@@ -8,6 +8,7 @@ import androidx.room.RoomDatabase
 import com.estundnzettl.app.data.sync.EntrySyncDao
 import com.estundnzettl.app.data.sync.SyncBatchRow
 import com.estundnzettl.app.data.sync.SyncHistoryRow
+import com.estundnzettl.app.data.sync.SyncHoldRow
 import com.estundnzettl.app.data.sync.SyncVersionRow
 
 /**
@@ -26,14 +27,16 @@ import com.estundnzettl.app.data.sync.SyncVersionRow
         SyncVersionRow::class,
         SyncBatchRow::class,
         SyncHistoryRow::class,
+        SyncHoldRow::class,
     ],
     // v2: entries.overnight (Nächtigung). Neue Spalte mit Standardwert —
     // Room erzeugt die Migration aus schemas/1.json und 2.json.
     // v3: nullable interval details; the legacy pause total stays intact.
     // v4: local-only causal sync journal (initially empty; never part of a backup export).
-    version = 4,
+    // v5: reversible cross-ID holds. Existing entries, hashes, outbox bytes and receipts are unchanged.
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class AppDatabase : RoomDatabase() {
 

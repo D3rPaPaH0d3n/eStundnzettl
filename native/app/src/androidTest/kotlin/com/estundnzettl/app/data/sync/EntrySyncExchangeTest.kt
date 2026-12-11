@@ -48,13 +48,14 @@ class EntrySyncExchangeTest {
         try {
             val a = EntrySyncLedger(phone); val b = EntrySyncLedger(tablet); val cloud = Cloud()
             val base = EntryRow(id=73, date="2026-12-07", start="08:00", end="16:00", netDuration=480)
+            exchangeEntries(a, cloud) // activate the v2 fence; this test interrupts the data upload itself
             phone.entryDao().upsert(base)
             cloud.failAfterWrite = true
             assertTrue(runCatching { exchangeEntries(a, cloud) }.exceptionOrNull() is IOException)
-            assertEquals(1, cloud.data.size)
+            assertEquals(2, cloud.data.size)
             cloud.failAfterWrite = false
             exchangeEntries(a, cloud); exchangeEntries(b, cloud)
-            assertEquals(1, cloud.data.size); assertEquals(base, tablet.entryDao().getAll().single())
+            assertEquals(2, cloud.data.size); assertEquals(base, tablet.entryDao().getAll().single())
             // Offline on both devices, one user edits the entry while the other deletes it.
             val edit = base.copy(end="16:30", netDuration=510)
             phone.entryDao().upsert(edit); tablet.entryDao().deleteById(base.id)

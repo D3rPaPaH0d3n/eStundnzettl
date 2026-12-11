@@ -36,7 +36,23 @@ class EntrySyncCoordinator internal constructor(
     private val settings = SettingsRepository(db.settingsDao())
     private val safetyCopy get() = AtomicFile(File(context.noBackupFilesDir, "entries-before-sync.json"))
 
-    fun scheduleAtOpen() {
+    suspend fun scheduleAtOpen() = withContext(Dispatchers.IO) {
+        lock.withLock {
+            // A v4 preview may already have booked both rows. Inspect its actual journal once
+            // on upgrade, even if the device is offline or the account is paused. Never seed
+            // an unbound device, send anything here or resurrect a replica awaiting replacement.
+            if (config.contains("account") && !config.getBoolean("rebase", false) && !config.getBoolean("overlapLocalV2", false)) {
+                try {
+                    ledger.reviewExistingReplica()
+                    check(config.edit().putBoolean("overlapLocalV2", true).commit())
+                } catch (e: CancellationException) { throw e }
+                  catch (_: Exception) { _status.value = "error"; return@withLock }
+            }
+            scheduleEnabled()
+        }
+    }
+
+    private fun scheduleEnabled() {
         if (provider.value.isEmpty()) return
         scheduler.schedule(context)
         request()
@@ -67,7 +83,7 @@ class EntrySyncCoordinator internal constructor(
                 check(config.edit().putString("target", target).putString("account", account)
                     .putString("enabled", target).commit())
                 _provider.value = target
-                scheduleAtOpen()
+                scheduleEnabled()
             } catch (e: CancellationException) { throw e }
               catch (_: SecurityException) { _status.value = "auth" }
               catch (_: Exception) { _status.value = "error" }

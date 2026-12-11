@@ -82,6 +82,7 @@ internal fun EntrySyncHistoryDialog(
     val timestampFormat = remember(t.language) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag(t.language))
     }
+    var reviewKey by remember { mutableStateOf<String?>(null) }
     AppFullScreenDialog(
         title = t.t(if (inspectEntry == null) "entrySync.history" else "entrySync.compare"),
         onDismiss = onDismiss,
@@ -95,18 +96,22 @@ internal fun EntrySyncHistoryDialog(
                             if (event.timestamp > 0) Text(timestampFormat.format(Date(event.timestamp)), color = colors.textMuted, fontSize = 12.sp)
                             Text(event.summary, color = colors.textPrimary)
                             if (event.alternatives.isNotEmpty()) {
-                                EntrySyncConflictButton { onInspect(event.entryId) }
+                                EntrySyncConflictButton { reviewKey = event.alternatives.keys.first(); onInspect(event.entryId) }
                             }
                         }
                         HorizontalDivider(color = colors.borderSubtle)
                     }
                 }
             } else {
-                val conflict = items.firstOrNull { it.entryId == inspectEntry && it.alternatives.isNotEmpty() }
+                val reviews = items.filter { it.entryId == inspectEntry && it.alternatives.isNotEmpty() }
+                val conflict = reviews.firstOrNull { reviewKey in it.alternatives.keys } ?: reviews.firstOrNull()
                 TextButton(onClick = onShowAll) { Text(t.t("entrySync.allHistory")) }
                 if (conflict == null) {
                     Text(t.t("entrySync.noConflict"), color = colors.textMuted)
                 } else {
+                    if (reviews.size > 1) TextButton(onClick = {
+                        reviewKey = reviews[(reviews.indexOf(conflict) + 1) % reviews.size].alternatives.keys.first()
+                    }) { Text(t.t("entrySync.nextComparison") + " (${reviews.indexOf(conflict) + 1}/${reviews.size})") }
                     var selected by remember(conflict.entryId, conflict.alternatives) { mutableStateOf<String?>(null) }
                     var attempted by remember(conflict.entryId, conflict.alternatives) { mutableStateOf(false) }
                     LazyColumn(
@@ -115,7 +120,12 @@ internal fun EntrySyncHistoryDialog(
                     ) {
                         item {
                             Text(conflict.summary, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
-                            Text(t.t(if (canResolve) "entrySync.choose" else "entrySync.pausedConflict"), color = colors.textSecondary, modifier = Modifier.padding(top = 8.dp))
+                            val hint = when {
+                                !canResolve -> "entrySync.pausedConflict"
+                                conflict.alternatives.keys.any { it.startsWith("overlap:") } -> "entrySync.chooseOverlap"
+                                else -> "entrySync.choose"
+                            }
+                            Text(t.t(hint), color = colors.textSecondary, modifier = Modifier.padding(top = 8.dp))
                         }
                         items(conflict.alternatives.entries.toList(), key = { it.key }) { (version, label) ->
                             Row(

@@ -10,6 +10,7 @@ import com.estundnzettl.app.data.db.AttachmentRow
 import com.estundnzettl.app.data.db.EntryRow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Rule
@@ -46,6 +47,58 @@ class EntrySyncLedgerTest {
                 db.query("SELECT COUNT(*) FROM $table").use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
             }
         }
+    }
+
+    @Test fun v4PreviewUpgradeKeepsImmutableOutboxAndReviewsAlreadyBookedDuplicatesWithoutNetwork() = runBlocking {
+        val file = "entry-sync-v4-${java.util.UUID.randomUUID()}.db"
+        val other = original.copy(id = id + 1, project = "Second original")
+        val seeds = listOf(original, other).map { row ->
+            val r = EntryRevision(row.id, emptyList(), row.syncValue())
+            val key = java.util.UUID.randomUUID().toString()
+            val body = entryJson.encodeToString(EntryBatch(1, key, listOf(r)))
+            Triple(row, r, SyncBatchRow(key, digest(body), body))
+        }
+        try {
+            migrations.createDatabase(file, 4).use { sql ->
+                for ((i, seed) in seeds.withIndex()) {
+                    val (row, r, batch) = seed
+                    sql.execSQL("INSERT INTO entries VALUES (?,?,?,?,?,?,?,?,?,?,?)", arrayOf<Any?>(row.id, row.type, row.date,
+                        row.start, row.end, row.pause, row.project, row.code, row.netDuration, 1, row.pauseIntervals))
+                    sql.execSQL("INSERT INTO entry_sync_versions VALUES (?,?,?,?,?,?)", arrayOf<Any?>(r.version(), row.id,
+                        entryJson.encodeToString(row.syncValue()), null, 1, 1))
+                    sql.execSQL("INSERT INTO entry_sync_batches VALUES (?,?,?)", arrayOf<Any?>(batch.id, batch.digest,
+                        if (i == 0) null else batch.pendingPayload))
+                    sql.execSQL("INSERT INTO attachments VALUES (?,?,?,?,?,?,?,?)",
+                        arrayOf<Any?>("local-$i", row.id, "", "$i.jpg", "image/jpeg", "private/$i.jpg", 1, ""))
+                }
+            }
+            migrations.runMigrationsAndValidate(file, 5, true).use { sql ->
+                sql.query("SELECT sum(netDuration) FROM entries").use { assertTrue(it.moveToFirst()); assertEquals(1140, it.getInt(0)) }
+                sql.query("SELECT count(*) FROM entry_sync_holds").use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
+            }
+            val db = Room.databaseBuilder(context, AppDatabase::class.java, file).build()
+            try {
+                val ledger = EntrySyncLedger(db); ledger.reviewExistingReplica()
+                assertEquals(listOf(original), db.entryDao().getAll()); assertEquals(2, ledger.conflict().alternatives.size)
+                assertEquals(setOf(original, other), db.entrySyncDao().storedEntries().toSet())
+                assertEquals("local-0", db.attachmentDao().getForEntry(original.id).single().id)
+                assertEquals("local-1", db.attachmentDao().getForEntry(other.id).single().id)
+                val known = seeds[0].third; val pending = seeds[1].third
+                assertEquals(setOf(known.id), ledger.knownBatchIds())
+                assertEquals(mapOf(pending.id to pending.pendingPayload), ledger.prepare()) // byte-for-byte unchanged v1 outbox
+                val objects = linkedMapOf(known.id to checkNotNull(known.pendingPayload)); val writes = mutableListOf<String>()
+                exchangeEntries(ledger, object : EntrySyncTransport {
+                    override suspend fun listIds() = objects.keys.toSet()
+                    override suspend fun read(id: String) = objects.getValue(id)
+                    override suspend fun publish(id: String, payload: String) { writes += id; check(objects.getOrPut(id) { payload } == payload) }
+                })
+                assertEquals(listOf(OVERLAP_FENCE_ID, pending.id), writes)
+                assertEquals(2, ledger.conflict().alternatives.size); assertTrue(ledger.prepare().isEmpty())
+                ledger.resolve(ledger.conflict().entryId, ledger.choice("Second original"))
+                assertEquals(listOf(other), db.entryDao().getAll())
+                assertEquals(setOf("local-0", "local-1"), db.attachmentDao().getForEntry(other.id).map { it.id }.toSet())
+            } finally { db.close() }
+        } finally { context.deleteDatabase(file) }
     }
 
     @Test fun identicalSeedsCausallyCollapseAndDeletionSurvivesReplay() = runBlocking {
@@ -143,7 +196,7 @@ class EntrySyncLedgerTest {
         reject { right.integrate(child) } // missing root
         assertTrue(right.knownBatchIds().isEmpty()); assertNull(b.entryDao().getById(id))
         val rootId = seed.keys.single()
-        reject { right.integrate(child + mapOf(rootId to seed.getValue(rootId).replace("\"schema\":1", "\"schema\":2"))) }
+        reject { right.integrate(child + mapOf(rootId to seed.getValue(rootId).replace("\"schema\":2", "\"schema\":3"))) }
         assertTrue(right.knownBatchIds().isEmpty()); assertNull(b.entryDao().getById(id))
         right.integrate(seed); val priorHistory = right.observeHistory().first()
         reject { right.integrate(child + mapOf(rootId to (seed.getValue(rootId) + " "))) }

@@ -1,0 +1,6 @@
+Dei Stundn auf Handy und Tablet
+
+• Stunden auf Wunsch über Google Drive oder Nextcloud abgleichen. Ohne Einschalten bleibt alles lokal.
+• Dieselbe Schicht auf beiden Geräten offline erfasst? Im Verlauf klären, ohne die Stunden doppelt zu zählen.
+• In Easy wird eine nachgetragene Von–bis-Pause richtig abgezogen.
+• Bei neuen automatischen Kranktagen ist die Buchungsreihenfolge egal. Gemischte Kranktage lassen sich in der Monatsansicht bearbeiten.

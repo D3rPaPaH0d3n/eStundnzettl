@@ -1,5 +1,46 @@
 [
  {
+  "version": "5.4.0",
+  "date": "11.12.2026",
+  "title": "Dei Stundn auf Handy und Tablet",
+  "isMajor": false,
+  "playStoreText": "Dei Stundn auf Handy und Tablet\n\n• Stunden auf Wunsch über Google Drive oder Nextcloud abgleichen. Ohne Einschalten bleibt alles lokal.\n• Dieselbe Schicht auf beiden Geräten offline erfasst? Im Verlauf klären, ohne die Stunden doppelt zu zählen.\n• In Easy wird eine nachgetragene Von–bis-Pause richtig abgezogen.\n• Bei neuen automatischen Kranktagen ist die Buchungsreihenfolge egal. Gemischte Kranktage lassen sich in der Monatsansicht bearbeiten.",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Ein Stundenabgleich, wenn du ihn brauchst",
+    "items": [
+     "Verbinde Handy und Tablet mit demselben Google-Drive- oder Nextcloud-Konto und aktiviere auf beiden den Stundenabgleich in den Einstellungen. Bleibt er aus, arbeitest du wie bisher lokal.",
+     "Abgeglichen werden nur Zeiteinträge – keine Anhänge, Einstellungen oder PDFs. Vor dem ersten Einschalten sichert Zettl die vorhandenen Einträge auf dem Gerät. Den Abgleich und die Sicherung deines ganzen Zettls kannst du unabhängig voneinander nutzen.",
+     "Hast du dieselbe Schicht auf beiden Geräten offline getrennt eingetragen, zählt sie nicht einfach doppelt. Im Verlauf kannst du die Buchungen vergleichen und entscheiden, welche gelten soll.",
+     "Nutzt du die frühere Sync-Testversion, aktualisiere beide Geräte. Ein normales Backup sichert die gebuchten Einträge, nicht die offenen Alternativen aus dem Sync-Verlauf. Kläre offene Schichten vor einem Gerätewechsel."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Die Jausenpause zählt auch beim Nachtragen",
+    "items": [
+     "Trägst du in Easy bei einer bestehenden Schicht von 08:00 bis 16:00 eine Pause von 12:00 bis 12:30 nach, bleiben 7:30 Stunden Arbeit. Änderst du nur den Projektnamen, bleibt die gespeicherte Arbeitszeit unberührt."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Krank und gearbeitet am selben Tag",
+    "items": [
+     "Bei neu gebuchten automatischen Kranktagen spielt es keine Rolle mehr, ob du zuerst die Arbeit oder zuerst den Kranktag einträgst. Kürzt du die Arbeitszeit später, passt sich der angerechnete Krankanteil an. Manuell gebuchte Krankstunden bleiben manuell.",
+     "Aus der Monatsansicht kannst du einen gemischten Kranktag bearbeiten oder löschen, auch wenn dort weniger Krankstunden angezeigt werden als ursprünglich gebucht. Eine zwischenzeitliche Änderung desselben Eintrags wird weiterhin gemeldet."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Die passende Berechnungsregel schneller finden",
+    "items": [
+     "Die Berechnungseinstellungen sind nach Themen gegliedert. Eine Erklärung öffnest du dort, wo du sie brauchst; deine gearbeiteten Tage findest du in der Monatsübersicht."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.3.0",
   "date": "02.12.2026",
   "title": "Neiche Woch, gleicher Zettl 👋",

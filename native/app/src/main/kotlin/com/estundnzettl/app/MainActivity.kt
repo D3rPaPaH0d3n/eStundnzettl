@@ -592,8 +592,8 @@ private fun MainScreen(viewModel: MainViewModel) {
                         language = state.language,
                         onChangeMonth = viewModel::changeMonth,
                         onSetMonth = viewModel::setMonth,
-                        onEditEntry = viewModel::startEdit,
-                        onDeleteEntry = viewModel::requestDeleteEntry,
+                        onEditEntry = state.dashboardEntryAction(viewModel::startEdit),
+                        onDeleteEntry = state.dashboardEntryAction(viewModel::requestDeleteEntry),
                         attachmentCounts = remember(state.attachments) {
                             state.attachments.groupingBy { it.entryId }.eachCount()
                         },

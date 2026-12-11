@@ -215,7 +215,45 @@ class EntrySaveTest {
     }
 
     @Test
-    fun `gemischter Krank-Tag kappt netDuration auf Rest-Soll`() {
+    fun `editing a timed break uses its minutes, not the inactive duration field`() {
+        val lunch = listOf(PauseInterval("12:00", "12:30"))
+        val base = form(end = "16:00", pause = 0)
+        for (user in listOf(UserData(simpleMode = true), noWorkDays)) {
+            fun save(input: EntryFormInput, previous: Entry? = null): Entry =
+                assertIs<SaveEntryResult.Success>(prepareEntryToSave(input.copy(editingEntry = previous),
+                    listOfNotNull(previous), user, codes, 9)).entry
+
+            val original = save(base)
+            assertEquals(480, original.netDuration)
+            val withLunch = save(base.copy(pauseIntervals = lunch), original)
+            assertEquals(30, withLunch.pause)
+            assertEquals(lunch, withLunch.pauseIntervals)
+            assertEquals(450, withLunch.netDuration)
+            assertEquals(withLunch, save(base.copy(pauseIntervals = lunch))) // new entry, same inputs
+            val durationOnly = save(base.copy(pauseDuration = 20), withLunch)
+            assertEquals(emptyList(), durationOnly.pauseIntervals)
+            assertEquals(460, durationOnly.netDuration)
+            assertEquals(480, save(base, withLunch).netDuration)
+        }
+    }
+
+    @Test
+    fun `Easy preserves historical net only when the recorded times and breaks are unchanged`() {
+        val lunch = listOf(PauseInterval("12:00", "12:30"))
+        val old = Entry(EntryId.of(8L), EntryType.WORK, "2024-01-02", "08:00", "16:00",
+            pause = 30, pauseIntervals = lunch, netDuration = 440)
+        val input = form(end = "16:00", pause = 0, editing = old).copy(pauseIntervals = lunch)
+        fun save(form: EntryFormInput) = assertIs<SaveEntryResult.Success>(
+            prepareEntryToSave(form, listOf(old), UserData(simpleMode = true), codes, 9)).entry
+
+        assertEquals(old.copy(project = input.project), save(input))
+        assertEquals(450, save(input.copy(pauseIntervals = listOf(PauseInterval("13:00", "13:30")))).netDuration)
+        assertEquals(450, save(input.copy(pauseDuration = 30, pauseIntervals = emptyList())).netDuration)
+        assertEquals(390, save(input.copy(endTime = "15:00")).netDuration)
+    }
+
+    @Test
+    fun `mixed sick day stores the full booking and caps only the credited duration`() {
         val existingWork = Entry(
             EntryId.of(1L), EntryType.WORK, "2024-01-02",
             start = "06:00", end = "11:00", pause = 0,
@@ -226,7 +264,9 @@ class EntrySaveTest {
             listOf(existingWork), noWorkDays, codes, 10,
         )
         val success = assertIs<SaveEntryResult.Success>(result)
-        assertEquals(210, success.entry.netDuration) // 510 - 300
+        assertEquals(510, success.entry.netDuration)
+        val credited = applyEffectiveDurations(listOf(existingWork, success.entry), noWorkDays)
+        assertEquals(210, credited.single { it.type == EntryType.SICK }.netDuration) // 510 - 300
     }
 
     @Test

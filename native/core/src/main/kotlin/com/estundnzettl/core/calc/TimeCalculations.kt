@@ -724,8 +724,11 @@ fun computeExpectedNetDuration(
     }
 
     if (isManualSpecial || entry.type == EntryType.PUBLIC_HOLIDAY) {
-        // Special entries without start/end → target minutes
-        return scheduledTarget(entry.date, userData, locale, config)
+        val target = scheduledTarget(entry.date, userData, locale, config)
+        // Without clock times an old sick entry can also be explicitly booked hours or
+        // an already-capped remainder. A bulk recalculation cannot recover that provenance.
+        if (entry.type == EntryType.SICK && target != entry.netDuration) return null
+        return target
     }
 
     return null // unknown type, skip

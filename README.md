@@ -204,6 +204,8 @@ Keine Soll/Ist-Berechnung gewünscht? Wähle **„Nur Aufzeichnung“**.
 
   Nur Zeiteinträge werden abgeglichen, keine Anhänge, Einstellungen oder PDF-Dateien. Die Funktion ersetzt kein Backup. Vor der ersten Aktivierung wird eine exportierbare lokale Kopie der Zeiteinträge angelegt. Nach einem Import, Demo-Wechsel oder Zurücksetzen muss Sync bewusst neu aktiviert werden.
 
+  Ab Version 5.4.0 werden auch getrennt erfasste, zeitlich überlappende Schichten im Verlauf verglichen. Bis zur Auswahl zählt nur eine der Buchungen; die Originale sind im Verlauf nachvollziehbar. Aktualisiere beide Geräte, wenn du die frühere Sync-Testversion nutzt. Normale Backups enthalten gebuchte Einträge, nicht die offenen Konfliktalternativen.
+
 - **Dokumente im Backup**
 
   Auch die Dateien selbst werden mitgesichert: **bis insgesamt 15 MB je Backup**, neueste zuerst.

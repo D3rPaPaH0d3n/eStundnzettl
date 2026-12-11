@@ -204,6 +204,8 @@ Find changes in **Settings → Changelog** in the app and in [GitHub Releases](h
 
   Only entries are synced, not attachments, settings or PDFs. Keep separate backups. An exportable local copy of your entries is made before first use. Importing, loading demo data or resetting the app turns sync off until you explicitly enable it again.
 
+  From version 5.4.0, separately recorded shifts that overlap are shown for review in history. Until you choose, only one of the entries counts; the originals can be compared in history. Update both devices if you used the earlier sync preview. Ordinary backups include booked entries, not unresolved alternatives.
+
 - **Documents in backups**
 
   The actual files are included too: **up to 15 MB in total per backup**, newest first.

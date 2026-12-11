@@ -15,6 +15,13 @@ internal suspend fun exchangeEntries(ledger: EntrySyncLedger, remote: EntrySyncT
         incoming[id] = body
     }
     ledger.integrate(incoming)
+    // Keep the SAME remote namespace. A v1 preview sees this immutable, unknown envelope
+    // and fails its whole pull before any projection/upload. Fence even an old, otherwise idle
+    // history and publish BEFORE retrying any existing immutable v1 outbox payload.
+    if (OVERLAP_FENCE_ID !in remoteIds) {
+        remote.publish(OVERLAP_FENCE_ID, overlapFence)
+        ledger.integrate(mapOf(OVERLAP_FENCE_ID to overlapFence))
+    }
     val pending = ledger.prepare()
     for ((id, body) in pending) {
         remote.publish(id, body)

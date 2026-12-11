@@ -1,0 +1,6 @@
+Your hours on your phone and tablet
+
+• Opt in to time entry sync with Google Drive or Nextcloud. Leave it off to keep working locally.
+• Recorded the same shift offline on both devices? Compare the entries in history without counting the hours twice.
+• In Easy mode, a start/end break added later now reduces the shift total.
+• For new automatic sick days, booking order no longer matters. You can edit a mixed sick day from the monthly view.

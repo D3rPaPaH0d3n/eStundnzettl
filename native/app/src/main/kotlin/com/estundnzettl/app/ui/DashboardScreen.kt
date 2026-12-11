@@ -48,8 +48,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -1174,7 +1176,7 @@ private fun DayCard(
     val cardEntry = sortedEntries.singleOrNull()?.takeIf { it.type != EntryType.PUBLIC_HOLIDAY }
 
     if (cardEntry != null) {
-        SwipeToDelete(onDelete = { onDeleteEntry(cardEntry) }, shape = RoundedCornerShape(12.dp)) {
+        SwipeToDelete(cardEntry.id, onDelete = { onDeleteEntry(cardEntry) }, shape = RoundedCornerShape(12.dp)) {
             DayCardContent(
                 date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = false, workCodeLabelMap, javaLocale,
                 onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments, entrySyncAction,
@@ -1566,7 +1568,7 @@ private fun EntryRow(
         return
     }
 
-    SwipeToDelete(onDelete = { onDeleteEntry(entry) }) {
+    SwipeToDelete(entry.id, onDelete = { onDeleteEntry(entry) }) {
         Box(modifier = Modifier.clickable { onEditEntry(entry) }) {
             rowContent()
         }
@@ -1580,6 +1582,7 @@ private fun EntryRow(
  */
 @Composable
 private fun SwipeToDelete(
+    entryId: EntryId,
     onDelete: () -> Unit,
     shape: Shape = RectangleShape,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
@@ -1587,15 +1590,18 @@ private fun SwipeToDelete(
     val context = androidx.compose.ui.platform.LocalContext.current
     val colors = LocalAppColors.current
     val t = LocalI18n.current
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                Haptics.heavy(context)
-                onDelete()
-            }
-            false // Inhalt bleibt sichtbar; Löschen läuft über Bestätigungs-Dialog
-        },
-    )
+    val dismissState = key(entryId) {
+        val currentOnDelete by rememberUpdatedState(onDelete)
+        rememberSwipeToDismissBoxState(
+            confirmValueChange = { value ->
+                if (value == SwipeToDismissBoxValue.EndToStart) {
+                    Haptics.heavy(context)
+                    currentOnDelete()
+                }
+                false // Inhalt bleibt sichtbar; Löschen läuft über Bestätigungs-Dialog
+            },
+        )
+    }
 
     SwipeToDismissBox(
         state = dismissState,

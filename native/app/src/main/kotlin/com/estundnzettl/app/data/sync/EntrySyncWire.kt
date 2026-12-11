@@ -7,6 +7,8 @@ import com.estundnzettl.core.model.PauseInterval
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -73,12 +75,40 @@ internal data class EntryRevision(
     fun asNode(version: String) = SyncVersionRow(version, entryId, value?.let { entryJson.encodeToString(it) }, parents.singleOrNull(), true, false)
 }
 
+/** These input heads are the two ORIGINAL records the user compared. Both the positive
+ * assertion and the rejection travel together. Opposite offline decisions therefore leave
+ * siblings (reviewable), not two unopposed tombstones. No attachment data goes on the wire. */
 @Serializable
-internal data class EntryBatch(val schema: Int, val id: String, val revisions: List<EntryRevision>) {
+internal data class OverlapDecision(val kept: String, val skipped: String)
+
+internal const val OVERLAP_FENCE_ID = "5ff5f0d7-9206-48ad-8561-20dafdd82e28"
+internal val overlapFence = entryJson.encodeToString(EntryBatch(2, OVERLAP_FENCE_ID, emptyList()))
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+internal data class EntryBatch(val schema: Int, val id: String, val revisions: List<EntryRevision>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val overlap: OverlapDecision? = null) {
     fun checkValid(key: String) {
-        require(schema == 1 && key == id && UUID.fromString(id).toString() == id) { "Invalid entry sync envelope" }
+        require(schema in 1..2 && key == id && UUID.fromString(id).toString() == id) { "Invalid entry sync envelope" }
+        if (key == OVERLAP_FENCE_ID) {
+            require(schema == 2 && revisions.isEmpty() && overlap == null) { "Invalid sync format marker" }
+            return
+        }
         require(revisions.size in 1..JOURNAL_BATCH_COUNT) { "Invalid entry sync batch length" }
         revisions.forEach(EntryRevision::checkValid)
+        if (overlap != null) {
+            require(schema == 2 && revisions.size == 2)
+            val (keep, skip) = revisions
+            require(keep.entryId != skip.entryId && keep.value != null && skip.value == null &&
+                keep.assertion == null && skip.assertion == null && overlap.kept in keep.parents && overlap.skipped in skip.parents)
+        }
+    }
+
+    fun stored(): SyncBatchRow {
+        checkValid(id)
+        val payload = entryJson.encodeToString(this)
+        require(payload.encodeToByteArray().size <= JOURNAL_BATCH_BYTES) { "Entry batch too large for sync" }
+        return SyncBatchRow(id, digest(payload), payload)
     }
 }
 
@@ -89,9 +119,7 @@ internal fun List<EntryRevision>.batches(): List<SyncBatchRow> {
     fun flush() {
         if (part.isEmpty()) return
         val id = UUID.randomUUID().toString()
-        val payload = entryJson.encodeToString(EntryBatch(1, id, part))
-        check(payload.encodeToByteArray().size <= JOURNAL_BATCH_BYTES)
-        result += SyncBatchRow(id, digest(payload), payload)
+        result += EntryBatch(2, id, part).stored()
         part.clear()
         size = 0
     }

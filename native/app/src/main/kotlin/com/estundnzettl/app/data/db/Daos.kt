@@ -13,18 +13,26 @@ import kotlinx.coroutines.flow.Flow
  * (src/db/repositories/).
  */
 
+// Dashboard, reports, timer/defaults and ordinary forms see only booked entries. The raw
+// original (including local attachment links) survives unchanged until an explicit decision.
+private const val BOOKED = "id NOT IN (SELECT heldId FROM entry_sync_holds)"
+
 @Dao
 interface EntryDao {
 
     /** Alle Entries, sortiert nach Datum absteigend (neueste zuerst). */
-    @Query("SELECT * FROM entries ORDER BY date DESC, id DESC")
+    @Query("SELECT * FROM entries WHERE " + BOOKED + " ORDER BY date DESC, id DESC")
     fun observeAll(): Flow<List<EntryRow>>
 
-    @Query("SELECT * FROM entries ORDER BY date DESC, id DESC")
+    @Query("SELECT * FROM entries WHERE " + BOOKED + " ORDER BY date DESC, id DESC")
     suspend fun getAll(): List<EntryRow>
 
-    @Query("SELECT * FROM entries WHERE id = :id")
+    @Query("SELECT * FROM entries WHERE id = :id AND " + BOOKED)
     suspend fun getById(id: Long): EntryRow?
+
+    /** A fresh form may never replace another original, including a held sync entry. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertNew(entry: EntryRow): Long
 
     /** INSERT OR REPLACE, wie insertEntry in der TS-App. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -126,8 +134,21 @@ interface AttachmentDao {
     @Query("SELECT * FROM attachments")
     suspend fun getAll(): List<AttachmentRow>
 
+    // An attachment picker can return AFTER a sync choice retired its entry. Protect the
+    // existence check and write in the same transaction. The caller removes its new temporary
+    // file on failure. Snapshot imports deliberately use the separate bulk path below.
+    @Query("SELECT EXISTS(SELECT 1 FROM entry_sync_versions WHERE entryId = :id AND visible = 1) " +
+        "AND NOT EXISTS(SELECT 1 FROM entries WHERE id = :id AND " + BOOKED + ")")
+    suspend fun isUnbookedSyncEntry(id: Long): Boolean
+
+    @Transaction
+    suspend fun upsert(attachment: AttachmentRow) {
+        check(!isUnbookedSyncEntry(attachment.entryId)) { "Attachment target is no longer booked" }
+        put(attachment)
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(attachment: AttachmentRow)
+    suspend fun put(attachment: AttachmentRow)
 
     @Query("DELETE FROM attachments WHERE id = :id")
     suspend fun deleteById(id: String)

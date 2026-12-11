@@ -12,8 +12,8 @@ import com.estundnzettl.core.model.WorkCode
 /**
  * Speicher-Logik des Eintragsformulars — Port von handleSaveEntry aus
  * src/hooks/actions/useEntryActions.ts. Validierung (Start==Ende,
- * Überlappung), netDuration-Ermittlung, storedType-Ableitung und der
- * gemischte Krank-Tag sind hier zentralisiert und UI-frei testbar.
+ * Überlappung), Buchungsdauer und gespeicherter Typ sind UI-frei testbar.
+ * Die Anrechnung eines gemischten Kranktags erfolgt erst in [applyEffectiveDurations].
  */
 
 data class EntryFormInput(
@@ -73,8 +73,6 @@ fun prepareEntryToSave(
         intervals.isEmpty() -> form.pauseDuration
         else -> intervalPauseMinutes(form.startTime, form.endTime, intervals) ?: return SaveEntryResult.InvalidPause
     }
-    var net: Int
-
     if (hasTimeInputs) {
         if (parseTime(form.startTime) == parseTime(form.endTime)) {
             return SaveEntryResult.StartEqualsEnd
@@ -86,37 +84,36 @@ fun prepareEntryToSave(
             shiftsOverlap(form.formDate, form.startTime, form.endTime, existing.date, exStart, exEnd)
         }
         if (hasOverlap) return SaveEntryResult.Overlap
+    }
 
-        net = calculateEntryNetDuration(
+    val previous = form.editingEntry
+    val net = when {
+        // A project-only edit after switching from Pro must not undo an old automatic pause.
+        // With timed breaks the form's duration field is inactive (usually zero).
+        userData?.simpleMode == true && previous != null && previous.start == form.startTime &&
+            previous.end == form.endTime && previous.pause == usedPause && previous.pauseIntervals == intervals ->
+            previous.netDuration
+        // Older untimed sick rows can be explicit hours or an already-capped remainder. An
+        // unchanged booking is not a request to promote either to a full day. Use its raw row:
+        // the dashboard may have opened a copy showing only the minutes credited for this day.
+        form.entryType == "sick" && !isManualSpecial && previous?.type == EntryType.SICK &&
+            previous.date == form.formDate && previous.start.isNullOrEmpty() && previous.end.isNullOrEmpty() ->
+            entries.firstOrNull { it.id == previous.id }?.netDuration ?: previous.netDuration
+        // Store the full booking, never today's remainder. The latter must respond to later
+        // edits/deletions of work without rewriting the sick entry (including after a reload).
+        else -> calculateEntryNetDuration(
             entryType = form.entryType,
             startTime = form.startTime,
             endTime = form.endTime,
             pauseDuration = usedPause,
             formDate = form.formDate,
             userData = userData,
-            code = form.code,
+            code = if (isSpecial) null else form.code, // the previous work/drive selection is hidden here
             specialManualMode = isManualSpecial,
             locale = locale,
             config = config,
         )
-    } else {
-        net = calculateEntryNetDuration(
-            entryType = form.entryType,
-            startTime = form.startTime,
-            endTime = form.endTime,
-            pauseDuration = usedPause,
-            formDate = form.formDate,
-            userData = userData,
-            code = form.code,
-            locale = locale,
-            config = config,
-        )
-    }
-    // A project-only edit after switching from Pro must not undo an old automatic pause.
-    val previous = form.editingEntry
-    if (userData?.simpleMode == true && previous != null && previous.start == form.startTime &&
-        previous.end == form.endTime && previous.pause == form.pauseDuration) net = previous.netDuration
-    if (net < 0) net = 0
+    }.coerceAtLeast(0)
 
     // Labels bewusst wie in der TS-App (dort ebenfalls nicht lokalisiert).
     val label = when {
@@ -130,22 +127,6 @@ fun prepareEntryToSave(
             val usedCode = if (isDrive) WorkCodes.DRIVE else form.code
             workCodes.firstOrNull { it.id == usedCode }?.label
                 ?: if (isDrive) "Fahrzeit" else "Arbeit"
-        }
-    }
-
-    // Gemischter Krank-Tag: netDuration nur bis Rest-Sollzeit
-    if (form.entryType == "sick" && !isManualSpecial) {
-        val existingWork = entries
-            .filter { ex ->
-                ex.date == form.formDate && ex.type == EntryType.WORK &&
-                    ex.code != WorkCodes.DRIVE &&
-                    (form.editingEntry == null || ex.id != form.editingEntry.id)
-            }
-            .sumOf { it.netDuration }
-
-        if (existingWork > 0) {
-            val dayTarget = scheduledTarget(form.formDate, userData, locale, config)
-            net = adjustSickDuration(net, existingWork, dayTarget, locale, config)
         }
     }
 

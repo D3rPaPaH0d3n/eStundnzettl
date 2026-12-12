@@ -1,5 +1,10 @@
 {
   "entrySync": {
+    "provisional": "Vorläufig gewertet",
+    "chosen": "Gewertet",
+    "notBooked": "Nicht gebucht",
+    "before": "Vorher",
+    "after": "Nachher",
     "resolveError": "Die Auswahl konnte nicht übernommen werden. Prüfe die aktuellen Versionen und die Hinweise zu Anhängen.",
     "copyHint": "Vor dem ersten Abgleich legt die App auf diesem Gerät eine Kopie der damaligen Zeiteinträge an. Diese Startkopie kannst du speichern. Normale Backups sichern gebuchte Einträge, nicht den Abgleichverlauf. Kläre offene Überschneidungen vor einem Gerätewechsel oder einer Wiederherstellung.",
     "exportCopy": "Startkopie exportieren",
@@ -773,6 +778,19 @@
     }
   },
   "settings": {
+    "status": {
+      "off": "Aus",
+      "choose": "Ziel wählen",
+      "pending": "Ausstehend",
+      "running": "Läuft …",
+      "paused": "Pausiert",
+      "error": "Störung",
+      "success": "Erfolgreich",
+      "direct": "Direktwahl",
+      "picker": "App jedes Mal wählen",
+      "missing": "App nicht verfügbar",
+      "lastOk": "Zuletzt ok: {{date}}"
+    },
     "toast": {
       "demoLoadFailed": "Demo-Daten konnten nicht geladen werden.",
       "customModeRequired": "Bitte erst 'Benutzerdefiniert' wählen",
@@ -1239,11 +1257,14 @@
         "inputLabel": "Sollstunden im Monat (HH:MM)",
         "hint": "Zum Beispiel 30:00 für 30 Stunden pro Monat.",
         "invalid": "Bitte im Format Stunden:Minuten eingeben, zum Beispiel 30:00."
-      }
+      },
+      "info": "Infos zur Aufzeichnungsart",
+      "help": "Easy: Trage Beginn, Ende und Pausen ein. Die App zählt deine Arbeitsstunden, ohne sie mit einer Sollzeit zu vergleichen. Du kannst weiterhin einen PDF-Bericht erstellen.\n\nProfi: Lege deine Arbeitswoche und die Regeln für die Berechnung fest. So siehst du Soll und Ist, Saldo, Mehrarbeit und Überstunden. Außerdem kannst du Abwesenheiten und Tätigkeitscodes erfassen.\n\nDu kannst jederzeit wechseln. Deine Einträge und dein Arbeitszeitmodell bleiben erhalten."
     },
     "workCodesCard": {
       "title": "Tätigkeitscodes",
-      "manageButton": "Verwalten"
+      "info": "Infos zu Tätigkeitscodes",
+      "help": "Mit einem Code ordnest du einem Zeiteintrag eine Tätigkeit zu, zum Beispiel „22 – Montage“. Beim Eintragen wählst du die passende Tätigkeit aus der Liste aus.\n\nLege eine freie Nummer und eine Bezeichnung fest. Die Nummern 19 und 190 sind für Fahrt und An-/Abreise reserviert. Mit dem Stift änderst du die Bezeichnung, mit dem Papierkorb entfernst du den Code aus der Liste.\n\nEin Preset ist eine fertige Liste. Wenn du es lädst, ersetzt es deine bisherigen Codes."
     },
     "appearance": {
       "title": "Darstellung",

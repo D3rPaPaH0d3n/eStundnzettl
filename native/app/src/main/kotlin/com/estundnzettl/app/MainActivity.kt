@@ -634,6 +634,7 @@ private fun MainScreen(viewModel: MainViewModel) {
             val syncStatus by viewModel.entrySyncStatus.collectAsStateWithLifecycle()
             EntrySyncHistoryDialog(
                 items = syncHistory,
+                workCodes = state.workCodes,
                 inspectEntry = inspectEntry,
                 canResolve = syncProvider.isNotEmpty(),
                 syncStatus = syncStatus,

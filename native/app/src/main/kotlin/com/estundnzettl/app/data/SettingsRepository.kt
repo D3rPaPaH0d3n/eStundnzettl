@@ -10,6 +10,9 @@ import com.estundnzettl.core.locale.getLocale
 import com.estundnzettl.core.locale.isLocaleId
 import com.estundnzettl.core.model.CalculationConfig
 import com.estundnzettl.core.model.UserData
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -45,9 +48,17 @@ class SettingsRepository(private val dao: SettingsDao) {
     /** Geparstes JSON oder null; bei kaputtem JSON der Raw-String (wie TS). */
     suspend fun getRaw(key: String): JsonElement? {
         val value = dao.getValue(key) ?: return null
-        return runCatching { json.parseToJsonElement(value) }
-            .getOrElse { JsonPrimitive(value) }
+        return decode(value)
     }
+
+    private fun decode(value: String) = runCatching { json.parseToJsonElement(value) }
+        .getOrElse { JsonPrimitive(value) }
+
+    /** Keep collapsed indicators up to date, including writes by background workers. */
+    internal fun observeValues(keys: List<String>): Flow<Map<String, String?>> =
+        dao.observeValues(keys).map { rows ->
+            rows.associate { it.key to (decode(it.value) as? JsonPrimitive)?.content }
+        }.distinctUntilChanged()
 
     suspend fun setRaw(key: String, value: JsonElement) {
         dao.put(SettingRow(key, value.toString()))

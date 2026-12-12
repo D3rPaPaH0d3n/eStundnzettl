@@ -156,7 +156,7 @@ fun SettingsScreen(
                 }
                 if (pro && show(SetupChapter.WEEK)) WorkScheduleSection(viewModel, expandedInitially = !classic)
                 if (chapter == SetupChapter.WEEK) LocaleSection(viewModel)
-                if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel, showPreview = !classic) }
+                if (pro && show(SetupChapter.CODES)) Box(Modifier.tourSection("codes")) { WorkCodesSection(viewModel, expandedInitially = !classic) }
 
                 // Stundenberechnung (Locale im Hausmasta-Modus + Berechnungsregeln)
                 if (pro && show(SetupChapter.RULES)) Box(Modifier.tourSection("calculation")) {
@@ -393,6 +393,9 @@ private fun RecordingModeSection(viewModel: MainViewModel) {
         subtitle = if (simpleMode) t.t("settings.recordingMode.subtitleSimple")
         else t.t("settings.recordingMode.subtitleCalculated"),
         icon = { ZettlBadge(R.drawable.zettl_recording) },
+        headerAction = {
+            SettingsInfoButton(t.t("settings.recordingMode.info"), t.t("settings.recordingMode.help"))
+        },
         defaultExpanded = false,
     ) {
         ModeCard(
@@ -626,58 +629,25 @@ private fun DayDurationDialog(
 // ─── 4. Tätigkeitscodes ─────────────────────────────────────
 
 @Composable
-private fun WorkCodesSection(viewModel: MainViewModel, showPreview: Boolean) {
+private fun WorkCodesSection(viewModel: MainViewModel, expandedInitially: Boolean) {
     val state by viewModel.state.collectAsState()
-    val colors = LocalAppColors.current
     val t = LocalI18n.current
-    val workCodesTint = if (colors.isMaterialYou) colors.accent else Palette.Blue500
-    var managerOpen by remember { mutableStateOf(false) }
-
-    if (managerOpen) {
-        WorkCodeManagerDialog(
+    CollapsibleSettingsCard(
+        title = t.t("settings.workCodesCard.title"),
+        icon = { ZettlBadge(R.drawable.zettl_codes) },
+        headerAction = {
+            SettingsInfoButton(t.t("settings.workCodesCard.info"), t.t("settings.workCodesCard.help"))
+        },
+        defaultExpanded = expandedInitially,
+    ) {
+        WorkCodeManager(
             workCodes = state.workCodes,
             onAdd = viewModel::addWorkCode,
             onUpdate = viewModel::updateWorkCode,
             onDelete = viewModel::deleteWorkCode,
             onLoadPreset = viewModel::loadWorkCodePreset,
             onClearAll = viewModel::clearAllWorkCodes,
-            onDismiss = { managerOpen = false },
         )
-    }
-
-    AppCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-            ) {
-                ZettlBadge(R.drawable.zettl_codes)
-                Column {
-                    Text(t.t("settings.workCodesCard.title"), color = colors.textPrimary,
-                        fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    if (showPreview && state.workCodes.isNotEmpty()) {
-                        Text(state.workCodes.joinToString(limit = 3, truncated = "…") { it.label },
-                            color = colors.textMuted, fontSize = 12.sp)
-                    }
-                }
-            }
-            Text(
-                t.t("settings.workCodesCard.manageButton"),
-                color = workCodesTint, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(workCodesTint.copy(alpha = 0.12f))
-                    .clickable { managerOpen = true }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
-        }
     }
 }
 
@@ -694,14 +664,11 @@ private fun BackupSection(
 ) {
     val colors = LocalAppColors.current
     val state by viewModel.state.collectAsState()
-    val backupNeedsAttention = state.googleDrive.backupReconnectRequired ||
-        state.backupHealth.googleDriveFailureCount > 0
     CollapsibleSettingsCard(
         title = t.t(if (state.userData?.simpleMode == true) "setup.backup" else "settings.backup.header"),
         subtitle = t.t(if (state.userData?.simpleMode == true) "setup.backupHint" else "settings.backup.subtitle"),
-        icon = {
-            ZettlBadge(if (backupNeedsAttention) R.drawable.zettl_warning else R.drawable.zettl_backup)
-        },
+        icon = { ZettlBadge(R.drawable.zettl_backup) },
+        statusLine = { ProtectionStatusLine(viewModel, archive = false) },
         defaultExpanded = expandedInitially,
     ) {
         CloudBackupContent(viewModel)
@@ -872,9 +839,15 @@ private fun PreferredShareTargetSection() {
 
     CollapsibleSettingsCard(
         title = t.t("settings.shareTarget.title"),
-        subtitle = preferredLabel?.let {
-            t.t("settings.shareTarget.current", "app" to it)
-        } ?: t.t("settings.shareTarget.subtitle"),
+        statusLine = {
+            // Android hands the file to another app; it cannot confirm delivery.
+            val route = when {
+                enabled && preferredComponent != null -> Indicator.DIRECT
+                preferredComponent == null && storedPreferredComponent != null && initialPreferredComponent == null -> Indicator.MISSING
+                else -> Indicator.PICKER
+            }
+            StatusLine(CardStatus(route), preferredLabel.takeIf { route == Indicator.DIRECT })
+        },
         icon = { ZettlBadge(R.drawable.zettl_send) },
         defaultExpanded = false,
     ) {

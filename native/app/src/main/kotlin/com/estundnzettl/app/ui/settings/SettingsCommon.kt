@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -39,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.estundnzettl.app.R
 import com.estundnzettl.app.ui.AppCard
 import com.estundnzettl.app.ui.theme.AppColors
 import com.estundnzettl.app.ui.theme.LocalAppColors
@@ -99,6 +105,25 @@ internal fun resolveSectionIconTint(
     materialYouTint: Color? = null,
 ): Color = if (colors.isMaterialYou) materialYouTint ?: colors.accent else legacyTint
 
+/** A separate touch target: reading the explanation never expands or toggles the setting. */
+@Composable
+internal fun SettingsInfoButton(title: String, description: String) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = { open = true }) {
+        Icon(ImageVector.vectorResource(R.drawable.zettl_info), contentDescription = title,
+            tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+    }
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(title) },
+        text = { Text(description, Modifier.verticalScroll(rememberScrollState()), color = colors.textSecondary) },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(t.t("common.close")) } },
+        containerColor = colors.surface,
+    )
+}
+
 /** Einklappbare Settings-Karte — Port von CollapsibleCard.tsx. */
 @Composable
 fun CollapsibleSettingsCard(
@@ -108,6 +133,7 @@ fun CollapsibleSettingsCard(
     defaultExpanded: Boolean = true,
     persistentSubtitle: Boolean = false,
     headerAction: (@Composable () -> Unit)? = null,
+    statusLine: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalAppColors.current
@@ -140,6 +166,7 @@ fun CollapsibleSettingsCard(
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
+                    statusLine?.invoke()
                     AnimatedVisibility(visible = (expanded || persistentSubtitle) && subtitle != null) {
                         subtitle?.let {
                             Text(it, color = colors.textMuted, fontSize = 12.sp)

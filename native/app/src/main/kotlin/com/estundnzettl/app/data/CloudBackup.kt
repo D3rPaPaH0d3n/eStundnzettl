@@ -16,7 +16,9 @@ import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -72,6 +74,8 @@ class NextcloudManager(
         if (settings.getString(SettingsRepository.Keys.NEXTCLOUD_URL) != server ||
             settings.getString(SettingsRepository.Keys.NEXTCLOUD_USER) != loginName) {
             settings.setString(SettingsRepository.Keys.NEXTCLOUD_URL, "")
+            settings.delete(AutoBackupManager.KEY_NC_LAST_SUCCESS)
+            if (settings.getBoolean(PdfArchiveManager.KEY_NEXTCLOUD)) settings.delete(PdfArchiveManager.KEY_LAST_SUCCESS)
         }
         if (!secrets.set(SecretStore.NEXTCLOUD_SECRET_KEY, appPassword)) return@withLock false
         settings.setString(SettingsRepository.Keys.NEXTCLOUD_USER, loginName)
@@ -131,6 +135,7 @@ class AutoBackupManager(
         const val KEY_NC_BACKOFF_UNTIL = "nextcloud_backoff_until"
         const val KEY_NC_LAST_SUCCESS = "backup_nextcloud_last_success"
         const val KEY_LOCAL_LAST_SUCCESS = "backup_local_last_success"
+        const val KEY_LOCAL_FAILED = "backup_local_failed"
         const val KEY_LAST_BACKUP = "last_backup"
         /** Stand ([hashSections]), den das Ziel zuletzt erfolgreich bekommen hat. */
         const val KEY_CLOUD_UPLOADED_HASH = "backup_google_drive_uploaded_hash"
@@ -182,7 +187,9 @@ class AutoBackupManager(
         val isPartial: Boolean get() = anySucceeded && !allSatisfied
     }
 
-    private val isUploading = AtomicBoolean(false)
+    private val isUploading = MutableStateFlow(false)
+    val running = isUploading.asStateFlow()
+    val queued by lazy { CloudBackupWorker.observePending(context) }
     private var lastHash: String = ""
     private val localFolder = LocalBackupFolder(context, settings)
 
@@ -370,12 +377,16 @@ class AutoBackupManager(
                     writeLocalBackup(content)
                     anySucceeded = true
                     succeededTargets += Target.LOCAL
-                    settings.setString(KEY_LOCAL_LAST_SUCCESS, Instant.now().toString())
+                    settings.setRawBatch(mapOf(
+                        KEY_LOCAL_LAST_SUCCESS to JsonPrimitive(Instant.now().toString()),
+                        KEY_LOCAL_FAILED to JsonPrimitive(false),
+                    ))
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     allSatisfied = false
                     failedTargets += Target.LOCAL
+                    settings.setBoolean(KEY_LOCAL_FAILED, true)
                     Log.w(TAG, "Lokales Backup fehlgeschlagen: ${e.message}")
                 }
             }
@@ -478,7 +489,7 @@ class AutoBackupManager(
             Log.w(TAG, "Backup übersprungen: ${e.message}")
             return Outcome(ran = true, anySucceeded = false, allSatisfied = false)
         } finally {
-            isUploading.set(false)
+            isUploading.value = false
         }
     }
 

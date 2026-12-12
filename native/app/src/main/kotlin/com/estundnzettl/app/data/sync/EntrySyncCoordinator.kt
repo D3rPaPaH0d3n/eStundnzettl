@@ -31,6 +31,8 @@ class EntrySyncCoordinator internal constructor(
     val provider = _provider.asStateFlow()
     private val _status = MutableStateFlow("idle")
     val status = _status.asStateFlow()
+    private val _lastSuccess = MutableStateFlow(config.getLong("lastSuccessAt", 0L))
+    val lastSuccess = _lastSuccess.asStateFlow()
     private val ledger = EntrySyncLedger(db)
     val history get() = ledger.observeHistory()
     private val settings = SettingsRepository(db.settingsDao())
@@ -143,6 +145,7 @@ class EntrySyncCoordinator internal constructor(
     private suspend fun resetAfterLocalReplacement() {
         ledger.clearLocalReplica()
         withContext(Dispatchers.IO) { check(config.edit().clear().commit()) }
+        _lastSuccess.value = 0L
     }
 
     suspend fun markRead() = ledger.markRead()
@@ -162,6 +165,10 @@ class EntrySyncCoordinator internal constructor(
                 val account = checkNotNull(config.getString("account", null))
                 val remote = connect(context, target, account)
                 exchangeEntries(ledger, remote)
+                // A sign-in, opt-in or scheduled job alone is not a completed exchange.
+                val completed = System.currentTimeMillis()
+                config.edit().putLong("lastSuccessAt", completed).apply()
+                _lastSuccess.value = completed
                 _status.value = "idle"
                 true
             } catch (e: CancellationException) {

@@ -386,6 +386,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val sync = (application as EStundnzettlApp).entrySync
     val entrySyncProvider = sync.provider
     val entrySyncStatus = sync.status
+    val entrySyncLastSuccess = sync.lastSuccess
     val entrySyncHistory: StateFlow<List<SyncHistoryItem>> = sync.history
         // Accepting an overlap can move existing local attachments to the chosen entry.
         .onEach { refreshAttachments() }
@@ -1667,6 +1668,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Gemeinsam mit [com.estundnzettl.app.data.CloudBackupWorker]. */
     private val autoBackup get() = getApplication<EStundnzettlApp>().autoBackup
+    val backupRunning get() = autoBackup.running
+    val backupQueued get() = autoBackup.queued
+    val archiveRunning get() = pdfArchive.running
 
     private val localPdfFolder by lazy { LocalBackupFolder(getApplication(), settings, archive = true) }
 
@@ -2321,6 +2325,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     GoogleDriveManager.KEY_BACKUP_RECONNECT_REQUIRED to JsonPrimitive(false),
                     // Neues Konto: der zuletzt hochgeladene Stand gilt dort nicht
                     AutoBackupManager.KEY_CLOUD_UPLOADED_HASH to JsonPrimitive(""),
+                    AutoBackupManager.KEY_CLOUD_LAST_SUCCESS to JsonPrimitive(""),
                 ),
             )
             autoBackup.clearGoogleDriveErrorState()
@@ -2328,6 +2333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             settings.setRawBatch(
                 buildMap {
                     put(GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL, JsonPrimitive(accountLabel))
+                    put(PdfArchiveManager.KEY_LAST_SUCCESS, JsonPrimitive(""))
                     put(GoogleDriveManager.KEY_PDF_RECONNECT_REQUIRED, JsonPrimitive(false))
                     if (activatePdf) put(PdfArchiveManager.KEY_GDRIVE, JsonPrimitive(true))
                 },

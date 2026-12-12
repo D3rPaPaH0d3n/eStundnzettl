@@ -49,6 +49,10 @@ private class RecordingSettingsDao : SettingsDao {
 
     override suspend fun getValue(key: String): String? = values[key]
 
+    override fun observeValues(keys: List<String>) = kotlinx.coroutines.flow.flowOf(
+        values.filterKeys { it in keys }.map { (key, value) -> SettingRow(key, value) },
+    )
+
     override suspend fun getAll(): List<SettingRow> =
         values.map { (key, value) -> SettingRow(key, value) }
 

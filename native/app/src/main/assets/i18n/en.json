@@ -1,5 +1,10 @@
 {
   "entrySync": {
+    "provisional": "Provisionally counted",
+    "chosen": "Counted",
+    "notBooked": "Not booked",
+    "before": "Before",
+    "after": "After",
     "resolveError": "Your choice could not be applied. Check the current versions and any notes about attachments.",
     "copyHint": "Before the first sync on this device, the app saves a copy of the entries as they were then. You can export that snapshot. Regular backups save booked entries, not sync history. Review open overlaps before switching devices or restoring a backup.",
     "exportCopy": "Export pre-sync copy",
@@ -773,6 +778,19 @@
     }
   },
   "settings": {
+    "status": {
+      "off": "Off",
+      "choose": "Choose a destination",
+      "pending": "Pending",
+      "running": "Running…",
+      "paused": "Paused",
+      "error": "Error",
+      "success": "Successful",
+      "direct": "Direct sharing",
+      "picker": "Ask every time",
+      "missing": "App unavailable",
+      "lastOk": "Last success: {{date}}"
+    },
     "toast": {
       "demoLoadFailed": "Demo data could not be loaded.",
       "customModeRequired": "Pick 'Custom' first",
@@ -1239,11 +1257,14 @@
         "inputLabel": "Target hours per month (HH:MM)",
         "hint": "For example 30:00 for 30 hours per month.",
         "invalid": "Enter hours and minutes such as 30:00."
-      }
+      },
+      "info": "About recording modes",
+      "help": "Easy: Enter your start and finish times and breaks. The app adds up your hours without comparing them with a target. You can still create a PDF report.\n\nPro: Set your working week and calculation rules to compare actual and target hours and see your balance, extra hours and overtime. You can also record absences and activity codes.\n\nYou can switch at any time. Your entries and work schedule are kept."
     },
     "workCodesCard": {
       "title": "Activity codes",
-      "manageButton": "Manage"
+      "info": "About activity codes",
+      "help": "Use a code to describe the work on a time entry, for example “22 – Installation”. Select the activity from the list when recording time.\n\nChoose an unused number and a description. Numbers 19 and 190 are reserved for travel and arrival/departure. Tap the pencil to change the description or the bin to remove a code from the list.\n\nA preset is a ready-made list. Loading it replaces your current codes."
     },
     "appearance": {
       "title": "Appearance",

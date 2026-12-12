@@ -112,6 +112,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
             listOf(t.t("settings.pdfArchive.local.title"), t.t("settings.pdfArchive.gdrive.title")).joinToString(" · ")
         } else t.t("settings.pdfArchive.subtitle"),
         icon = { ZettlBadge(R.drawable.zettl_pdf) },
+        statusLine = { ProtectionStatusLine(viewModel, archive = true) },
         defaultExpanded = false,
     ) {
         SettingsToggleRow(
@@ -265,7 +266,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "✓ " + t.t("settings.pdfArchive.lastRun", "date" to formatLastRun(lastRun)),
+                        text = t.t("settings.pdfArchive.lastRun", "date" to formatLastRun(lastRun)),
                         color = colors.textMuted,
                         fontSize = 12.sp,
                     )

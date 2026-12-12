@@ -84,6 +84,9 @@ interface SettingsDao {
     @Query("SELECT value FROM settings WHERE `key` = :key")
     suspend fun getValue(key: String): String?
 
+    @Query("SELECT * FROM settings WHERE `key` IN (:keys)")
+    fun observeValues(keys: List<String>): Flow<List<SettingRow>>
+
     @Query("SELECT * FROM settings")
     suspend fun getAll(): List<SettingRow>
 

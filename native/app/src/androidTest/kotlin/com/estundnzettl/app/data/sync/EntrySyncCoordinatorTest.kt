@@ -76,16 +76,22 @@ class EntrySyncCoordinatorTest {
             val row = EntryRow(id=7, date="2026-12-01", start="08:00", end="16:00", netDuration=480)
             db.entryDao().upsert(row)
             sync.enable("drive"); assertEquals("drive", sync.provider.value); assertTrue(scheduled > 0)
+            assertEquals(0L, sync.lastSuccess.value)
             val backups = BackupRepository(db, SettingsRepository(db.settingsDao()))
             val snapshot = backups.analyze(checkNotNull(sync.safetyCopyText()))
             assertEquals(480, snapshot.entries.single().netDuration)
             assertTrue(cloud.isEmpty()); assertTrue(sync.runOnce()); val original = cloud.toMap()
+            val completed = sync.lastSuccess.value
+            assertTrue(completed > 0)
+            assertEquals(completed, EntrySyncCoordinator(ctx, db).lastSuccess.value)
             db.entryDao().upsert(row.copy(project="private edit")); account = "B"
             sync.runOnce(); assertEquals("auth", sync.status.value); assertEquals(original, cloud)
+            assertEquals(completed, sync.lastSuccess.value)
             sync.disable(); sync.enable("nextcloud"); assertEquals("", sync.provider.value)
             assertEquals(original, cloud)
             // Bulk local replacement must not publish the missing row as a deletion after resuming.
             sync.replaceLocalData { db.entryDao().deleteAll() }
+            assertEquals(0L, sync.lastSuccess.value)
             assertEquals("", sync.provider.value); assertTrue(sync.runOnce()); assertEquals(original, cloud)
             account = "A"; sync.enable("drive"); assertTrue(sync.runOnce()); assertEquals(row, db.entryDao().getById(7))
             assertEquals(original, cloud)

@@ -27,7 +27,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -53,8 +53,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -239,11 +237,12 @@ fun DashboardScreen(
                 EmptyState(t, colors)
             }
         } else {
-            items(
+            itemsIndexed(
                 items = sortedWeeks,
-                key = { "week-${it.key}" },
-            ) { (week, days) ->
+                key = { _, group -> "week-${group.key}" },
+            ) { index, (week, days) ->
                 WeekGroup(
+                    modifier = if (index == 0) Modifier else Modifier.padding(top = 8.dp),
                     days = days,
                     onAddEntry = onAddEntryForDate,
                     attachmentCounts = attachmentCounts,
@@ -962,6 +961,7 @@ private fun AccountLabel(text: String, colors: AppColors) {
 
 @Composable
 private fun WeekGroup(
+    modifier: Modifier,
     week: Int,
     days: List<DashboardDay>,
     onAddEntry: (LocalDate) -> Unit,
@@ -1012,13 +1012,13 @@ private fun WeekGroup(
         else -> colors.textSecondary
     }
 
-    // Der Abstand zwischen Wochen kommt zentral aus der umgebenden Liste.
-    Column {
+    val weekSurface = if (colors.isDark) colors.surface else colors.surfaceVariant
+    Column(modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(if (colors.isDark) colors.surface else colors.surfaceVariant)
+                .background(colors.accent.copy(alpha = 0.06f).compositeOver(weekSurface))
                 .clickable(onClick = onToggle)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1209,54 +1209,27 @@ private fun DayCardContent(
     val colors = LocalAppColors.current
     val t = LocalI18n.current
 
-    AppCard {
-        Row(modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-            // Datums-Streifen links
-            Column(
-                modifier = Modifier
-                    .width(48.dp)
-                    .fillMaxHeight()
-                    .background(colors.dayStrip)
-                    .padding(vertical = 12.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    date.dayOfWeek.getDisplayName(TextStyle.SHORT, javaLocale).take(2),
-                    color = colors.dayStripContent.copy(alpha = 0.8f),
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    formatShortDate(date),
-                    color = colors.dayStripContent,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Bold,
+    DashboardEntryCard(
+        date, javaLocale,
+        entries = {
+            sortedEntries.forEachIndexed { index, entry ->
+                EntryRow(
+                    simpleMode = simpleMode,
+                    entry = entry,
+                    swipeToDelete = rowSwipe,
+                    showDivider = index < sortedEntries.size - 1,
+                    workCodeLabelMap = workCodeLabelMap,
+                    t = t,
+                    colors = colors,
+                    onEditEntry = onEditEntry,
+                    onDeleteEntry = onDeleteEntry,
+                    attachmentCount = attachmentCounts[entry.id] ?: 0,
+                    onManageAttachments = onManageAttachments,
+                    entrySyncAction = entrySyncAction,
                 )
             }
-
-            // Einträge
-            Column(modifier = Modifier.weight(1f)) {
-                sortedEntries.forEachIndexed { index, entry ->
-                    EntryRow(
-                        simpleMode = simpleMode,
-                        entry = entry,
-                        swipeToDelete = rowSwipe,
-                        showDivider = index < sortedEntries.size - 1,
-                        workCodeLabelMap = workCodeLabelMap,
-                        t = t,
-                        colors = colors,
-                        onEditEntry = onEditEntry,
-                        onDeleteEntry = onDeleteEntry,
-                        attachmentCount = attachmentCounts[entry.id] ?: 0,
-                        onManageAttachments = onManageAttachments,
-                        entrySyncAction = entrySyncAction,
-                    )
-                }
-            }
-
+        },
+        totals = {
             // Summen-Spalte rechts
             Column(
                 modifier = Modifier
@@ -1291,8 +1264,8 @@ private fun DayCardContent(
                     )
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -1417,138 +1390,40 @@ private fun EntryRow(
     entrySyncAction: @Composable (Entry) -> Unit,
 ) {
     val isHoliday = entry.type == EntryType.PUBLIC_HOLIDAY
-    val isTimeComp = entry.type == EntryType.TIME_COMP
-    val hasExplicitTime = !entry.start.isNullOrEmpty() && !entry.end.isNullOrEmpty()
-
-    val timeLabel = when {
-        entry.type == EntryType.WORK -> "${entry.start ?: ""} - ${entry.end ?: ""}"
-        hasExplicitTime -> "${entry.start} - ${entry.end}"
-        isHoliday -> t.t("entryTypes.holiday")
-        else -> t.t("entryTypes.allDay")
-    }
-
-    val codeLabel = if (entry.type == EntryType.WORK) {
-        entry.code?.let { workCodeLabelMap[it] } ?: ""
-    } else {
-        when (entry.type) {
-            EntryType.PUBLIC_HOLIDAY -> t.t("entryTypes.paidOff")
-            EntryType.TIME_COMP -> t.t("entryTypes.timeComp")
-            EntryType.DAY_OFF -> t.t("entryTypes.dayOff")
-            EntryType.VACATION -> t.t("entryTypes.vacation")
-            EntryType.SICK -> t.t("entryTypes.sick")
-            else -> ""
-        }
-    }
-
-    val pauseLabel = if (entry.type == EntryType.WORK && entry.code != WorkCodes.DRIVE) {
-        if (entry.pause > 0) " - " + t.t("dashboard.pause", "minutes" to entry.pause)
-        else " - " + t.t("dashboard.noPause")
-    } else ""
-
     val rowContent: @Composable () -> Unit = {
         Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Deckend gemischt: Unter der Zeile liegt beim Wischen das Rot
-                    .background(
-                        when {
-                            isHoliday -> colors.info.copy(alpha = if (colors.isDark) 0.2f else 0.06f)
-                            isTimeComp -> colors.special.copy(alpha = if (colors.isDark) 0.1f else 0.04f)
-                            else -> colors.surface
-                        }.compositeOver(colors.surface)
-                    )
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Row {
-                        // leading-none / leading-tight des Originals
-                        Text(
-                            timeLabel,
-                            color = when {
-                                isHoliday -> colors.info
-                                isTimeComp -> colors.special
-                                else -> colors.textPrimary
-                            },
-                            fontSize = 14.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = FontWeight.Bold,
+            DashboardEntryDetails(entry, entry.code?.let { workCodeLabelMap[it] }, simpleMode) {
+                entrySyncAction(entry)
+                if (!simpleMode && !isHoliday) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.surfaceVariant)
+                            .clickable { onManageAttachments(entry) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            Icons.Filled.AttachFile,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(12.dp),
                         )
-                        if (pauseLabel.isNotEmpty()) {
-                            Text(
-                                pauseLabel,
-                                color = colors.textPrimary.copy(alpha = 0.7f),
-                                fontSize = 14.sp,
-                                lineHeight = 14.sp,
-                            )
-                        }
-                    }
-                    if (!entry.project.isNullOrEmpty()) {
                         Text(
-                            entry.project!!,
-                            color = colors.textSecondary,
-                            fontSize = 14.sp,
-                            lineHeight = 17.5.sp,
+                            if (attachmentCount > 0) {
+                                t.t("dashboard.documentsCount", "count" to attachmentCount)
+                            } else {
+                                t.t("dashboard.documentsLabel")
+                            },
+                            color = colors.textMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
                             fontWeight = FontWeight.Medium,
                         )
                     }
-                    // Nächtigung dezent hinter dem Code
-                    val codeLine = buildAnnotatedString {
-                        append(codeLabel)
-                        if (entry.overnight) {
-                            if (codeLabel.isNotEmpty()) append(" · ")
-                            withStyle(SpanStyle(color = colors.special, fontWeight = FontWeight.Medium)) {
-                                append(t.t("dashboard.overnight"))
-                            }
-                        }
-                    }
-                    if (!simpleMode && codeLine.isNotEmpty()) {
-                        Text(codeLine, color = colors.textMuted, fontSize = 12.sp, lineHeight = 15.sp)
-                    }
-                    entrySyncAction(entry)
-                    if (!simpleMode && !isHoliday) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .padding(top = 4.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(colors.surfaceVariant)
-                                .clickable { onManageAttachments(entry) }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Icon(
-                                Icons.Filled.AttachFile,
-                                contentDescription = null,
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                if (attachmentCount > 0) {
-                                    t.t("dashboard.documentsCount", "count" to attachmentCount)
-                                } else {
-                                    t.t("dashboard.documentsLabel")
-                                },
-                                color = colors.textMuted,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
-                    }
                 }
-                Text(
-                    formatTime(entry.netDuration),
-                    color = colors.textFaint,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
             }
             if (showDivider) HorizontalDivider(colors)
         }
@@ -1794,6 +1669,3 @@ private fun StatLabel(text: String, colors: AppColors) {
         letterSpacing = 1.sp,
     )
 }
-
-private fun formatShortDate(date: LocalDate): String =
-    "%02d.%02d.".format(date.dayOfMonth, date.monthValue)

@@ -22,11 +22,11 @@ class EntrySyncHistoryCardsUiTest {
     @get:Rule val ui = createEmptyComposeRule()
 
     @Test fun overlapCardsShowOneProvisionalBookingButNeverPreselectOrApplyAChoice() {
-        val booked = "#1700000000002 · 2026-09-08 · Arbeit · Projekt Gemeinde · 07:00–17:15 · 585 min · Pause 30 min · Code 6"
-        val other = "#1788935354791321 · 2026-09-08 · Arbeit · Dion 3.1 · 11:00–16:30 · 330 min · Code 22"
+        val booked = "#80101 · 2042-04-15 · Arbeit · Testmond Alpha · 08:20–15:55 · 415 min · Pause 40 min · Code 71"
+        val other = "#90202 · 2042-04-15 · Arbeit · Teststern 9.4 · 10:05–13:40 · 215 min · Code 83"
         val event = SyncHistoryItem(
-            entryId = 1700000000002L, unread = false,
-            summary = "Zwei Zeiteinträge überschneiden sich. Vorläufig zählt nur #1700000000002.\n$booked\n$other",
+            entryId = 80101L, unread = false,
+            summary = "Zwei Zeiteinträge überschneiden sich. Vorläufig zählt nur #80101.\n$booked\n$other",
             alternatives = linkedMapOf("overlap:pair:b" to other, "overlap:pair:a" to booked),
         )
         val inspect = mutableStateOf<Long?>(null)
@@ -41,35 +41,35 @@ class EntrySyncHistoryCardsUiTest {
                             items = listOf(event), inspectEntry = inspect.value, canResolve = enabled.value, syncStatus = "idle",
                             onInspect = { inspect.value = it }, onShowAll = { inspect.value = null },
                             onResolve = { id, version -> resolved += id to version }, onDismiss = {},
-                            workCodes = listOf(WorkCode(6, "06 - Steuerung")),
+                            workCodes = listOf(WorkCode(71, "71 - Sternenstaub")),
                         )
                     }
                 }
             }
-            ui.onAllNodesWithText("08.09.").assertCountEquals(2)
+            ui.onAllNodesWithText("15.04.").assertCountEquals(2)
             ui.onAllNodesWithText("Vorläufig gewertet").assertCountEquals(1)
-            ui.onNodeWithText("9h 45m").assertExists()
-            ui.onNodeWithText("5h 30m").assertExists()
-            ui.onNodeWithText("06 - Steuerung").assertExists()
-            ui.onNodeWithText("Code 22").assertExists()
-            ui.onNodeWithText("Projekt Gemeinde").assertHasNoClickAction()
-            for (hidden in listOf("1700000000002", "1788935354791321", "GESAMT", "Dokumente")) {
+            ui.onNodeWithText("6h 55m").assertExists()
+            ui.onNodeWithText("3h 35m").assertExists()
+            ui.onNodeWithText("71 - Sternenstaub").assertExists()
+            ui.onNodeWithText("Code 83").assertExists()
+            ui.onNodeWithText("Testmond Alpha").assertHasNoClickAction()
+            for (hidden in listOf("80101", "90202", "GESAMT", "Dokumente")) {
                 ui.onNodeWithText(hidden, substring = true).assertDoesNotExist()
             }
             ui.onNodeWithText("Versionen vergleichen").performScrollTo().performClick()
             val keep = "Gewählte Version übernehmen"
             ui.onNodeWithText(keep).assertIsNotEnabled()
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Projekt Gemeinde"))
-            ui.onNode(hasText("Projekt Gemeinde") and hasText("Vorläufig gewertet")).assertIsNotSelected()
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Dion 3.1"))
-            ui.onNodeWithText("Dion 3.1").assertIsNotSelected().performClick()
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Testmond Alpha"))
+            ui.onNode(hasText("Testmond Alpha") and hasText("Vorläufig gewertet")).assertIsNotSelected()
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Teststern 9.4"))
+            ui.onNodeWithText("Teststern 9.4").assertIsNotSelected().performClick()
             ui.onNodeWithText(keep).assertIsEnabled()
             ui.runOnIdle { assertTrue(resolved.isEmpty()); enabled.value = false }
             ui.onNodeWithText(keep).assertIsNotEnabled()
             ui.runOnIdle { enabled.value = true }
             ui.onNodeWithText(keep).assertIsNotEnabled()
-            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Dion 3.1"))
-            ui.onNodeWithText("Dion 3.1").performClick()
+            ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Teststern 9.4"))
+            ui.onNodeWithText("Teststern 9.4").performClick()
             ui.onNodeWithText(keep).performClick()
             ui.runOnIdle { assertEquals(listOf(event.entryId to "overlap:pair:b"), resolved) }
             ui.onNodeWithText(keep).assertIsNotEnabled()

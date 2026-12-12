@@ -8,7 +8,7 @@
   <meta name="description" content="Arbeitszeit, Pausen und Fahrten offline erfassen. Wochen- oder Monatszettel mit Belegen als PDF teilen. Kostenlose Android-App ohne Werbung, Abo oder App-Konto.">
   <link rel="canonical" href="https://kainer.co.at/projekte/estundnzettl/">
   <link rel="alternate" hreflang="de" href="https://kainer.co.at/projekte/estundnzettl/">
-  <link rel="alternate" hreflang="en" href="https://d3rpapah0d3n.github.io/eStundnzettl/en.html">
+  <link rel="alternate" hreflang="en" href="https://kainer.co.at/projekte/estundnzettl/en.html">
   <link rel="alternate" hreflang="x-default" href="https://kainer.co.at/projekte/estundnzettl/">
   <link rel="icon" href="logo.png">
   <meta property="og:type" content="website">
@@ -34,6 +34,7 @@
   "name": "eStundnzettl",
   "url": "https://kainer.co.at/projekte/estundnzettl/",
   "operatingSystem": "Android 8.0+",
+  "softwareVersion": "5.4.0",
   "applicationCategory": "BusinessApplication",
   "inLanguage": [
     "de",
@@ -64,7 +65,7 @@
   <a class="skip" href="#inhalt">Zum Inhalt</a>
   <header class="wrap mast">
     <a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44">eStundnzettl</a>
-    <nav aria-label="Hauptmenü"><a href="#einblicke">Einblicke</a><a href="arbeitszeitrechner.html">Wochenrechner</a><a href="#beta">Beta</a><a href="#fragen">FAQ</a></nav>
+    <nav aria-label="Hauptmenü"><a href="#einblicke">Einblicke</a><a href="arbeitszeitrechner.html">Wochenrechner</a><a href="#sync">Abgleich</a><a href="#fragen">FAQ</a></nav>
     <a class="language" lang="en" href="en.html">English</a>
     <button type="button" class="theme-switch" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>
@@ -113,13 +114,13 @@
       </div>
       <div class="slip"><strong>Montag <span>07:00 – 15:30</span></strong><p>Pause <span>− 30 min</span></p><b>Arbeitszeit <span>8 h 00 min</span></b></div>
     </aside>
-    <section class="beta" id="beta">
-      <div class="wrap split">
-        <div><p class="kicker">Offene Beta · 5.4.0</p><h2>Zwoa Geräte,<br>a Stundnzettl.</h2></div>
-        <div><p>Unterwegs am Handy eintragen, daheim am Tablet nachschauen. In der offenen Beta kannst du deine Zeiteinträge über dein eigenes Google-Drive- oder Nextcloud-Konto abgleichen.</p>
-          <p>Eine Schicht auf beiden Geräten erfasst? Im Verlauf kannst du die Buchungen vergleichen. Bis zur Entscheidung zählt bei einer Überschneidung nur eine.</p>
-          <p class="note">Testversion: Bitte vorher sichern. Der freiwillige Abgleich ersetzt kein Backup. Belege, Einstellungen und PDFs werden nicht abgeglichen.</p>
-          <a class="arrow" href="https://play.google.com/apps/testing/com.estundnzettl.app">Bei Google Play mittesten ↗</a>
+    <section class="beta" id="sync">
+      <div class="wrap split" id="beta">
+        <div><p class="kicker">Jetzt verfügbar · Version 5.4.0</p><h2>Zwoa Geräte,<br>a Stundnzettl.</h2></div>
+        <div><p>Unterwegs am Handy eintragen, daheim am Tablet nachschauen. Verbinde beide Geräte mit demselben Google-Drive- oder Nextcloud-Konto und schalte in den Einstellungen den Stundenabgleich ein.</p>
+          <p>Dieselbe Schicht auf beiden Geräten offline eingetragen? Im Verlauf vergleichst du die Einträge. Bis du dich entscheidest, zählt nur einer.</p>
+          <p class="note">Der Abgleich ist freiwillig und ersetzt kein Backup. Belege, Einstellungen und PDFs werden nicht abgeglichen.</p>
+          <div class="actions"><a href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Google Play ↗</a><a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.4.0">GitHub-APK · 5.4.0 ↗</a></div>
         </div>
       </div>
     </section>
@@ -132,8 +133,8 @@
         <details><summary>Brauche ich Internet oder ein Konto?</summary><p>Zum Eintragen brauchst du weder Netz noch ein App-Konto. Deine Arbeitszeiten liegen auf dem Handy, nicht auf einem Server des Entwicklers. Für Downloads, Updates und optionale Cloud-Funktionen brauchst du Internet. Die App ist für deine eigenen Stunden gedacht, nicht zur Überwachung eines Teams.</p></details>
         <details><summary>Was passiert beim Handywechsel?</summary><p>Sichere deine Daten vor dem Wechsel oder einer Deinstallation. Du kannst einen lokalen Ordner, Google Drive oder deine Nextcloud wählen. Pro Sicherung sind bis zu 15 MB Dokumente dabei, die neuesten zuerst. Bewahre weitere Dateien separat auf.</p></details>
         <details><summary>Geht das auch bei Teilzeit oder einer Vier-Tage-Woche?</summary><p>Ja. Du kannst die Wochenstunden und Arbeitstage anpassen. Feiertage gibt’s für Österreich, deutsche Bundesländer und Schweizer Kantone. Ein neutraler Modus ist ebenfalls möglich. Prüfe die Rechenregeln passend zu deinem Vertrag. Die App ersetzt keine arbeitsrechtliche Beratung.</p></details>
-        <details><summary>Auf welchen Geräten läuft die App?</summary><p>Ab Android 8.0, auf Deutsch oder Englisch. Eine iPhone-App gibt es derzeit nicht. Alternativ zu Google Play bekommst du die APK mit Prüfsumme über <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">GitHub Releases</a>. Die Versionsstände können abweichen.</p></details>
-        <details><summary>Kann ich ohne Profil loslegen?</summary><p>Ab der <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.3.0">GitHub-Version 5.3.0</a> startest du mit „Easy“ gleich beim ersten Eintrag. Mit „Profi“ richtest du die App Schritt für Schritt ein. Ein geänderter Wochenplan gilt erst ab dem gewählten Datum. Frühere Wochen bleiben, wie sie waren.</p></details>
+        <details><summary>Auf welchen Geräten läuft die App?</summary><p>Ab Android 8.0, auf Deutsch oder Englisch. Eine iPhone-App gibt es derzeit nicht. Alternativ zu Google Play bekommst du die APK mit Prüfsumme über <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">GitHub Releases</a>. Version 5.4.0 gibt’s regulär bei Google Play und auf GitHub.</p></details>
+        <details><summary>Kann ich ohne Profil loslegen?</summary><p>Mit „Easy“ startest du gleich beim ersten Eintrag. Mit „Profi“ richtest du die App Schritt für Schritt ein. Ein geänderter Wochenplan gilt erst ab dem gewählten Datum. Frühere Wochen bleiben, wie sie waren.</p></details>
       </div>
     </section>
     <section class="closing wrap">

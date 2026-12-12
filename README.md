@@ -29,7 +29,7 @@ Um 7 Uhr auf die Baustelle, um 15:30 Uhr heim, dazwischen eine halbe Stunde Paus
 
 **Markus aus der Steiermark** entwickelt eStundnzettl für alle, die ihre eigenen Arbeitszeiten festhalten – vom Handwerk bis zum Schichtdienst.
 
-[Wochenstunden im Browser ausrechnen](https://d3rpapah0d3n.github.io/eStundnzettl/arbeitszeitrechner.html) · [Aushang mit QR-Code (PDF)](https://d3rpapah0d3n.github.io/eStundnzettl/assets/aushang.pdf)
+[Wochenstunden im Browser ausrechnen](https://kainer.co.at/projekte/estundnzettl/arbeitszeitrechner.html) · [Aushang mit QR-Code (PDF)](https://kainer.co.at/projekte/estundnzettl/assets/aushang.pdf)
 
 <p align="center">
   <img src="./docs/assets/tag.webp" width="205" alt="Arbeitsbeginn, Ende und Pause" />
@@ -37,13 +37,13 @@ Um 7 Uhr auf die Baustelle, um 15:30 Uhr heim, dazwischen eine halbe Stunde Paus
   <img src="./docs/assets/pdf.webp" width="205" alt="Vorschau des PDF-Stundenzettels" />
 </p>
 
-## Welche Version passt zu mir?
+## eStundnzettl 5.4.0 herunterladen
 
-- **[Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app)** ist der normale Einstieg. Zeiten eintragen oder den Timer starten, Fahrten und Abwesenheiten notieren und das Wochen- oder Monats-PDF teilen.
-- **[GitHub Releases](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest)** bieten eine Universal-APK und die passende SHA-256-Prüfsumme. Seit [5.3.0](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.3.0) startest du mit **Easy** ohne Profil oder richtest mit **Profi** schrittweise mehr ein. Ein neuer Wochenplan gilt erst ab deinem Wunschdatum. Frühere Wochen bleiben, wie sie waren.
-- **[Offene Beta bei Google Play](https://play.google.com/apps/testing/com.estundnzettl.app)**: Mit 5.4.0 kannst du auf Wunsch Zeiteinträge zwischen Handy und Tablet abgleichen. Du brauchst auf beiden Geräten dasselbe Cloud-Konto. Vor dem Test bitte sichern. [Was du ausprobieren kannst](https://d3rpapah0d3n.github.io/eStundnzettl/#beta).
+Version **5.4.0** gibt’s regulär bei [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) und als [Universal-APK mit SHA-256-Prüfsumme auf GitHub](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.4.0).
 
-Die Versionen können je nach Bezugsquelle abweichen. Prüfe vor dem Wechsel den angebotenen Stand, exportiere eine Sicherung und deinstalliere deine bestehende App nicht vorschnell.
+Am Handy eintragen, am Tablet nachschauen: Der [freiwillige Stundenabgleich](https://kainer.co.at/projekte/estundnzettl/#sync) läuft über dein eigenes Google-Drive- oder Nextcloud-Konto. Ohne Abgleich arbeitest du wie bisher lokal. Der Abgleich ersetzt kein Backup.
+
+Wenn du die Bezugsquelle wechselst, exportiere eine Sicherung, bevor du etwas deinstallierst.
 
 ## Vom Eintrag zum fertigen Zettl
 
@@ -65,7 +65,7 @@ Die Versionen können je nach Bezugsquelle abweichen. Prüfe vor dem Wechsel den
 
   *Nextcloud richtest du im Hausmasta-Modus ein.*
 
-- **Offene Beta 5.4.0 · Optionaler Stundenabgleich**
+- **Seit 5.4.0 · Optionaler Stundenabgleich**
 
   Verbinde auf beiden Geräten dasselbe Drive- oder Nextcloud-Konto und aktiviere in den Einstellungen **„Stundenabgleich“**. Zettl zeigt die lokalen Daten sofort und gleicht Änderungen ohne Startdialog ab. Der Punkt am Verlaufssymbol zeigt neue Änderungen; unterschiedliche Versionen kannst du dort vergleichen. Android kann den Hintergrundabgleich verzögern.
 

@@ -1,6 +1,7 @@
 package com.estundnzettl.app.data
 
 import androidx.room.withTransaction
+import com.estundnzettl.app.data.db.refreshDemoReview
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.AttachmentLabelRow
 import com.estundnzettl.app.data.db.SettingRow
@@ -34,8 +35,10 @@ data class ImportSnapshot(
 suspend fun AppDatabase.replaceFullSnapshot(snapshot: ImportSnapshot) {
     withTransaction {
         snapshot.entries?.let { entries ->
+            demoReviewDao().clear()
             entryDao().deleteAll()
             entryDao().insertAll(entries.map { it.toRow() })
+            refreshDemoReview()
         }
 
         snapshot.userData?.let { user ->

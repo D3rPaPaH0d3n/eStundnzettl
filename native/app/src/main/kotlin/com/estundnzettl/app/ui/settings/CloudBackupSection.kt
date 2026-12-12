@@ -408,6 +408,7 @@ fun CloudBackupContent(viewModel: MainViewModel) {
                             toast(t.t("toasts.autoBackup.completed"), UiMessageTone.SUCCESS)
                         }
                         // Nichts zu sichern ist kein Fehlschlag.
+                        outcome.reviewPending -> toast(t.t("demo.backupPaused"), UiMessageTone.WARNING)
                         outcome.skippedEmpty -> {
                             toast(t.t("toasts.autoBackup.noData"), UiMessageTone.WARNING)
                         }

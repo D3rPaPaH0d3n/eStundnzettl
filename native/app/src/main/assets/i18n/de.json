@@ -1,4 +1,29 @@
 {
+  "demo": {
+    "banner": "Demo · Änderungen bleiben nur bis zum Beenden",
+    "exit": "Demo beenden",
+    "add": "Demo-Eintrag anlegen",
+    "explain": "Probiere die Tagesliste und das Buchen mit Beispielen aus. Nichts davon wird gespeichert, gesichert oder abgeglichen. Dokumente und Cloud-Funktionen sind in der Demo nicht verfügbar. Beim Beenden bist du wieder in deiner App.",
+    "manage": "Mögliche Demodaten",
+    "check": "{{count}} mögliche Demoeinträge prüfen · Backup pausiert",
+    "inCopy": "Schon in der Startkopie",
+    "notInCopy": "Nicht in der Startkopie",
+    "changedSinceCopy": "Andere Fassung in der Startkopie",
+    "reviewHint": "Diese Einträge passen zum Muster einer älteren Demo. Das ist kein Beweis. Bis zur Prüfung zählen sie nicht zu deinen Stunden. Backups und PDF-Archiv pausieren, solange etwas offen ist. Deine Wahl gilt nur auf diesem Gerät und löscht nichts aus der Cloud.",
+    "pending": "Offen · nicht gewertet",
+    "separate": "Getrennt auf diesem Gerät",
+    "real": "Als echt bestätigt",
+    "separateAll": "Alle offenen getrennt lassen ({{count}})",
+    "separateAction": "Getrennt lassen",
+    "realAction": "Als echt werten",
+    "confirmReal": "Der Eintrag gehört wieder zu deinen regulären Buchungen. Er kann in Berichte, Backups und den aktiven Stundenabgleich gelangen. Bestehende Überschneidungen musst du gegebenenfalls im Verlauf prüfen.",
+    "confirmSeparate": "{{count}} Einträge bleiben mit ihren Dokumenten auf diesem Gerät, außerhalb von Stunden, Berichten und normalen Backups. Du kannst sie in den Einstellungen erneut prüfen. Bei Neuinstallation oder Datenersatz gehen lokale Kopien verloren.",
+    "reviewFailed": "Keine Änderung. Bitte prüfe die aktuelle Fassung und mögliche Überschneidungen.",
+    "archivePaused": "PDF-Archiv pausiert. Prüfe zuerst die möglichen Demodaten in den Einstellungen.",
+    "backupPaused": "Backup pausiert. Prüfe zuerst die möglichen Demodaten in den Einstellungen.",
+    "importHint": "Mögliche Demoeinträge: {{count}}. Sie bleiben bis zur Prüfung getrennt.",
+    "replaceHint": "Der Import ersetzt auch die lokal getrennten Einträge."
+  },
   "entrySync": {
     "provisional": "Vorläufig gewertet",
     "chosen": "Gewertet",
@@ -28,6 +53,7 @@
     "disable": "Auf diesem Gerät ausschalten",
     "now": "Jetzt abgleichen",
     "status": {
+      "review": "Abgleich pausiert. Eine alte Übertragung oder Buchungsnummer betrifft mögliche Demodaten. Es wurde nichts hochgeladen. Prüfe die Einträge, bevor du fortfährst.",
       "idle": "Bereit für den nächsten Abgleich.",
       "pending": "Änderungen warten auf den Abgleich.",
       "running": "Einträge werden im Hintergrund abgeglichen.",
@@ -1135,10 +1161,8 @@
         "confirm": "Verstanden"
       },
       "demoWarning": {
-        "title": "⚠️ Demo-Daten laden",
-        "withBackupHint": "Stelle sicher dass du ein Backup hast bevor du fortfährst.",
-        "messageTemplate": "Achtung: Alle deine bisherigen Daten werden überschrieben! {{hint}}\n\nEinträge, Einstellungen und Tätigkeitscodes werden durch die Demo-Daten ersetzt.",
-        "confirm": "Ja, laden"
+        "title": "Demo starten?",
+        "confirm": "Demo öffnen"
       },
       "toast": {
         "customActivated": "Benutzerdefiniert aktiviert",

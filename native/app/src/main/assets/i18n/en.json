@@ -1,4 +1,29 @@
 {
+  "demo": {
+    "banner": "Demo · Changes last only until you exit",
+    "exit": "Exit demo",
+    "add": "Add demo entry",
+    "explain": "Explore the dashboard and try recording example hours. Nothing in the demo is saved, backed up or synced. Documents and cloud services are unavailable here. Exit to return to your app.",
+    "manage": "Possible demo entries",
+    "check": "Review possible demo entries ({{count}}) · Backup paused",
+    "inCopy": "Already in the pre-sync copy",
+    "notInCopy": "Not in the pre-sync copy",
+    "changedSinceCopy": "Different version in the pre-sync copy",
+    "reviewHint": "These entries resemble an older demo, but this is not proof. They do not count towards your hours until reviewed. Backups and the PDF archive pause while any are pending. Your choice is local to this device and does not delete anything from the cloud.",
+    "pending": "Pending · not counted",
+    "separate": "Kept separate on this device",
+    "real": "Confirmed as real",
+    "separateAll": "Keep all pending entries separate ({{count}})",
+    "separateAction": "Keep separate",
+    "realAction": "Treat as real",
+    "confirmReal": "This becomes a regular entry. It can appear in reports, backups and active sync. You may need to review overlaps in the sync history.",
+    "confirmSeparate": "These entries ({{count}}) and their files stay on this device, outside hours, reports and regular backups. Review them again in Settings. Local copies are lost if you reinstall or replace the data.",
+    "reviewFailed": "No change made. Check the latest entry and any overlapping hours.",
+    "archivePaused": "PDF archive paused. Review possible demo entries in Settings first.",
+    "backupPaused": "Backup paused. Review possible demo entries in Settings first.",
+    "importHint": "Possible demo entries: {{count}}. They will be kept separate pending review.",
+    "replaceHint": "Import also replaces locally separated entries."
+  },
   "entrySync": {
     "provisional": "Provisionally counted",
     "chosen": "Counted",
@@ -28,6 +53,7 @@
     "disable": "Turn off on this device",
     "now": "Sync now",
     "status": {
+      "review": "Sync paused. An old upload or entry ID involves possible demo data. Nothing was uploaded. Review the entries before continuing.",
       "idle": "Ready for the next sync.",
       "pending": "Changes are waiting to sync.",
       "running": "Syncing entries in the background.",
@@ -1135,10 +1161,8 @@
         "confirm": "Understood"
       },
       "demoWarning": {
-        "title": "⚠️ Load demo data",
-        "withBackupHint": "Make sure you have a backup before you continue.",
-        "messageTemplate": "Warning: All your previous data will be overwritten! {{hint}}\n\nEntries, settings and activity codes will be replaced by demo data.",
-        "confirm": "Yes, load"
+        "title": "Start demo?",
+        "confirm": "Open demo"
       },
       "toast": {
         "customActivated": "Custom mode activated",

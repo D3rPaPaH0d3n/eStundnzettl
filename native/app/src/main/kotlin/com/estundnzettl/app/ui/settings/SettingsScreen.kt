@@ -1245,18 +1245,15 @@ private fun ExpertModeSection(viewModel: MainViewModel) {
     if (showDemoWarning) {
         AppConfirmDialog(
             title = t.t("settings.data.demoWarning.title"),
-            message = t.t(
-                "settings.data.demoWarning.messageTemplate",
-                "hint" to t.t("settings.data.demoWarning.withBackupHint"),
-            ),
+            message = t.t("demo.explain"),
             confirmLabel = t.t("settings.data.demoWarning.confirm"),
             dismissLabel = t.t("common.cancel"),
-            destructive = true,
+            destructive = false,
             onDismiss = { showDemoWarning = false },
             onConfirm = {
                 showDemoWarning = false
                 Haptics.medium(context)
-                viewModel.loadDemoData()
+                viewModel.openDemo()
             },
         )
     }

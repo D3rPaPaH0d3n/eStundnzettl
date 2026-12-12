@@ -99,6 +99,31 @@ Version (`versionName`, `versionCode`) steht ausschließlich in
   - `SecretStore` migriert das Nextcloud-App-Passwort aus dem
     Capacitor-Secure-Storage bzw. dem Legacy-`enc:v1`-Wert.
 
+## Demo und ältere Beispielbuchungen
+
+Beide Demo-Einstiege verwenden eine flüchtige `DemoSession` mit eigenem Dashboard und
+Formular. Der Demo-Bereich kennt weder die echte Datenbank noch Anhänge, Konten oder
+Exportfunktionen. Beenden verwirft ausschließlich die Vorschau. Die regulären Dienste
+verarbeiten weiterhin nur den echten Datenbestand.
+
+Ältere Versionen haben Beispiele nicht markiert. Beim Start, Import und Abgleich prüft
+die App deshalb mehrere Merkmale des alten Generators zusammen. Das ist ein Hinweis,
+kein Beweis; bearbeitete Beispiele können unerkannt bleiben. Room 6 ergänzt nur die
+lokale Tabelle `demo_review`. **Einstellungen → Mögliche Demodaten** zeigt die
+Originale und, falls verfügbar, einen Vergleich mit der verifizierten Startkopie der
+aktuellen Abgleichbindung. Die Kopie ist kein Nachweis für eine bestimmte Cloud-Quelle.
+
+- Offene Fälle zählen nicht. Backups und PDF-Archiv warten, damit unvollständige
+  Daten keine ältere Sicherung ersetzen. „Getrennt lassen“ bewahrt die Zeilen und
+  ihre Dokumente lokal, außerhalb regulärer Sicherungen. Die gesonderte Startkopie
+  vor dem ersten Abgleich enthält dagegen alle dann vorhandenen Zeitbuchungen.
+- „Als echt werten“ lässt nur den geprüften Inhalt wieder zu. Entscheidungen sind
+  gerätelokal, nicht Teil des Backup- oder Abgleichformats. Andere Geräte ebenfalls
+  aktualisieren. Vor Datenersatz oder Deinstallation Originalkopien separat sichern.
+- Der Filter erzeugt keine Löschungen im Cloud-Verlauf. Ein schon wartendes, nicht
+  sicher freizugebendes gemischtes Paket oder eine uneindeutige ID-Kollision stoppt
+  den Abgleich, statt die Daten nachträglich umzuschreiben oder zu überschreiben.
+
 ## Aktueller Stand
 
 Der Port der Capacitor-App ist abgeschlossen (der frühere Phasenplan

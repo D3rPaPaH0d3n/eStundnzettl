@@ -106,7 +106,7 @@ internal fun EntrySyncSection(viewModel: MainViewModel) {
         } else {
             val key = when {
                 status == "auth" || accounts[provider] == null -> "auth"
-                status in setOf("idle", "running", "error", "pending") -> status
+                status in setOf("idle", "running", "error", "pending", "review") -> status
                 else -> "error"
             }
             if (key != "idle") Text(t.t("entrySync.status.$key"), color = colors.textSecondary)

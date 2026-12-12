@@ -1,6 +1,10 @@
 package com.estundnzettl.app.data
 
+import androidx.room.withTransaction
 import com.estundnzettl.app.data.db.AppDatabase
+import com.estundnzettl.app.data.db.DemoReview
+import com.estundnzettl.app.data.db.possibleDemo
+import com.estundnzettl.app.data.db.refreshDemoReview
 import com.estundnzettl.core.backup.BackupAnalysis
 import com.estundnzettl.core.backup.BackupSections
 import com.estundnzettl.core.backup.analyzeBackupData
@@ -15,6 +19,12 @@ import java.time.Instant
 import java.util.Base64
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+internal class DemoReviewPending : IllegalStateException("Review possible examples before replacing a backup")
+
+internal val BackupAnalysis.demoCount: Int get() = entries.count {
+    runCatching { it.toRow().possibleDemo() }.getOrDefault(false)
+}
 
 /** Counts refer to document records, not just embedded payloads. */
 data class RestoreResult(val available: Int, val expected: Int)
@@ -53,10 +63,14 @@ class BackupRepository(
      */
     suspend fun collectSections(): BackupSections {
         val user = settings.getRaw(SettingsRepository.Keys.USER)
-        val entries = EntriesRepository(db).getAll()
+        // A queued worker can run before the first Activity after an upgrade. Inspect the
+        // originals here too. Never overwrite an earlier complete backup with an unreviewed subset.
+        val (entries, attachments) = db.withTransaction {
+            if (db.refreshDemoReview().any { it.state == DemoReview.PENDING }) return@withTransaction null
+            EntriesRepository(db).getAll() to AttachmentsRepository(db).getAll()
+        } ?: throw DemoReviewPending()
         val workCodes = WorkCodesRepository(db).getAll()
         val attachmentsRepo = AttachmentsRepository(db)
-        val attachments = attachmentsRepo.getAll()
         val attachmentLabels = attachmentsRepo.getLabelSuggestions()
         val calculationConfig = runCatching {
             settings.getRaw(SettingsRepository.Keys.CALCULATION_CONFIG)

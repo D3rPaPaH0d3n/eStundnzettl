@@ -41,7 +41,7 @@ internal data class CardStatus(val kind: Indicator, val lastSuccess: Instant? = 
 internal fun syncStatus(provider: String, status: String, connected: Boolean, lastSuccess: Long): CardStatus {
     val receipt = lastSuccess.takeIf { it > 0L && provider.isNotEmpty() }?.let(Instant::ofEpochMilli)
     val kind = when {
-        status == "auth" -> Indicator.PAUSED
+        status == "auth" || status == "review" -> Indicator.PAUSED
         status == "error" -> Indicator.ERROR
         status == "pending" -> Indicator.WAITING
         provider.isEmpty() -> Indicator.OFF
@@ -141,7 +141,10 @@ internal fun ProtectionStatusLine(viewModel: MainViewModel, archive: Boolean) {
     val simple = state.userData?.simpleMode == true
     val result = if (archive) archiveStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running)
         else backupStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running, queued)
-    StatusLine(result)
+    val reviews by viewModel.demoItems.collectAsStateWithLifecycle()
+    if (result.kind != Indicator.OFF && reviews.any { it.review.state == com.estundnzettl.app.data.db.DemoReview.PENDING }) {
+        StatusLine(CardStatus(Indicator.PAUSED))
+    } else StatusLine(result)
 }
 
 /** Matching Zettl strokes and a text equivalent: status never depends on colour alone. */

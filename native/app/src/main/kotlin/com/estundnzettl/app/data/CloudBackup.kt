@@ -173,6 +173,7 @@ class AutoBackupManager(
          * die UI meldet das wie die Web-App als "Keine Daten zum Sichern".
          */
         val skippedEmpty: Boolean = false,
+        val reviewPending: Boolean = false,
         /**
          * Nur mangels Verbindung gescheitert (Funkloch, oder Android sperrt
          * das Netz) — wird über [CloudBackupWorker] nachgeholt und zählt
@@ -333,7 +334,8 @@ class AutoBackupManager(
 
         if (!isUploading.compareAndSet(false, true)) return Outcome(ran = false, busy = true)
         try {
-            val sections = backupRepo.collectSections()
+            val sections = try { backupRepo.collectSections() }
+                catch (_: DemoReviewPending) { return Outcome(ran = false, reviewPending = true) }
             // Ein leerer Datenstand darf ein vollständiges Backup niemals
             // überschreiben — etwa direkt nach der Installation oder wenn
             // ein Restore die Einträge (noch) nicht eingespielt hat.

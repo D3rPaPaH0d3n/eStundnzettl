@@ -19,17 +19,19 @@ import com.estundnzettl.app.data.compressedImageFileName
 import com.estundnzettl.app.data.AutoBackupManager
 import com.estundnzettl.app.data.RestoreResult
 import com.estundnzettl.app.data.BackupRepository
+import com.estundnzettl.app.data.demoCount
+import com.estundnzettl.app.data.DemoReviewPending
+import com.estundnzettl.app.data.db.refreshDemoReview
+import com.estundnzettl.app.data.db.DemoReview
 import com.estundnzettl.app.data.EntriesRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.EntryRow
 import com.estundnzettl.app.data.toDomain
 import com.estundnzettl.app.data.toRow
-import com.estundnzettl.app.data.replaceFullSnapshot
 import com.estundnzettl.app.data.EntryIdGenerator
 import com.estundnzettl.app.data.GoogleDriveError
 import com.estundnzettl.app.data.GoogleDriveErrorKind
 import com.estundnzettl.app.data.GoogleDriveManager
-import com.estundnzettl.app.data.ImportSnapshot
 import com.estundnzettl.app.data.LegacyDbImporter
 import com.estundnzettl.app.data.LocalBackupFolder
 import com.estundnzettl.app.data.NextcloudClient
@@ -46,8 +48,6 @@ import com.estundnzettl.app.ui.Haptics
 import com.estundnzettl.core.backup.BackupAnalysis
 import com.estundnzettl.core.backup.BackupIntegrity
 import com.estundnzettl.core.calc.AppData
-import com.estundnzettl.core.calc.DEMO_USER
-import com.estundnzettl.core.calc.DEMO_WORK_CODES
 import com.estundnzettl.core.calc.EntryFormInput
 import com.estundnzettl.core.calc.OvertimeAccountMonth
 import com.estundnzettl.core.calc.isOrdinaryWork
@@ -56,7 +56,6 @@ import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.WorkCodeDraftResult
 import com.estundnzettl.core.calc.calculateOvertimeAccount
 import com.estundnzettl.core.calc.deriveAppData
-import com.estundnzettl.core.calc.generateDemoEntries
 import com.estundnzettl.core.calc.getBlankCalculationConfig
 import com.estundnzettl.core.calc.getDefaultCalculationConfig
 import com.estundnzettl.core.calc.keepingOvertimeAccountOf
@@ -156,6 +155,7 @@ internal suspend fun AppDatabase.writeEntryIfUnchanged(original: Entry?, replace
         if (original == null) return@withTransaction replacement != null && entries.insertNew(replacement) != -1L
         if (entries.getById(id)?.toDomain() != original) return@withTransaction false
         if (replacement == null) entries.deleteWithAttachments(id) else entries.upsert(replacement)
+        if (demoReviewDao().all().any { it.entryId == id }) refreshDemoReview()
         true
     }
 }
@@ -194,6 +194,54 @@ data class FormUiState(
     /** Nächtigung (nur Arbeit). */
     val overnight: Boolean = false,
     val pauseIntervals: List<PauseInterval> = emptyList(),
+)
+
+internal fun editForm(entry: Entry, defaultCode: () -> Int): FormUiState {
+    val isDrive = entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE
+    val isSpecial = entry.type == EntryType.VACATION || entry.type == EntryType.SICK ||
+        entry.type == EntryType.TIME_COMP
+    val specialManual = isSpecial && !entry.start.isNullOrEmpty() && !entry.end.isNullOrEmpty()
+
+    var form = FormUiState(
+        entryType = if (isDrive) "drive" else entry.type.wireName,
+        formDate = entry.date,
+        editingEntry = entry,
+        specialManualMode = specialManual,
+        code = entry.code ?: defaultCode(),
+        codeIsAutomatic = false,
+        overnight = entry.overnight,
+    )
+    form = when {
+        entry.type == EntryType.WORK -> form.copy(
+            startTime = entry.start ?: "06:00",
+            endTime = entry.end ?: "16:30",
+            pauseDuration = if (isDrive || entry.pauseIntervals.isNotEmpty()) 0 else entry.pause,
+            pauseIntervals = entry.pauseIntervals,
+            project = entry.project ?: "",
+        )
+        specialManual -> form.copy(
+            startTime = entry.start!!,
+            endTime = entry.end!!,
+            pauseDuration = 0,
+            project = "",
+        )
+        else -> form.copy(pauseDuration = 0, project = "")
+    }
+    return form
+}
+
+internal fun FormUiState.asInput() = EntryFormInput(
+    entryType = entryType,
+    formDate = formDate,
+    startTime = startTime,
+    endTime = endTime,
+    pauseDuration = pauseDuration,
+    pauseIntervals = pauseIntervals,
+    project = project,
+    code = code,
+    specialManualMode = specialManualMode,
+    editingEntry = editingEntry,
+    overnight = overnight,
 )
 
 /** Live-Timer-Zustand — Persistenz-Shape identisch zur TS-App. */
@@ -260,10 +308,9 @@ internal fun toneForMessageKey(key: String): UiMessageTone = when (key) {
     "toasts.timer.started", "toasts.timer.captured", "toasts.appReset",
     "settings.language.toast", "settings.toast.materialYouOn", "settings.toast.materialYouOff",
     "settings.toast.expertOn", "settings.toast.expertOff", "settings.toast.timeUpdated",
-    "settings.toast.restoreSuccess", "settings.data.toast.demoLoaded",
+    "settings.toast.restoreSuccess",
     "settings.backup.toast.ncConnectedAs", "settings.backup.toast.ncDisconnected",
-    "settings.backup.toast.ncTestOk", "settings.backup.toast.gdriveConnected",
-    "onboarding.toast.demoLoaded" -> UiMessageTone.SUCCESS
+    "settings.backup.toast.ncTestOk", "settings.backup.toast.gdriveConnected" -> UiMessageTone.SUCCESS
 
     else -> when {
         key.endsWith("Failed", ignoreCase = true) ||
@@ -277,6 +324,7 @@ internal fun toneForMessageKey(key: String): UiMessageTone = when (key) {
 }
 
 data class MainUiState(
+    val demo: DemoSession? = null,
     val loading: Boolean = true,
     val view: String = "dashboard",
     val currentMonth: YearMonth = YearMonth.now(),
@@ -384,6 +432,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // internal: die Diagnose der Beta-Variante liest darüber (src/beta)
     internal val db = (application as EStundnzettlApp).database
     private val sync = (application as EStundnzettlApp).entrySync
+    val demoItems = sync.demoItems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun reviewDemo(items: List<DemoReview>, real: Boolean) {
+        viewModelScope.launch {
+            try {
+                sync.reviewDemo(items, real)
+                refreshAttachments()
+                scheduleDataProtection()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+              catch (_: Exception) { emit(UiMessage("demo.reviewFailed", tone = UiMessageTone.WARNING)) }
+        }
+    }
     val entrySyncProvider = sync.provider
     val entrySyncStatus = sync.status
     val entrySyncLastSuccess = sync.lastSuccess
@@ -397,6 +456,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun readEntrySyncHistory() { viewModelScope.launch { sync.markRead() } }
     fun resolveEntrySync(entryId: Long, version: String) { viewModelScope.launch { sync.resolve(entryId, version) } }
     suspend fun getPreSyncCopy() = sync.safetyCopyText()
+    internal suspend fun preSyncFingerprints() = sync.preSyncFingerprints()
 
     private val entriesRepo = EntriesRepository(db)
     private val workCodesRepo = WorkCodesRepository(db)
@@ -453,15 +513,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             loadSettings()
+            sync.scheduleAtOpen() // includes offline review before any totals, defaults or reports
             // Timer-/Formular-Defaults brauchen Historie bereits vor dem Flow-Collect.
             allEntries = entriesRepo.getAll()
             reconcileMigratedGoogleAuthorization()
             restoreTimer()
             // A name is optional. Do not send existing or restored records back through setup.
-            if (_state.value.userData == null && allEntries.isEmpty()) {
+            if (_state.value.userData == null && allEntries.isEmpty() && db.demoReviewDao().all().isEmpty()) {
                 _state.update { it.copy(onboarding = OnboardingUiState(active = true)) }
             }
-            sync.scheduleAtOpen()
             prepareWhatsNew()
             refreshAttachments()
             refreshNextcloudState(connecting = false)
@@ -585,17 +645,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private suspend fun archiveIfReviewed(source: String, force: Boolean = false, rewrite: Boolean = false): PdfArchiveManager.RunOutcome {
+        if (db.demoReviewDao().all().any { it.state == DemoReview.PENDING }) {
+            return PdfArchiveManager.RunOutcome(ok = false, reason = "demo-review")
+        }
+        return pdfArchive.performRun(pdfArchiveData(), source, force = force, rewrite = rewrite)
+    }
+
     /** Auto-Trigger (Startup/Resume) — Fehler landen nur im Log/Setting. */
     fun autoPdfArchiveRun(source: String) {
         // Nie mit halb geladenen Daten laufen: Ein leerer Entry-Stand
         // würde sonst Hash + Archiv-PDF mit leerem Monat überschreiben.
         if (_state.value.loading) return
-        viewModelScope.launch { pdfArchive.performRun(pdfArchiveData(), source) }
+        viewModelScope.launch { archiveIfReviewed(source) }
     }
 
     /** Manueller "Jetzt ausführen"-Lauf aus den Einstellungen. */
     suspend fun runPdfArchiveNow(): PdfArchiveManager.RunOutcome =
-        pdfArchive.performRun(pdfArchiveData(), source = "manual", force = true)
+        archiveIfReviewed(source = "manual", force = true)
 
     /** App kam aus dem Hintergrund zurück (Port des appStateChange-Listeners). */
     fun onAppResume() {
@@ -661,36 +728,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Port von startEdit (useEntryActions). */
     fun startEdit(entry: Entry) {
         if (_state.value.userData?.simpleMode == true && !entry.isOrdinaryWork()) return
-        val isDrive = entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE
-        val isSpecial = entry.type == EntryType.VACATION || entry.type == EntryType.SICK ||
-            entry.type == EntryType.TIME_COMP
-        val specialManual = isSpecial && !entry.start.isNullOrEmpty() && !entry.end.isNullOrEmpty()
-
-        var form = FormUiState(
-            entryType = if (isDrive) "drive" else entry.type.wireName,
-            formDate = entry.date,
-            editingEntry = entry,
-            specialManualMode = specialManual,
-            code = entry.code ?: defaultCode(entry.date),
-            codeIsAutomatic = false,
-            overnight = entry.overnight,
-        )
-        form = when {
-            entry.type == EntryType.WORK -> form.copy(
-                startTime = entry.start ?: "06:00",
-                endTime = entry.end ?: "16:30",
-                pauseDuration = if (isDrive || entry.pauseIntervals.isNotEmpty()) 0 else entry.pause,
-                pauseIntervals = entry.pauseIntervals,
-                project = entry.project ?: "",
-            )
-            specialManual -> form.copy(
-                startTime = entry.start!!,
-                endTime = entry.end!!,
-                pauseDuration = 0,
-                project = "",
-            )
-            else -> form.copy(pauseDuration = 0, project = "")
-        }
+        val form = editForm(entry) { defaultCode(entry.date) }
         _state.update { it.copy(form = form, view = "add") }
         clearPendingTimerCapture()
     }
@@ -749,19 +787,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val s = _state.value
         val form = s.form
         val result = prepareEntryToSave(
-            form = EntryFormInput(
-                entryType = form.entryType,
-                formDate = form.formDate,
-                startTime = form.startTime,
-                endTime = form.endTime,
-                pauseDuration = form.pauseDuration,
-                pauseIntervals = form.pauseIntervals,
-                project = form.project,
-                code = form.code,
-                specialManualMode = form.specialManualMode,
-                editingEntry = form.editingEntry,
-                overnight = form.overnight,
-            ),
+            form = form.asInput(),
             entries = allEntries,
             userData = s.userData,
             workCodes = s.workCodes,
@@ -1372,11 +1398,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (analysis.integrity == BackupIntegrity.MISMATCH) {
             emit(UiMessage("settings.toast.integrityMismatch"))
         }
-        if (analysis.hasSettings) {
+        if (analysis.hasSettings || analysis.demoCount > 0 || demoItems.value.isNotEmpty()) {
             _state.update { it.copy(pendingImport = analysis) }
         } else {
             viewModelScope.launch {
-                val result = sync.replaceLocalData { backupRepo.apply(analysis, "ALL") }
+                val result = sync.restoreBackup(hasEntries = analysis.entries.isNotEmpty()) { backupRepo.apply(analysis, "ALL") }
                 if (result != null) {
                     reloadAfterImport()
                     emit(result.messageOr(UiMessage(
@@ -1394,7 +1420,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val pending = _state.value.pendingImport ?: return
         _state.update { it.copy(pendingImport = null) }
         viewModelScope.launch {
-            val result = sync.replaceLocalData { backupRepo.apply(pending, mode) }
+            val result = sync.restoreBackup(hasEntries = pending.entries.isNotEmpty()) { backupRepo.apply(pending, mode) }
             if (result != null) {
                 reloadAfterImport()
                 emit(result.messageOr(UiMessage("settings.toast.restoreSuccess")))
@@ -1579,37 +1605,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return file.takeIf { it.path == root.path || it.path.startsWith(rootPath) }
     }
 
-    // ─── Demo-Daten (Port von DataSettings.handleConfirmDemoData) ──
-
-    fun loadDemoData() {
-        viewModelScope.launch {
-            try {
-                val entries = generateDemoEntries()
-                sync.replaceLocalData { db.replaceFullSnapshot(
-                    ImportSnapshot(
-                        entries = entries,
-                        userData = DEMO_USER.toJson(),
-                        workCodes = DEMO_WORK_CODES,
-                    ),
-                ) }
-                runCatching { db.settingsDao().delete("last_code") }
-                reloadAfterImport()
-                emit(UiMessage("settings.data.toast.demoLoaded"))
-            } catch (_: Exception) {
-                emit(UiMessage("settings.toast.demoLoadFailed"))
-            }
-        }
+    // The guest session has no repository, file handle, credentials or background work.
+    // Keep the entire real screen (including onboarding) intact underneath it.
+    fun openDemo() {
+        if (_state.value.demo != null) return
+        val session = DemoSession()
+        _state.update { it.copy(demo = session) }
     }
+
+    fun leaveDemo() { _state.update { it.copy(demo = null) } }
 
     // ─── App-Tour (Port von useAppState-Tour-Handling) ───────
-
-    private suspend fun maybeStartTour() {
-        val seen = settings.getString(TOUR_SEEN_KEY) == "1"
-        if (!seen) {
-            kotlinx.coroutines.delay(350)
-            _state.update { it.copy(showTour = true) }
-        }
-    }
 
     fun closeTour() {
         _state.update { it.copy(showTour = false) }
@@ -1957,7 +1963,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onPdfArchiveTargetsChanged() {
         viewModelScope.launch {
             if (allEntries.isEmpty()) return@launch
-            pdfArchive.performRun(pdfArchiveData(), source = "target-change", force = true, rewrite = true)
+            archiveIfReviewed(source = "target-change", force = true, rewrite = true)
         }
     }
 
@@ -2125,7 +2131,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!_state.value.loading) {
                 // force umgeht nur die Einmal-pro-Tag-Sperre; der Monats-Hash
                 // verhindert weiterhin unnötige PDF-Neuschreibvorgänge.
-                pdfArchive.performRun(pdfArchiveData(), source = "data-change", force = true)
+                archiveIfReviewed(source = "data-change", force = true)
             }
         }
     }
@@ -2146,12 +2152,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         return try {
-            val token = googleDrive.authorize(GoogleDriveManager.SCOPE_APPDATA)
             val sections = backupRepo.collectSections()
             if (sections.entries.isEmpty()) {
                 emit(UiMessage("toasts.autoBackup.noData", tone = UiMessageTone.WARNING))
                 return false
             }
+            val token = googleDrive.authorize(GoogleDriveManager.SCOPE_APPDATA)
             val payload = backupRepo.createBackupPayload(note = "eStundnzettl Drive-Check", sections = sections)
             val content = backupRepo.toFileContent(payload)
             googleDrive.uploadOrUpdateBackup(
@@ -2172,6 +2178,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             true
+        } catch (_: DemoReviewPending) {
+            emit(UiMessage("demo.backupPaused", tone = UiMessageTone.WARNING))
+            false
         } catch (error: Exception) {
             val reconnect = googleDriveFailureNeedsReconnect(error)
             val described = describeGoogleDriveError(error)
@@ -2449,42 +2458,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         updateOnboarding { it.copy(step = 6, restoreChoices = emptyList()) }
     }
 
-    /** "Nur mal reinschnuppern (Demo)" — Port von handleDemoMode. */
-    fun onboardingDemoMode() {
-        viewModelScope.launch {
-            try {
-                val demoLocale = getLocale("at")
-                val demoConfig = getDefaultCalculationConfig(demoLocale, DEMO_USER.workDays)
-                    .copy(vacationCarryoverDays = 3)
-
-                sync.replaceLocalData { db.replaceFullSnapshot(
-                    ImportSnapshot(
-                        entries = generateDemoEntries(),
-                        userData = DEMO_USER.toJson(),
-                        workCodes = DEMO_WORK_CODES,
-                    ),
-                ) }
-                runCatching {
-                    settings.setLocaleId("at")
-                    settings.setCalculationConfig(demoConfig)
-                }
-
-                loadSettings()
-                reloadAfterImport()
-                _state.update {
-                    it.copy(
-                        onboarding = OnboardingUiState(active = false),
-                        view = "dashboard",
-                    )
-                }
-                emit(UiMessage("onboarding.toast.demoLoaded"))
-                maybeStartTour()
-            } catch (_: Exception) {
-                emit(UiMessage("settings.toast.demoLoadFailed"))
-            }
-        }
-    }
-
     fun onboardingBack() {
         updateOnboarding { it.copy(step = if (it.step == 7) 6 else 0, restoreData = null) }
     }
@@ -2657,7 +2630,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onboardingFinish() {
         val backup = _state.value.onboarding.restoreData ?: return
         viewModelScope.launch {
-            val result = sync.replaceLocalData { backupRepo.apply(backup, "ALL") }
+            val result = sync.restoreBackup(hasEntries = backup.entries.isNotEmpty()) { backupRepo.apply(backup, "ALL") }
             if (result == null) {
                 emit(UiMessage("onboarding.toast.restoreError"))
                 return@launch

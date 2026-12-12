@@ -3,11 +3,18 @@ package com.estundnzettl.app.data.sync
 import androidx.room.withTransaction
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
+import com.estundnzettl.app.data.db.DemoReview
+import com.estundnzettl.app.data.db.possibleDemo
+import com.estundnzettl.app.data.db.reviewKey
+import com.estundnzettl.app.data.db.refreshDemoReview
+import com.estundnzettl.app.data.db.separateIds
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
+
+internal class DemoSyncPaused : IllegalStateException("Legacy example needs local review")
 
 data class SyncHistoryItem(
     val entryId: Long,
@@ -26,7 +33,42 @@ class EntrySyncLedger(private val db: AppDatabase) {
         val words = historyText()
         captureLocal(words)
         reconcileOverlaps(words)
-        dao.pending().associate { it.id to checkNotNull(it.pendingPayload) }
+        // Old offline clients may have staged immutable mixed batches. Do not edit them,
+        // acknowledge them or publish any dependent revisions until the originals are safe.
+        val approvals = db.demoReviewDao().all().filter { it.state == DemoReview.REAL }.associateBy { it.entryId }
+        dao.pending().associate { batch ->
+            val body = checkNotNull(batch.pendingPayload)
+            for (revision in entryJson.decodeFromString<EntryBatch>(body).revisions) {
+                val row = revision.value?.toRow(revision.entryId) ?: continue
+                if (row.possibleDemo() && approvals[row.id]?.fingerprint != row.reviewKey()) throw DemoSyncPaused()
+            }
+            batch.id to body
+        }
+    }
+
+    /** Also runs offline for paused, upgraded and never-bound installations. Do not seed a journal. */
+    internal suspend fun inspectDemoRows(replan: Boolean = true) = db.withTransaction {
+        if (db.refreshDemoReview().isNotEmpty() && replan && dao.hasVersions()) reconcileOverlaps(historyText())
+    }
+
+    /** A local display/booking decision, not a deletion or a change to the cloud protocol. */
+    internal suspend fun reviewDemo(shown: List<DemoReview>, real: Boolean) = db.withTransaction {
+        require(shown.isNotEmpty() && (!real || shown.size == 1))
+        val current = db.refreshDemoReview().associateBy { it.entryId }
+        check(shown.all { current[it.entryId] == it }) { "Review changed" }
+        if (real) {
+            val id = shown.single().entryId
+            val row = db.demoReviewDao().range(id, id).single()
+            // Without a synced baseline a second overlapping booking would count twice.
+            val span = row.syncValue().span()
+            if (span != null && dao.visible(id) == null) {
+                check(db.entryDao().getAll().none { it.id != id && it.syncValue().span()?.overlaps(span) == true }) {
+                    "Review overlapping hours first"
+                }
+            }
+        }
+        for (review in shown) db.demoReviewDao().put(review.copy(state = if (real) DemoReview.REAL else DemoReview.SEPARATE))
+        if (dao.hasVersions()) reconcileOverlaps(historyText())
     }
 
     suspend fun knownBatchIds(): Set<String> = dao.confirmedIds().toSet()
@@ -80,6 +122,14 @@ class EntrySyncLedger(private val db: AppDatabase) {
             // Insert first, then consume parents: ancestors and descendants may be listed in ANY order.
             dao.insertVersions(fresh.map { (version, r) -> r.asNode(version) })
             consume(fresh.values.flatMap { it.parents }.distinct())
+        }
+        // A quarantined import was deliberately NOT seeded. An unrelated old replica may
+        // reuse that ID; never overwrite the unseeded local row (or turn it into a deletion).
+        val separate = db.demoReviewDao().all().separateIds()
+        for (id in fresh.values.map { it.entryId }.distinct().filter { it in separate }) {
+            if (dao.visible(id) != null) continue
+            val saved = db.demoReviewDao().range(id, id).single().syncValue()
+            if (dao.heads(id).any { it.value == null || decodeValue(it.value) != saved }) throw DemoSyncPaused()
         }
         projectChanges(fresh.values.map { it.entryId }, decisions, words, unread = true)
         if (newReceipts.isNotEmpty()) dao.insertBatches(newReceipts)
@@ -181,6 +231,7 @@ class EntrySyncLedger(private val db: AppDatabase) {
 
     /** Discover inserts/edits/deletes (including the pre-existing local seed) in one snapshot. */
     private suspend fun captureLocal(words: HistoryText) {
+        val separate = db.refreshDemoReview().separateIds()
         val prior = dao.visible().associateBy { it.entryId }
         val current = dao.storedEntries().associateBy { it.id }
         val held = dao.holds().mapTo(mutableSetOf()) { it.heldId }
@@ -188,6 +239,7 @@ class EntrySyncLedger(private val db: AppDatabase) {
         for (id in prior.keys + current.keys) {
             val before = prior[id]
             check(before?.head != false) { "Invalid local sync projection" }
+            if (id in separate) continue // raw rows stay present; exclusion is never a tombstone
             if (id in held && id !in current) {
                 // A missing projection is not a request to destroy a held original. Repair it
                 // locally; NEVER upload a tombstone for a row withheld from normal forms.
@@ -213,7 +265,10 @@ class EntrySyncLedger(private val db: AppDatabase) {
     }
 
     private suspend fun reconcileOverlaps(words: HistoryText) {
-        val selected = dao.visible().associateBy { it.entryId }
+        // Inspect the final projected values before releasing any holds. Existing real
+        // shifts that used to lose to smaller example IDs become bookable again atomically.
+        val separate = db.refreshDemoReview().separateIds()
+        val selected = dao.visible().filterNot { it.entryId in separate }.associateBy { it.entryId }
         val attached = dao.attachedIds().toSet()
         val spans = selected.mapNotNull { (id, row) -> row.value?.let { decodeValue(it).span() }?.let { id to it } }.toMap()
         val planned = planHolds(spans, attached)
@@ -249,6 +304,7 @@ class EntrySyncLedger(private val db: AppDatabase) {
             val words = historyText()
             captureLocal(words)
             reconcileOverlaps(words)
+            if (entryId in db.demoReviewDao().all().separateIds()) return@withTransaction "Review separate entry first"
             if (version.startsWith("overlap:")) return@withTransaction resolveOverlap(entryId, version, words)
             val heads = dao.heads(entryId)
             val choice = choices(heads)[version] ?: return@withTransaction "Conflict changed; review its current versions"

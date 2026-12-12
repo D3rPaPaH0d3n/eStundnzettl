@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.estundnzettl.app.MainViewModel
+import com.estundnzettl.app.data.demoCount
 import com.estundnzettl.app.UiMessageTone
 import com.estundnzettl.app.OnboardingUiState
 import com.estundnzettl.app.R
@@ -168,7 +169,7 @@ private fun WelcomeStep(viewModel: MainViewModel) {
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable { viewModel.onboardingDemoMode() }
+                .clickable { viewModel.openDemo() }
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Icon(
@@ -679,6 +680,8 @@ private fun SummaryStep(viewModel: MainViewModel, ob: OnboardingUiState) {
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                 )
+                if (restore.demoCount > 0) Text(t.t("demo.importHint", "count" to restore.demoCount),
+                    color = colors.danger, fontSize = 13.sp)
                 formatTimestamp(restore.timestamp)?.let { stamp ->
                     Text(stamp, color = colors.textMuted, fontSize = 11.sp)
                 }

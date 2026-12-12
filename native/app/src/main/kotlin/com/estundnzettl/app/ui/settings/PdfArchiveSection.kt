@@ -301,6 +301,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
                     try {
                         val res = viewModel.runPdfArchiveNow()
                         when {
+                            res.reason == "demo-review" -> toast(t.t("demo.archivePaused"))
                             !res.ok -> toast(
                                 t.t(
                                     "settings.pdfArchive.toast.notRun",

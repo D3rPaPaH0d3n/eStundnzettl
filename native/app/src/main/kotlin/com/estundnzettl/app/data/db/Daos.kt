@@ -15,7 +15,8 @@ import kotlinx.coroutines.flow.Flow
 
 // Dashboard, reports, timer/defaults and ordinary forms see only booked entries. The raw
 // original (including local attachment links) survives unchanged until an explicit decision.
-private const val BOOKED = "id NOT IN (SELECT heldId FROM entry_sync_holds)"
+private const val SEPARATE = "(SELECT entryId FROM demo_review WHERE state != 'real')"
+private const val BOOKED = "id NOT IN (SELECT heldId FROM entry_sync_holds) AND id NOT IN " + SEPARATE
 
 @Dao
 interface EntryDao {
@@ -134,13 +135,13 @@ interface AttachmentDao {
     @Query("SELECT * FROM attachments WHERE entryId = :entryId ORDER BY createdAt ASC")
     suspend fun getForEntry(entryId: Long): List<AttachmentRow>
 
-    @Query("SELECT * FROM attachments")
+    @Query("SELECT * FROM attachments WHERE entryId NOT IN " + SEPARATE)
     suspend fun getAll(): List<AttachmentRow>
 
     // An attachment picker can return AFTER a sync choice retired its entry. Protect the
     // existence check and write in the same transaction. The caller removes its new temporary
     // file on failure. Snapshot imports deliberately use the separate bulk path below.
-    @Query("SELECT EXISTS(SELECT 1 FROM entry_sync_versions WHERE entryId = :id AND visible = 1) " +
+    @Query("SELECT :id IN " + SEPARATE + " OR EXISTS(SELECT 1 FROM entry_sync_versions WHERE entryId = :id AND visible = 1) " +
         "AND NOT EXISTS(SELECT 1 FROM entries WHERE id = :id AND " + BOOKED + ")")
     suspend fun isUnbookedSyncEntry(id: Long): Boolean
 

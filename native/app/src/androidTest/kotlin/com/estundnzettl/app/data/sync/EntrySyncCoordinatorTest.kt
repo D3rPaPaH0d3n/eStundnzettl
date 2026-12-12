@@ -9,6 +9,7 @@ import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.EntryRow
+import com.estundnzettl.app.data.db.reviewKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -48,6 +49,35 @@ class EntrySyncCoordinatorTest {
         } finally { db.close(); host.deleteSharedPreferences(name) }
     }
 
+    @Test fun settingsOnlyRestorePausesButDoesNotRebookHiddenOriginalsOrLoseTheStartCopy() = runBlocking {
+        val host = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "partial-${UUID.randomUUID()}"
+        val dir = File(host.cacheDir, name).apply { mkdir() }
+        val ctx = object : ContextWrapper(host) {
+            override fun getNoBackupFilesDir() = dir
+            override fun getSharedPreferences(n: String, mode: Int) = host.getSharedPreferences(name, mode)
+        }
+        val db = Room.inMemoryDatabaseBuilder(ctx, AppDatabase::class.java).build()
+        try {
+            val row = EntryRow(613, date = "2042-06-11", start = "10:05", end = "14:20", netDuration = 255)
+            db.entryDao().insertAll(listOf(row, row.copy(id = 614)))
+            val sync = EntrySyncCoordinator(ctx, db, { _, _ -> "synthetic" }, { _, _, _ -> error("no network") },
+                object : EntrySyncSchedule {
+                    override fun schedule(context: Context) = Unit
+                    override fun request(context: Context, afterEdit: Boolean) = Unit
+                    override fun cancel(context: Context) = Unit
+                })
+            sync.enable("drive")
+            val ledger = EntrySyncLedger(db)
+            val pending = ledger.prepare(); val copy = sync.safetyCopyText()
+            val holds = db.entrySyncDao().holds(); assertEquals(1, holds.size); assertNotNull(copy)
+            sync.restoreBackup(hasEntries = false) { SettingsRepository(db.settingsDao()).setString("theme", "light") }
+            assertEquals("", sync.provider.value); assertEquals(holds, db.entrySyncDao().holds())
+            assertEquals(listOf(row), db.entryDao().getAll()); assertEquals(pending, ledger.prepare())
+            sync.enable("drive"); assertEquals(copy, sync.safetyCopyText()); assertEquals(2, sync.preSyncFingerprints()?.size)
+        } finally { db.close(); host.deleteSharedPreferences(name); dir.deleteRecursively() }
+    }
+
     @Test fun offByDefaultPausesOnReplacementAndNeverSendsToAnotherAccount() = runBlocking {
         val host = InstrumentationRegistry.getInstrumentation().targetContext
         val name = "sync-test-${UUID.randomUUID()}"
@@ -80,6 +110,12 @@ class EntrySyncCoordinatorTest {
             val backups = BackupRepository(db, SettingsRepository(db.settingsDao()))
             val snapshot = backups.analyze(checkNotNull(sync.safetyCopyText()))
             assertEquals(480, snapshot.entries.single().netDuration)
+            assertEquals(mapOf(row.id to row.reviewKey()), sync.preSyncFingerprints())
+            val saved = File(dir, "entries-before-sync.json")
+            val originalCopy = saved.readText()
+            saved.writeText(originalCopy.replace("480", "481"))
+            assertNull(sync.preSyncFingerprints())
+            saved.writeText(originalCopy)
             assertTrue(cloud.isEmpty()); assertTrue(sync.runOnce()); val original = cloud.toMap()
             val completed = sync.lastSuccess.value
             assertTrue(completed > 0)
@@ -92,6 +128,7 @@ class EntrySyncCoordinatorTest {
             // Bulk local replacement must not publish the missing row as a deletion after resuming.
             sync.replaceLocalData { db.entryDao().deleteAll() }
             assertEquals(0L, sync.lastSuccess.value)
+            assertNotNull(sync.safetyCopyText()); assertNull(sync.preSyncFingerprints())
             assertEquals("", sync.provider.value); assertTrue(sync.runOnce()); assertEquals(original, cloud)
             account = "A"; sync.enable("drive"); assertTrue(sync.runOnce()); assertEquals(row, db.entryDao().getById(7))
             assertEquals(original, cloud)

@@ -3,7 +3,10 @@ package com.estundnzettl.app.data.sync
 import android.content.Context
 import android.util.AtomicFile
 import com.estundnzettl.app.data.BackupRepository
-import com.estundnzettl.app.data.EntriesRepository
+import com.estundnzettl.app.data.db.DemoReview
+import com.estundnzettl.app.data.db.reviewKey
+import com.estundnzettl.app.data.toRow
+import com.estundnzettl.app.data.toDomain
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.core.backup.BackupIntegrity
@@ -35,11 +38,19 @@ class EntrySyncCoordinator internal constructor(
     val lastSuccess = _lastSuccess.asStateFlow()
     private val ledger = EntrySyncLedger(db)
     val history get() = ledger.observeHistory()
+    val demoItems get() = db.demoReviewDao().observe()
+
+    internal suspend fun reviewDemo(items: List<DemoReview>, real: Boolean) = lock.withLock {
+        ledger.reviewDemo(items, real)
+        if (real) request(afterEdit = true)
+    }
     private val settings = SettingsRepository(db.settingsDao())
     private val safetyCopy get() = AtomicFile(File(context.noBackupFilesDir, "entries-before-sync.json"))
 
     suspend fun scheduleAtOpen() = withContext(Dispatchers.IO) {
         lock.withLock {
+            // A rebase interrupted by process death can still refer to the replaced dataset.
+            ledger.inspectDemoRows(replan = !config.getBoolean("rebase", false))
             // A v4 preview may already have booked both rows. Inspect its actual journal once
             // on upgrade, even if the device is offline or the account is paused. Never seed
             // an unbound device, send anything here or resurrect a replica awaiting replacement.
@@ -94,7 +105,8 @@ class EntrySyncCoordinator internal constructor(
 
     private suspend fun createRecoveryCopy() {
         // Only entries are ever replaced by sync. Preserve precisely those in a normal v7 import file.
-        val entries = EntriesRepository(db).getAll()
+        // Recovery evidence includes quarantined originals; a normal backup never does.
+        val entries = db.entrySyncDao().storedEntries().map { it.toDomain() }
         val backups = BackupRepository(db, settings)
         val body = backups.toFileContent(backups.createBackupPayload(note = "Before device sync", sections = BackupSections(entries = entries)))
         val file = safetyCopy
@@ -113,6 +125,21 @@ class EntrySyncCoordinator internal constructor(
         catch (_: java.io.FileNotFoundException) { null }
     }
 
+    /** Only compare against the current binding. A reset can intentionally retain an older
+     * safety file for export. Never label that file as evidence for the next restore. */
+    internal suspend fun preSyncFingerprints(): Map<Long, String>? = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (!config.contains("account") || config.getBoolean("rebase", false)) return@withLock null
+            try {
+                val body = safetyCopyText() ?: return@withLock null
+                val analysis = BackupRepository(db, settings).analyze(body)
+                if (!analysis.valid || analysis.integrity != BackupIntegrity.VERIFIED) return@withLock null
+                analysis.entries.map { it.toRow() }.associate { it.id to it.reviewKey() }
+            } catch (e: CancellationException) { throw e }
+              catch (_: Exception) { null }
+        }
+    }
+
     suspend fun disable() = withContext(Dispatchers.IO) {
         if (provider.value.isNotEmpty()) scheduler.cancel(context)
         lock.withLock { pauseLocked() }
@@ -124,6 +151,16 @@ class EntrySyncCoordinator internal constructor(
         _provider.value = ""
         _status.value = "idle"
         scheduler.cancel(context)
+    }
+
+    /** A settings-only import still pauses the device, but cannot retire unresolved
+     * comparisons, forget its account, discard the outbox or replace the start copy. */
+    internal suspend fun <T> restoreBackup(hasEntries: Boolean, block: suspend () -> T): T {
+        if (hasEntries) return replaceLocalData(block = block)
+        return lock.withLock {
+            withContext(Dispatchers.IO) { pauseLocked() }
+            block()
+        }
     }
 
     /** Local restore/reset is not a request to delete everyone else's hours. Fence running jobs too. */
@@ -173,6 +210,8 @@ class EntrySyncCoordinator internal constructor(
                 true
             } catch (e: CancellationException) {
                 _status.value = "pending"; throw e
+            } catch (_: DemoSyncPaused) {
+                _status.value = "review"; true
             } catch (_: SecurityException) {
                 _status.value = "auth"; true
             } catch (_: Exception) {

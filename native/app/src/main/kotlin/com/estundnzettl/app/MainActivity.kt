@@ -50,6 +50,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import com.estundnzettl.app.data.BackupRepository
+import com.estundnzettl.app.data.demoCount
+import com.estundnzettl.app.data.DemoReviewPending
 import com.estundnzettl.app.data.CrashRecoveryStore
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.ui.AppConfirmDialog
@@ -281,7 +283,10 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .imePadding(),
                 ) {
-                    if (state.onboarding.active) {
+                    val demo = state.demo
+                    if (demo != null) {
+                        com.estundnzettl.app.ui.DemoScreen(demo, state.language, viewModel::leaveDemo)
+                    } else if (state.onboarding.active) {
                         OnboardingScreen(viewModel)
                     } else {
                         MainScreen(viewModel)
@@ -407,7 +412,7 @@ private fun SettingsRoute(viewModel: MainViewModel, chapter: SetupChapter? = nul
                 }.onSuccess {
                     viewModel.showRawMessage("✅ " + t.t("settings.backup.export"))
                 }.onFailure {
-                    viewModel.showRawMessage(t.t("settings.toast.fileReadError"))
+                    viewModel.showRawMessage(t.t(if (it is DemoReviewPending) "demo.backupPaused" else "settings.toast.fileReadError"))
                 }
             }
         }
@@ -434,7 +439,11 @@ private fun SettingsRoute(viewModel: MainViewModel, chapter: SetupChapter? = nul
     SettingsScreen(
         viewModel = viewModel,
         chapter = chapter,
-        onExportBackup = { exportLauncher.launch(BackupRepository.FILENAME) },
+        onExportBackup = {
+            if (viewModel.demoItems.value.any { it.review.state == com.estundnzettl.app.data.db.DemoReview.PENDING }) {
+                viewModel.showRawMessage(t.t("demo.backupPaused"), UiMessageTone.WARNING)
+            } else exportLauncher.launch(BackupRepository.FILENAME)
+        },
         onImportBackup = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
     )
 }
@@ -519,6 +528,10 @@ private fun MainScreen(viewModel: MainViewModel) {
                     onOpenSettings = { viewModel.setView("settings") },
                     onOpenReport = { viewModel.setView("report") },
                 )
+            }
+
+            if (state.view == "dashboard" || state.view == "settings") {
+                com.estundnzettl.app.ui.DemoReviewBar(viewModel, settings = state.view == "settings")
             }
 
             // Update-Hinweis für Sideload-Installationen (GitHub-Release)
@@ -652,7 +665,9 @@ private fun MainScreen(viewModel: MainViewModel) {
                 title = { Text(t.t("modals.importConflict.title")) },
                 text = {
                     Column {
-                        Text(
+                        if (pending.demoCount > 0) Text(t.t("demo.importHint", "count" to pending.demoCount))
+                        if (pending.entryCount > 0 && viewModel.demoItems.value.isNotEmpty()) Text(t.t("demo.replaceHint"), color = colors.danger)
+                        if (pending.hasSettings) Text(
                             t.t("modals.importConflict.description")
                                 .replace("<b>", "").replace("</b>", ""),
                         )
@@ -674,9 +689,9 @@ private fun MainScreen(viewModel: MainViewModel) {
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
+                    if (pending.hasSettings) TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
                         Text(t.t("modals.importConflict.entriesOnly"))
-                    }
+                    } else TextButton(onClick = viewModel::cancelImport) { Text(t.t("common.cancel")) }
                 },
             )
         }

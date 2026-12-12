@@ -15,6 +15,10 @@ internal suspend fun exchangeEntries(ledger: EntrySyncLedger, remote: EntrySyncT
         incoming[id] = body
     }
     ledger.integrate(incoming)
+    // A real download of our exact immutable bytes after a lost response is a receipt.
+    // integrate verified every digest; never infer delivery from a listing or a local replay.
+    if (incoming.isNotEmpty()) ledger.acknowledge(incoming.keys)
+    val pending = ledger.prepare() // preflight even legacy outbox bytes before the first publish
     // Keep the SAME remote namespace. A v1 preview sees this immutable, unknown envelope
     // and fails its whole pull before any projection/upload. Fence even an old, otherwise idle
     // history and publish BEFORE retrying any existing immutable v1 outbox payload.
@@ -22,7 +26,6 @@ internal suspend fun exchangeEntries(ledger: EntrySyncLedger, remote: EntrySyncT
         remote.publish(OVERLAP_FENCE_ID, overlapFence)
         ledger.integrate(mapOf(OVERLAP_FENCE_ID to overlapFence))
     }
-    val pending = ledger.prepare()
     for ((id, body) in pending) {
         remote.publish(id, body)
         ledger.acknowledge(setOf(id))

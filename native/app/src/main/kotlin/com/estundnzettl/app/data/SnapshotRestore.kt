@@ -5,6 +5,7 @@ import com.estundnzettl.app.data.db.refreshDemoReview
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.AttachmentLabelRow
 import com.estundnzettl.app.data.db.SettingRow
+import com.estundnzettl.core.backup.PdfDeliverySettings
 import com.estundnzettl.core.model.Attachment
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.WorkCode
@@ -30,6 +31,7 @@ data class ImportSnapshot(
     val locale: String? = null,
     /** Validiertes Theme (Settings-Key "theme"). */
     val theme: String? = null,
+    val pdfDelivery: PdfDeliverySettings? = null,
 )
 
 suspend fun AppDatabase.replaceFullSnapshot(snapshot: ImportSnapshot) {
@@ -73,6 +75,9 @@ suspend fun AppDatabase.replaceFullSnapshot(snapshot: ImportSnapshot) {
 
         snapshot.theme?.let { theme ->
             settingsDao().put(SettingRow("theme", JsonPrimitive(theme).toString()))
+        }
+        snapshot.pdfDelivery?.let { delivery ->
+            settingsDao().put(SettingRow(SettingsRepository.Keys.PDF_DELIVERY, delivery.toJson().toString()))
         }
     }
 }

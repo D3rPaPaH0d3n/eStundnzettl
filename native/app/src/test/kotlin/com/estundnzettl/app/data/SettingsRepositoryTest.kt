@@ -42,7 +42,7 @@ class SettingsRepositoryTest {
     }
 }
 
-private class RecordingSettingsDao : SettingsDao {
+internal class RecordingSettingsDao : SettingsDao {
     val values = linkedMapOf<String, String>()
     var putCalls = 0
     var putAllCalls = 0

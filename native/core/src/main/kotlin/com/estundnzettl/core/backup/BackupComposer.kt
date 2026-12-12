@@ -35,6 +35,7 @@ data class BackupSections(
     val calculationConfig: JsonElement? = null,
     val locale: String? = null,
     val theme: String? = null,
+    val pdfDelivery: PdfDeliverySettings? = null,
 )
 
 fun EntryId.toJson(): JsonPrimitive = when (this) {
@@ -106,6 +107,7 @@ fun composeBackupPayload(
         put("calculationConfig", sections.calculationConfig ?: JsonNull)
         put("locale", sections.locale?.let { JsonPrimitive(it) } ?: JsonNull)
         put("theme", sections.theme?.let { JsonPrimitive(it) } ?: JsonNull)
+        sections.pdfDelivery?.let { put("pdfDelivery", it.toJson()) }
         put("lastModified", lastModified)
         put("timezone", timezone)
         put("note", note)

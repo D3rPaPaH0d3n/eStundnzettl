@@ -34,17 +34,48 @@ import java.time.YearMonth
 import java.util.Locale as JavaLocale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
+
+internal enum class ArchiveAction { SKIP_TODAY, CHECK_HASH, WRITE }
+
+/** A manual check bypasses the day limit, not a valid, unchanged delivery. */
+internal fun archiveAction(
+    ranToday: Boolean, force: Boolean, rewrite: Boolean, hasEntries: Boolean, receipt: Instant?,
+): ArchiveAction = when {
+    hasEntries && receipt == null -> ArchiveAction.WRITE
+    ranToday && !force -> ArchiveAction.SKIP_TODAY
+    rewrite -> ArchiveAction.WRITE
+    else -> ArchiveAction.CHECK_HASH
+}
+
+/** Null means not selected; an empty local path means the system default folder. */
+internal data class ArchiveTargets(val local: String?, val drive: String?, val nextcloud: Pair<String?, String?>?) {
+    val key = PdfArchiveManager.targetSet(local != null, drive != null, nextcloud != null)
+}
+
+internal fun archiveTargets(values: Map<String, String?>, allowNextcloud: Boolean): ArchiveTargets? = with(values) {
+    if (get(PdfArchiveManager.KEY_ENABLED) != "true") return null
+    ArchiveTargets(
+        local = if (get(PdfArchiveManager.KEY_LOCAL) == "true") {
+            get(LocalBackupFolder.KEY_PDF_TREE_URI) ?: legacyArchiveFolder(true, get(LocalBackupFolder.KEY_TREE_URI))
+        } else null,
+        drive = if (get(PdfArchiveManager.KEY_GDRIVE) == "true") {
+            get(GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL).orEmpty()
+        } else null,
+        nextcloud = if (allowNextcloud && get(PdfArchiveManager.KEY_NEXTCLOUD) == "true") {
+            get(SettingsRepository.Keys.NEXTCLOUD_URL) to get(SettingsRepository.Keys.NEXTCLOUD_USER)
+        } else null,
+    ).takeIf { it.key.isNotEmpty() }
+}
 
 /**
  * Automatisches monatliches PDF-Archiv — Port von useAutoPdfArchive.ts
  * + pdfArchiveTargets.ts (lokales Ziel; Nextcloud/Google Drive folgen
  * mit den Cloud-Backups in Phase 5).
  *
- * Strategie wie im Original: höchstens ein Lauf pro Tag (last_run),
- * bei Monatswechsel wird zuerst der Vormonat finalisiert, und ein
- * Content-Hash pro Monat überspringt Generierung/Schreiben, wenn sich
- * nichts geändert hat.
+ * Finalize the previous month first. The daily and content checks may
+ * suppress a current report only if its destinations have a receipt.
  */
 class PdfArchiveManager(
     private val context: Context,
@@ -71,6 +102,18 @@ class PdfArchiveManager(
             if (drive) append('G')
             if (nextcloud) append('N')
         }
+
+        internal fun receipt(values: Map<String, String?>, targets: String): Instant? {
+            if (targets.isEmpty() || values[KEY_SUCCESS_TARGETS] != targets) return null
+            val timestamp = values[KEY_LAST_SUCCESS] ?: return null
+            return runCatching { Instant.parse(timestamp) }.getOrNull()
+        }
+
+        internal fun hasEntries(entries: List<Entry>, month: YearMonth = YearMonth.now()): Boolean {
+            val prefix = "$month-"
+            return entries.any { it.date.startsWith(prefix) }
+        }
+
         const val KEY_LAST_MONTH = "pdf_archive_last_month"
         const val KEY_FAIL_COUNT = "pdf_archive_fail_count"
         const val KEY_LAST_ERROR = "pdf_archive_last_error"
@@ -108,6 +151,13 @@ class PdfArchiveManager(
     ) {
         val anyOk: Boolean get() = results.any { it.ok }
         val errors: List<TargetResult> get() = results.filter { !it.ok }
+
+        internal fun deliveredTo(targets: String): Boolean = !skipped && targets.isNotEmpty() &&
+            results.size == targets.length && results.all { it.ok } && targetSet(
+                local = results.any { it.target == "local" },
+                drive = results.any { it.target == "gdrive" },
+                nextcloud = results.any { it.target == "nextcloud" },
+            ) == targets
     }
 
     data class RunOutcome(
@@ -124,12 +174,21 @@ class PdfArchiveManager(
     private val isRunning = MutableStateFlow(false)
     val running = isRunning.asStateFlow()
 
-    private fun todayStr(): String = LocalDate.now().toString()
+    // Include the actual folder/accounts, not just the switches: a destination
+    // can change while a PDF is being rendered or uploaded.
+    private suspend fun archiveSettings() = settings.observeValues(listOf(
+        KEY_ENABLED, KEY_LOCAL, KEY_GDRIVE, KEY_NEXTCLOUD, KEY_LAST_RUN, KEY_LAST_MONTH,
+        KEY_LAST_SUCCESS, KEY_SUCCESS_TARGETS, KEY_FAIL_COUNT,
+        LocalBackupFolder.KEY_PDF_TREE_URI, LocalBackupFolder.KEY_TREE_URI,
+        GoogleDriveManager.KEY_PDF_ACCOUNT_EMAIL, SettingsRepository.Keys.NEXTCLOUD_URL,
+        SettingsRepository.Keys.NEXTCLOUD_USER,
+    )).first()
 
-    private fun monthStr(date: LocalDate = LocalDate.now()): String =
-        "%04d-%02d".format(date.year, date.monthValue)
-
-    private suspend fun readString(key: String): String = settings.getString(key) ?: ""
+    private suspend fun stillSelected(targets: ArchiveTargets): Boolean {
+        val values = archiveSettings()
+        val allowNextcloud = values[KEY_NEXTCLOUD] == "true" && settings.getUserData()?.simpleMode == false
+        return archiveTargets(values, allowNextcloud) == targets
+    }
 
     // ─── Ein Monat (Port von runForMonth) ───────────────────────────
 
@@ -137,11 +196,10 @@ class PdfArchiveManager(
         data: Data,
         year: Int,
         month: Int,
-        localTarget: Boolean,
-        nextcloudTarget: Boolean,
-        gdriveTarget: Boolean,
+        targets: ArchiveTargets,
         rewrite: Boolean,
-    ): MonthResult {
+        updates: MutableMap<String, JsonPrimitive>,
+    ): MonthResult? {
         val ym = "%04d-%02d".format(year, month)
         val filename = buildArchiveFilename(year, month, data.userData)
         val currentDate = LocalDate.now()
@@ -171,28 +229,31 @@ class PdfArchiveManager(
             return MonthResult(ym, skipped = true, filename = filename)
         }
 
-        val monthEntries = filterEntriesForMonth(data.entries, year, month)
-        if (monthEntries.isEmpty() && prevHash == null) {
+        if (prevHash.isNullOrEmpty() && !hasEntries(data.entries, YearMonth.of(year, month))) {
             return MonthResult(ym, skipped = true, filename = filename)
         }
 
-        // A target change invalidates the previous delivery receipt even if the new write fails.
+        // A failed rewrite must not leave the old hash eligible for a later skip.
         if (rewrite && prevHash != null) settings.setString(key, "")
         val bytes = generateMonthlyPdf(data, year, month, currentDate, overtimeAccount, vacationBalance)
 
         val results = ArrayList<TargetResult>()
-        if (localTarget) results.add(writeLocalArchive(filename, bytes))
-        // The user may have switched mode while the PDF was being rendered.
-        if (nextcloudTarget && settings.getUserData()?.simpleMode == false) {
+        if (targets.local != null) {
+            if (!stillSelected(targets)) return null
+            results.add(writeLocalArchive(filename, bytes))
+        }
+        if (targets.nextcloud != null) {
+            if (!stillSelected(targets)) return null
             results.add(uploadNextcloudArchive(filename, bytes))
         }
-        if (gdriveTarget) results.add(uploadGDriveArchive(filename, bytes))
-
-        if (results.isNotEmpty() && results.all { it.ok }) {
-            settings.setString(key, newHash)
+        if (targets.drive != null) {
+            if (!stillSelected(targets)) return null
+            results.add(uploadGDriveArchive(filename, bytes))
         }
 
-        return MonthResult(ym, skipped = false, filename = filename, results = results)
+        val result = MonthResult(ym, skipped = false, filename = filename, results = results)
+        if (result.deliveredTo(targets.key)) updates[key] = JsonPrimitive(newHash)
+        return result
     }
 
     /**
@@ -363,70 +424,65 @@ class PdfArchiveManager(
             return RunOutcome(ok = false, reason = "already-running")
         }
         try {
-            val enabled = settings.getBoolean(KEY_ENABLED)
-            if (!enabled) {
-                Log.i(TAG, "performRun ($source) — nicht aktiv, skip.")
-                return RunOutcome(ok = false, reason = "disabled")
-            }
-            val localTarget = settings.getBoolean(KEY_LOCAL)
-            val nextcloudTarget = data.userData?.simpleMode == false && settings.getBoolean(KEY_NEXTCLOUD)
-            val gdriveTarget = settings.getBoolean(KEY_GDRIVE)
-            if (!localTarget && !nextcloudTarget && !gdriveTarget) {
-                return RunOutcome(ok = false, reason = "disabled")
-            }
+            val values = archiveSettings()
+            val targets = archiveTargets(values, data.userData?.simpleMode == false)
+                ?: return RunOutcome(ok = false, reason = "disabled")
+            if (data.userData == null) return RunOutcome(ok = false, reason = "no-data")
 
-            if (!force && readString(KEY_LAST_RUN) == todayStr()) {
+            val now = LocalDate.now()
+            val currentYM = YearMonth.from(now)
+            val hasEntries = hasEntries(data.entries, currentYM)
+            val action = archiveAction(values[KEY_LAST_RUN] == now.toString(), force, rewrite,
+                hasEntries, receipt(values, targets.key))
+            if (action == ArchiveAction.SKIP_TODAY) {
                 Log.i(TAG, "performRun ($source) — heute bereits gelaufen, skip.")
                 return RunOutcome(ok = false, reason = "already-today")
             }
 
-            if (data.userData == null) {
-                return RunOutcome(ok = false, reason = "no-data")
-            }
-
             isRunning.value = true
-            val now = LocalDate.now()
-            val currentYM = monthStr(now)
-            val lastYM = readString(KEY_LAST_MONTH)
+            val lastYM = values[KEY_LAST_MONTH].orEmpty()
             val results = ArrayList<MonthResult>()
+            val updates = mutableMapOf(KEY_LAST_RUN to JsonPrimitive(now.toString()))
 
             // Monats-Übergang: Vormonat finalisieren
-            if (lastYM.isNotEmpty() && lastYM != currentYM) {
+            if (lastYM.isNotEmpty() && lastYM != currentYM.toString()) {
                 val parts = lastYM.split("-").mapNotNull { it.toIntOrNull() }
                 if (parts.size == 2 && parts[0] > 0 && parts[1] in 1..12) {
                     Log.i(TAG, "Monats-Übergang erkannt: finalisiere $lastYM")
                     results.add(
-                        runForMonth(data, parts[0], parts[1], localTarget, nextcloudTarget, gdriveTarget, rewrite),
+                        runForMonth(data, parts[0], parts[1], targets, rewrite, updates)
+                            ?: return RunOutcome(ok = false, reason = "targets-changed"),
                     )
                 }
             }
 
             // Aktueller Monat
-            results.add(
-                runForMonth(data, now.year, now.monthValue, localTarget, nextcloudTarget, gdriveTarget, rewrite),
-            )
+            val current = runForMonth(data, now.year, now.monthValue, targets, action == ArchiveAction.WRITE, updates)
+                ?: return RunOutcome(ok = false, reason = "targets-changed")
+            results.add(current)
 
-            // Status-Update
-            settings.setString(KEY_LAST_RUN, todayStr())
-            settings.setString(KEY_LAST_MONTH, currentYM)
-
-            val outcome = RunOutcome(ok = true, results = results)
+            val outcome = RunOutcome(ok = true, results = results, reason = if (hasEntries) null else "no-entries")
+            // Keep a failed month-end report due for the next run.
+            if (results.size == 1 || results.first().errors.isEmpty()) {
+                updates[KEY_LAST_MONTH] = JsonPrimitive(currentYM.toString())
+            }
             if (outcome.anyFailure) {
-                val current = readString(KEY_FAIL_COUNT).toIntOrNull() ?: 0
+                val count = values[KEY_FAIL_COUNT]?.toIntOrNull() ?: 0
                 val msg = results.flatMap { r -> r.errors.map { "${it.target}: ${it.error}" } }
                     .joinToString(" · ")
-                settings.setString(KEY_FAIL_COUNT, (current + 1).toString())
-                settings.setString(KEY_LAST_ERROR, msg)
-            } else if (outcome.anyRealUpload) {
-                // KEY_LAST_RUN is also set for failures and no-ops; never use it as a receipt.
-                settings.setRawBatch(mapOf(
-                    KEY_FAIL_COUNT to JsonPrimitive("0"),
-                    KEY_LAST_ERROR to JsonPrimitive(""),
-                    KEY_LAST_SUCCESS to JsonPrimitive(Instant.now().toString()),
-                    KEY_SUCCESS_TARGETS to JsonPrimitive(targetSet(localTarget, gdriveTarget, nextcloudTarget)),
-                ))
+                updates[KEY_FAIL_COUNT] = JsonPrimitive((count + 1).toString())
+                updates[KEY_LAST_ERROR] = JsonPrimitive(msg)
+            } else if (hasEntries && current.deliveredTo(targets.key)) {
+                // A rollover upload or a no-op cannot certify the current report.
+                updates[KEY_FAIL_COUNT] = JsonPrimitive("0")
+                updates[KEY_LAST_ERROR] = JsonPrimitive("")
+                updates[KEY_LAST_SUCCESS] = JsonPrimitive(Instant.now().toString())
+                updates[KEY_SUCCESS_TARGETS] = JsonPrimitive(targets.key)
             }
-
+            if (results.any { !it.skipped } && !stillSelected(targets)) {
+                return RunOutcome(ok = false, reason = "targets-changed")
+            }
+            settings.setRawBatch(updates)
             return outcome
         } catch (e: Exception) {
             Log.e(TAG, "performRun fehlgeschlagen", e)

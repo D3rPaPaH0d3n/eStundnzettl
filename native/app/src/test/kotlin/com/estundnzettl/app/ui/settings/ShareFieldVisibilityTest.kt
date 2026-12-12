@@ -27,4 +27,12 @@ class ShareFieldVisibilityTest {
             shareFieldVisibility(hasPreferredTarget = true, isEmailTarget = false),
         )
     }
+
+    @Test
+    fun `missing app or previously cleared component does not hide saved mail fields`() {
+        val both = ShareFieldVisibility(showEmail = true, showMessage = true)
+        assertEquals(both, shareFieldVisibility(false, false, unavailable = true))
+        assertEquals(both, shareFieldVisibility(false, false, hasSavedEmail = true))
+        assertEquals(ShareFieldVisibility(false, true), shareFieldVisibility(false, false, hasSavedMessage = true))
+    }
 }

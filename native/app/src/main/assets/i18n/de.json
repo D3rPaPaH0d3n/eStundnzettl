@@ -366,6 +366,7 @@
       "shareWith": "Mit {{app}} senden",
       "directDescription": "Direkt in deiner bevorzugten E-Mail-App öffnen",
       "contactDescription": "Kontakt in der gewählten App aussuchen",
+      "chooseOnce": "Einmalig andere App wählen",
       "longPressHint": "Lang drücken: andere App wählen"
     },
     "noteModal": {
@@ -791,9 +792,9 @@
     },
     "importConflict": {
       "title": "Backup Inhalt prüfen",
-      "description": "Wir haben Daten in diesem Backup gefunden. Da auch <b>Einstellungen</b> (Arbeitszeitmodell) enthalten sind, musst du entscheiden:",
+      "description": "Dieses Backup enthält auch <b>Einstellungen</b>. Was möchtest du übernehmen?",
       "entriesLabel": "Zeiteinträge",
-      "warning": "Achtung: \"Alles importieren\" überschreibt dein aktuelles Arbeitszeitmodell!",
+      "warning": "„Alles importieren“ ersetzt auch die im Backup enthaltenen Einstellungen, etwa Arbeitszeitmodell und PDF-Versand.",
       "importAll": "Alles überschreiben & Importieren",
       "entriesOnly": "Nur Einträge (Einstellungen behalten)"
     }
@@ -803,6 +804,7 @@
       "off": "Aus",
       "choose": "Ziel wählen",
       "pending": "Ausstehend",
+      "archiveEmpty": "Keine Einträge im aktuellen Monat",
       "running": "Läuft …",
       "paused": "Pausiert",
       "error": "Störung",
@@ -1192,6 +1194,7 @@
         "ncNotConnected": "Nextcloud muss zuerst verbunden sein (Karte 'Backup & Export').",
         "gdriveConnectFirst": "Bitte zuerst mit Google Drive verbinden.",
         "archiveDisabled": "PDF-Archiv ist deaktiviert.",
+        "targetsChanged": "Archivziele geändert. Bitte erneut ausführen.",
         "pickTarget": "Bitte mindestens ein Ziel auswählen.",
         "generating": "Erzeuge Monats-PDF …",
         "partiallyFailed": "Teilweise fehlgeschlagen — siehe Details unten",
@@ -1232,6 +1235,8 @@
       "current": "Bevorzugte App: {{app}}",
       "chooseApp": "Versand-App auswählen",
       "changeApp": "Versand-App: {{app}}",
+      "unavailable": "Die gewählte Versand-App ist nicht verfügbar. Deine Vorgaben bleiben gespeichert.",
+      "saveError": "Versandvorgaben konnten nicht gespeichert werden. Bitte prüfe den freien Speicherplatz.",
       "chooseAppTitle": "Womit magst versenden?",
       "noApps": "Keine passende App für PDF-Dateien gefunden.",
       "emailApp": "E-Mail-App",

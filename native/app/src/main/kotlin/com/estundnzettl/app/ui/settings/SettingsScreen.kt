@@ -80,7 +80,8 @@ import com.estundnzettl.app.APP_PLAY_STORE_URL
 import com.estundnzettl.app.BuildConfig
 import com.estundnzettl.app.buildAppRecommendationText
 import com.estundnzettl.app.MainViewModel
-import com.estundnzettl.app.ShareHandoffStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.estundnzettl.app.ui.rememberShareTarget
 import com.estundnzettl.app.ShareTemplateRenderer
 import com.estundnzettl.app.ShareTargetCapabilities
 import com.estundnzettl.app.ShareTargetOption
@@ -192,7 +193,7 @@ fun SettingsScreen(
                 if (classic) EntrySyncSection(viewModel)
                 if (pro && show(SetupChapter.PDF)) CompanyBrandingSection(viewModel)
                 if (show(SetupChapter.PDF)) PdfArchiveSection(viewModel)
-                if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection()
+                if (pro && show(SetupChapter.PDF)) PreferredShareTargetSection(viewModel)
                 if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel, expandedInitially = !classic) }
                 if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
                 if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
@@ -687,82 +688,37 @@ private fun BackupSection(
 // ─── 7. Darstellung ──────────────────────────────────────────
 
 @Composable
-private fun PreferredShareTargetSection() {
+private fun PreferredShareTargetSection(viewModel: MainViewModel) {
     val context = LocalContext.current
     val colors = LocalAppColors.current
     val t = LocalI18n.current
-    val storedPreferredComponent = remember {
-        ShareHandoffStore.preferredComponent(context)
-    }
-    val initialPreferredComponent = remember(storedPreferredComponent) {
-        storedPreferredComponent?.takeIf {
-            ShareTargetCapabilities.isCommunicationTarget(context, it)
-        }
-    }
-    var preferredComponent by remember {
-        mutableStateOf(initialPreferredComponent)
-    }
-    var enabled by rememberSaveable {
-        mutableStateOf(
-            initialPreferredComponent != null && ShareHandoffStore.usePreferredTarget(context),
-        )
-    }
-    var preferredLabel by remember {
-        mutableStateOf(
-            if (initialPreferredComponent != null) {
-                ShareHandoffStore.preferredTargetLabel(context)
-            } else {
-                null
-            },
-        )
-    }
-    LaunchedEffect(storedPreferredComponent, initialPreferredComponent) {
-        if (storedPreferredComponent != null && initialPreferredComponent == null) {
-            ShareHandoffStore.clearPreferredTarget(context)
-            ShareHandoffStore.setUsePreferredTarget(context, false)
-        }
-    }
+    val store = viewModel.pdfDelivery
+    val delivery by store.state.collectAsStateWithLifecycle()
+    val saveFailed by store.saveFailed.collectAsStateWithLifecycle()
+    val preferred = rememberShareTarget(delivery.preferredComponent)
+    val missing = delivery.preferredComponent != null && preferred == null
+    val preferredIsEmail = preferred?.isEmail == true
     var appPickerOpen by remember { mutableStateOf(false) }
     var availableTargets by remember { mutableStateOf(emptyList<ShareTargetOption>()) }
-    val preferredIsEmail = preferredComponent?.let {
-        ShareTargetCapabilities.isEmailTarget(context, it)
-    } == true
+    // Older builds may already have cleared the component, leaving valid fields behind.
     val fieldVisibility = shareFieldVisibility(
-        hasPreferredTarget = preferredComponent != null,
+        hasPreferredTarget = preferred != null,
         isEmailTarget = preferredIsEmail,
+        unavailable = missing,
+        hasSavedEmail = delivery.emailRecipient.isNotEmpty() || delivery.customSubjectTemplate != null,
+        hasSavedMessage = delivery.customMessageTemplate != null,
     )
     val defaultMessageTemplate = t.t("reports.shareMessage.body")
     val defaultSubjectTemplate = t.t("reports.shareMessage.subject")
     val periodToken = t.t("reports.shareMessage.periodToken")
     val nameToken = t.t("reports.shareMessage.nameToken")
-
-    var messageTemplate by remember(t.language) {
-        mutableStateOf(
-            ShareTemplateRenderer.friendly(
-                ShareHandoffStore.customMessageTemplate(context) ?: defaultMessageTemplate,
-                periodToken,
-                nameToken,
-            ),
-        )
-    }
-    var hasCustomMessage by remember(t.language) {
-        mutableStateOf(ShareHandoffStore.customMessageTemplate(context) != null)
-    }
-    var subjectTemplate by remember(t.language) {
-        mutableStateOf(
-            ShareTemplateRenderer.friendly(
-                ShareHandoffStore.customSubjectTemplate(context) ?: defaultSubjectTemplate,
-                periodToken,
-                nameToken,
-            ),
-        )
-    }
-    var hasCustomSubject by remember(t.language) {
-        mutableStateOf(ShareHandoffStore.customSubjectTemplate(context) != null)
-    }
-    var emailRecipient by remember {
-        mutableStateOf(ShareHandoffStore.emailRecipient(context))
-    }
+    val messageTemplate = ShareTemplateRenderer.friendly(
+        delivery.customMessageTemplate ?: defaultMessageTemplate, periodToken, nameToken,
+    )
+    val subjectTemplate = ShareTemplateRenderer.friendly(
+        delivery.customSubjectTemplate ?: defaultSubjectTemplate, periodToken, nameToken,
+    )
+    val emailRecipient = delivery.emailRecipient
     val emailContactPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -782,8 +738,7 @@ private fun PreferredShareTargetSection() {
                 }
             }.getOrNull()?.trim().orEmpty()
             if (address.isNotBlank()) {
-                emailRecipient = address
-                ShareHandoffStore.setEmailRecipient(context, address)
+                store.edit { it.copy(emailRecipient = address) }
             }
         }
     }
@@ -791,31 +746,13 @@ private fun PreferredShareTargetSection() {
         !Patterns.EMAIL_ADDRESS.matcher(emailRecipient.trim()).matches()
 
     fun updateSubjectTemplate(template: String) {
-        subjectTemplate = template
-        if (template == defaultSubjectTemplate) {
-            ShareHandoffStore.resetCustomSubjectTemplate(context)
-            hasCustomSubject = false
-        } else {
-            ShareHandoffStore.setCustomSubjectTemplate(
-                context,
-                ShareTemplateRenderer.canonicalize(template),
-            )
-            hasCustomSubject = true
-        }
+        val value = template.takeUnless { it == defaultSubjectTemplate }?.let(ShareTemplateRenderer::canonicalize)
+        store.edit { it.copy(customSubjectTemplate = value) }
     }
 
     fun updateMessageTemplate(template: String) {
-        messageTemplate = template
-        if (template == defaultMessageTemplate) {
-            ShareHandoffStore.resetCustomMessageTemplate(context)
-            hasCustomMessage = false
-        } else {
-            ShareHandoffStore.setCustomMessageTemplate(
-                context,
-                ShareTemplateRenderer.canonicalize(template),
-            )
-            hasCustomMessage = true
-        }
+        val value = template.takeUnless { it == defaultMessageTemplate }?.let(ShareTemplateRenderer::canonicalize)
+        store.edit { it.copy(customMessageTemplate = value) }
     }
 
     fun openAppPicker() {
@@ -826,12 +763,9 @@ private fun PreferredShareTargetSection() {
     if (appPickerOpen) {
         ShareAppPickerDialog(
             targets = availableTargets,
-            selectedPackage = preferredComponent?.packageName,
+            selectedPackage = preferred?.component?.packageName,
             onSelect = { target ->
-                ShareHandoffStore.setPreferredTarget(context, target.component)
-                preferredComponent = target.component
-                preferredLabel = target.label
-                enabled = true
+                store.edit { it.copy(preferredComponent = target.component.flattenToString(), usePreferredTarget = true) }
                 appPickerOpen = false
             },
             onDismiss = { appPickerOpen = false },
@@ -843,23 +777,25 @@ private fun PreferredShareTargetSection() {
         statusLine = {
             // Android hands the file to another app; it cannot confirm delivery.
             val route = when {
-                enabled && preferredComponent != null -> Indicator.DIRECT
-                preferredComponent == null && storedPreferredComponent != null && initialPreferredComponent == null -> Indicator.MISSING
+                saveFailed -> Indicator.ERROR
+                missing -> Indicator.MISSING
+                delivery.usePreferredTarget && preferred != null -> Indicator.DIRECT
                 else -> Indicator.PICKER
             }
-            StatusLine(CardStatus(route), preferredLabel.takeIf { route == Indicator.DIRECT })
+            StatusLine(CardStatus(route), preferred?.label)
         },
         icon = { ZettlBadge(R.drawable.zettl_send) },
         defaultExpanded = false,
     ) {
         ActionButton(
-            label = preferredLabel?.let {
+            label = preferred?.label?.let {
                 t.t("settings.shareTarget.changeApp", "app" to it)
             } ?: t.t("settings.shareTarget.chooseApp"),
             tint = colors.accent,
             onClick = ::openAppPicker,
         )
-        if (preferredComponent != null) {
+        if (saveFailed) Text(t.t("settings.shareTarget.saveError"), color = colors.danger)
+        if (preferred != null) {
             SettingsToggleRow(
                 title = t.t("settings.shareTarget.directTitle"),
                 subtitle = if (preferredIsEmail) {
@@ -867,21 +803,14 @@ private fun PreferredShareTargetSection() {
                 } else {
                     t.t("settings.shareTarget.directMessageDescription")
                 },
-                checked = enabled,
+                checked = delivery.usePreferredTarget,
                 accent = colors.accent,
-                onToggle = { usePreferred ->
-                    enabled = usePreferred
-                    ShareHandoffStore.setUsePreferredTarget(context, usePreferred)
-                },
+                onToggle = { enabled -> store.edit { it.copy(usePreferredTarget = enabled) } },
             )
+        }
+        if (delivery.preferredComponent != null) {
             TextButton(
-                onClick = {
-                    ShareHandoffStore.clearPreferredTarget(context)
-                    ShareHandoffStore.setUsePreferredTarget(context, false)
-                    preferredComponent = null
-                    preferredLabel = null
-                    enabled = false
-                },
+                onClick = { store.edit { it.copy(preferredComponent = null, usePreferredTarget = false) } },
             ) {
                 Text(t.t("settings.shareTarget.reset"), color = colors.accent)
             }
@@ -889,7 +818,8 @@ private fun PreferredShareTargetSection() {
         Text(
             text = t.t(
                 when {
-                    preferredComponent == null -> "settings.shareTarget.chooseHint"
+                    missing -> "settings.shareTarget.unavailable"
+                    preferred == null -> "settings.shareTarget.chooseHint"
                     preferredIsEmail -> "settings.shareTarget.emailContactHint"
                     else -> "settings.shareTarget.messagingContactHint"
                 }
@@ -916,8 +846,7 @@ private fun PreferredShareTargetSection() {
             OutlinedTextField(
                 value = emailRecipient,
                 onValueChange = { recipient ->
-                    emailRecipient = recipient
-                    ShareHandoffStore.setEmailRecipient(context, recipient)
+                    store.edit { it.copy(emailRecipient = recipient) }
                 },
                 label = { Text(t.t("settings.shareTarget.emailRecipientLabel")) },
                 supportingText = {
@@ -968,13 +897,9 @@ private fun PreferredShareTargetSection() {
                     updateSubjectTemplate(appendTemplateToken(subjectTemplate, nameToken))
                 },
             )
-            if (hasCustomSubject) {
+            if (delivery.customSubjectTemplate != null) {
                 TextButton(
-                    onClick = {
-                        ShareHandoffStore.resetCustomSubjectTemplate(context)
-                        subjectTemplate = defaultSubjectTemplate
-                        hasCustomSubject = false
-                    },
+                    onClick = { store.edit { it.copy(customSubjectTemplate = null) } },
                     modifier = Modifier.align(Alignment.End),
                 ) {
                     Text(t.t("settings.shareTarget.resetSubject"), color = colors.accent)
@@ -1012,13 +937,9 @@ private fun PreferredShareTargetSection() {
                     updateMessageTemplate(appendTemplateToken(messageTemplate, nameToken))
                 },
             )
-            if (hasCustomMessage) {
+            if (delivery.customMessageTemplate != null) {
                 TextButton(
-                    onClick = {
-                        ShareHandoffStore.resetCustomMessageTemplate(context)
-                        messageTemplate = defaultMessageTemplate
-                        hasCustomMessage = false
-                    },
+                    onClick = { store.edit { it.copy(customMessageTemplate = null) } },
                     modifier = Modifier.align(Alignment.End),
                 ) {
                     Text(t.t("settings.shareTarget.resetMessage"), color = colors.accent)
@@ -1037,9 +958,12 @@ internal data class ShareFieldVisibility(
 internal fun shareFieldVisibility(
     hasPreferredTarget: Boolean,
     isEmailTarget: Boolean,
+    unavailable: Boolean = false,
+    hasSavedEmail: Boolean = false,
+    hasSavedMessage: Boolean = false,
 ): ShareFieldVisibility = ShareFieldVisibility(
-    showEmail = hasPreferredTarget && isEmailTarget,
-    showMessage = hasPreferredTarget,
+    showEmail = if (hasPreferredTarget) isEmailTarget else unavailable || hasSavedEmail,
+    showMessage = hasPreferredTarget || unavailable || hasSavedEmail || hasSavedMessage,
 )
 
 @Composable

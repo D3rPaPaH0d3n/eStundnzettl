@@ -45,7 +45,10 @@ data class BackupAnalysis(
     val theme: String? = null,
     val timestamp: String? = null,
     val integrity: BackupIntegrity = BackupIntegrity.UNVERIFIED,
-)
+    val pdfDelivery: PdfDeliverySettings? = null,
+) {
+    val hasRestorableSettings: Boolean get() = hasSettings || pdfDelivery != null
+}
 
 /** JS-Truthiness für JsonElemente (`v.user || v.settings || ...`). */
 private fun isTruthy(value: JsonElement?): Boolean = when (value) {
@@ -224,12 +227,16 @@ fun analyzeBackupData(data: JsonElement?, now: String = ""): BackupAnalysis {
     val locale = normalizeLocaleId(data)
     val theme = normalizeTheme(data)
 
-    val hasUsefulData = entries.isNotEmpty() || settings != null || workCodes.isNotEmpty() ||
-        attachments.isNotEmpty() || attachmentLabels.isNotEmpty()
-    if (!hasUsefulData) return BackupAnalysis(valid = false)
-
     // Integrität prüfen (nicht blockierend — Mismatch ist eine Warnung)
     val integrity = runCatching { verifyBackupIntegrity(data) }.getOrDefault(BackupIntegrity.UNVERIFIED)
+    // Older, unverified formats never carried a recipient. Don't redirect future reports
+    // on the basis of missing or damaged delivery data, even when importing other sections.
+    val pdfDelivery = if (integrity == BackupIntegrity.VERIFIED) {
+        PdfDeliverySettings.fromJson((data as? JsonObject)?.get("pdfDelivery"))
+    } else null
+    val hasUsefulData = entries.isNotEmpty() || settings != null || workCodes.isNotEmpty() ||
+        attachments.isNotEmpty() || attachmentLabels.isNotEmpty() || pdfDelivery != null
+    if (!hasUsefulData) return BackupAnalysis(valid = false)
 
     return BackupAnalysis(
         valid = true,
@@ -249,5 +256,6 @@ fun analyzeBackupData(data: JsonElement?, now: String = ""): BackupAnalysis {
         theme = theme,
         timestamp = normalizeTimestamp(data, now),
         integrity = integrity,
+        pdfDelivery = pdfDelivery,
     )
 }

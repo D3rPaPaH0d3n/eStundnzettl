@@ -301,6 +301,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
                     try {
                         val res = viewModel.runPdfArchiveNow()
                         when {
+                            res.reason == "targets-changed" -> toast(t.t("settings.pdfArchive.toast.targetsChanged"))
                             !res.ok -> toast(
                                 t.t(
                                     "settings.pdfArchive.toast.notRun",
@@ -309,6 +310,7 @@ fun PdfArchiveSection(viewModel: MainViewModel) {
                                 ),
                             )
                             res.anyFailure -> toast(t.t("settings.pdfArchive.toast.partiallyFailed"))
+                            res.reason == "no-entries" -> toast(t.t("settings.status.archiveEmpty"))
                             res.anyRealUpload -> toast(t.t("settings.pdfArchive.toast.updated"))
                             else -> toast(t.t("settings.pdfArchive.toast.upToDate"))
                         }

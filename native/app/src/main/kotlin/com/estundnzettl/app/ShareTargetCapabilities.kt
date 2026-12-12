@@ -16,7 +16,17 @@ data class ShareTargetOption(
 
 /** Discovers installed mail and messaging targets that can receive a PDF. */
 object ShareTargetCapabilities {
-    fun installedPdfTargets(context: Context): List<ShareTargetOption> {
+    fun installedPdfTargets(context: Context): List<ShareTargetOption> =
+        runCatching { pdfTargets(context).distinctBy { it.component.packageName } }
+            .getOrDefault(emptyList())
+
+    /** A package handling mailto: is not proof that its saved PDF activity still exists. */
+    fun resolve(context: Context, flattened: String?): ShareTargetOption? {
+        val component = flattened?.let { ComponentName.unflattenFromString(it) } ?: return null
+        return runCatching { pdfTargets(context).firstOrNull { it.component == component } }.getOrNull()
+    }
+
+    private fun pdfTargets(context: Context): List<ShareTargetOption> {
         val packageManager = context.packageManager
         val emailPackages = emailPackages(packageManager)
         val messagingPackages = messagingPackages(packageManager)
@@ -44,17 +54,7 @@ object ShareTargetCapabilities {
                     isEmail = isEmail,
                 )
             }
-            .distinctBy { it.component.packageName }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
-    }
-
-    fun isEmailTarget(context: Context, component: ComponentName): Boolean =
-        component.packageName in emailPackages(context.packageManager)
-
-    fun isCommunicationTarget(context: Context, component: ComponentName): Boolean {
-        val packageManager = context.packageManager
-        return component.packageName in emailPackages(packageManager) ||
-            isMessagingPackage(component.packageName, messagingPackages(packageManager))
     }
 
     private fun emailPackages(packageManager: PackageManager): Set<String> {

@@ -217,6 +217,7 @@ class AutoBackupManager(
             append(sections.calculationConfig?.toString())
             append(sections.locale)
             append(sections.theme)
+            sections.pdfDelivery?.let { append(it.toJson()) }
         }
         var hash = 5381
         for (ch in str) hash = (hash shl 5) + hash + ch.code

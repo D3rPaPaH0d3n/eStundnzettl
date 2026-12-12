@@ -33,6 +33,7 @@ import java.time.format.DateTimeFormatter
 internal enum class Indicator(val key: String) {
     OFF("off"), SETUP("choose"), WAITING("pending"), RUNNING("running"),
     PAUSED("paused"), ERROR("error"), SUCCESS("success"),
+    ARCHIVE_EMPTY("archiveEmpty"),
     DIRECT("direct"), PICKER("picker"), MISSING("missing"),
 }
 
@@ -102,7 +103,7 @@ internal fun backupStatus(
 
 internal fun archiveStatus(
     values: Map<String, String?>, simple: Boolean, google: GoogleDriveUiState,
-    nextcloudConnected: Boolean, running: Boolean,
+    nextcloudConnected: Boolean, running: Boolean, hasEntries: Boolean = true,
 ): CardStatus = with(values) {
     if (get(Archive.KEY_ENABLED) != "true") return CardStatus(Indicator.OFF)
     val local = get(Archive.KEY_LOCAL) == "true"
@@ -110,7 +111,7 @@ internal fun archiveStatus(
     val nc = !simple && get(Archive.KEY_NEXTCLOUD) == "true"
     val targets = Archive.targetSet(local, drive, nc)
     if (targets.isEmpty()) return CardStatus(Indicator.SETUP)
-    val receipt = get(Archive.KEY_LAST_SUCCESS).instant()?.takeIf { get(Archive.KEY_SUCCESS_TARGETS) == targets }
+    val receipt = Archive.receipt(values, targets)
     val errors = get(Archive.KEY_LAST_ERROR).orEmpty().split(" · ").any {
         when (it.substringBefore(':').lowercase()) {
             "local" -> local
@@ -123,6 +124,7 @@ internal fun archiveStatus(
         running -> Indicator.RUNNING
         errors || (nc && !nextcloudConnected) || (drive && (!google.pdfConnected ||
             google.pdfReconnectRequired || google.unavailable())) -> Indicator.ERROR
+        !hasEntries -> Indicator.ARCHIVE_EMPTY
         receipt == null -> Indicator.WAITING
         else -> Indicator.SUCCESS
     }
@@ -139,7 +141,8 @@ internal fun ProtectionStatusLine(viewModel: MainViewModel, archive: Boolean) {
     val queued = if (archive) false else viewModel.backupQueued.collectAsStateWithLifecycle(initialValue = null).value ?: return
     val snapshot = values ?: return
     val simple = state.userData?.simpleMode == true
-    val result = if (archive) archiveStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running)
+    val result = if (archive) archiveStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running,
+        hasEntries = state.loading || Archive.hasEntries(viewModel.rawAllEntries()))
         else backupStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running, queued)
     StatusLine(result)
 }
@@ -151,6 +154,7 @@ internal fun StatusLine(status: CardStatus, detail: String? = null) {
     val colors = LocalAppColors.current
     val (icon, tint) = when (status.kind) {
         Indicator.SUCCESS -> R.drawable.zettl_status_ok to colors.positive
+        Indicator.ARCHIVE_EMPTY -> R.drawable.zettl_pdf to colors.textMuted
         Indicator.ERROR, Indicator.PAUSED, Indicator.MISSING -> R.drawable.zettl_warning to colors.danger
         Indicator.WAITING, Indicator.RUNNING, Indicator.SETUP -> R.drawable.zettl_clock to
             if (colors.isDark) Palette.Amber400 else Palette.Amber600

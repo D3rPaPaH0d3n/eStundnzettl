@@ -4,7 +4,7 @@
   "date": "2026-12-11",
   "title": "Two devices, one timesheet",
   "isMajor": false,
-  "playStoreText": "Two devices, one timesheet\n\n• Sync your hours via Google Drive or Nextcloud if you like.\n• Entered the same shift twice? See which entry counts in sync history.\n• Check sync, backup and PDF archive status without opening each card.\n• Sample entries only appear in demo mode. Older entries that look like samples are set aside automatically.\n• Easy now deducts breaks added later. For new automatic sick days, entry order no longer matters.",
+  "playStoreText": "Two devices, one timesheet\n\n• Sync your hours via Google Drive or Nextcloud if you like.\n• Entered the same shift twice? See which entry counts in sync history.\n• Backups now include your PDF sharing app, recipient, subject and message. Your preferences stay saved if the app is temporarily unavailable.\n• The PDF archive saves the current month again if confirmation is missing after an update.\n• Samples stay separate. Easy now deducts breaks added later.",
   "sections": [
    {
     "iconName": "Cloud",
@@ -30,6 +30,7 @@
     "title": "What can you see at a glance?",
     "items": [
      "Icons show you how sync, backups and PDF archiving are doing. See the last successful update without opening each card. The PDF sharing card shows which app you’ve chosen.",
+     "Backups now include your preferred app, recipient, subject and message. Your preferences stay saved if the app is unavailable. If an update leaves no record of a successful archive, the current month is saved again when it has entries.",
      "What’s the difference between Easy and Pro? Tap the info icon next to Recording mode. Activity codes have their own explanation too. Expand the card to edit them directly.",
      "Week headings now stand out a little more from individual days. The monthly summary shows how many days you worked. Calculation rules are grouped by topic, with explanations alongside them."
     ]

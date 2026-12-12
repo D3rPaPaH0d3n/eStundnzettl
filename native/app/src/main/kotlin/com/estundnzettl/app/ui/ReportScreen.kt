@@ -107,6 +107,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estundnzettl.app.MainViewModel
 import com.estundnzettl.app.ShareChosenReceiver
 import com.estundnzettl.app.ShareHandoffStore
@@ -310,26 +311,10 @@ fun ReportScreen(viewModel: MainViewModel) {
     var filterMenuOpen by remember { mutableStateOf(false) }
     var monthPickerOpen by remember { mutableStateOf(false) }
     var shareHandoffVisible by remember { mutableStateOf(false) }
-    val storedPreferredShareComponent = if (!simpleMode && ShareHandoffStore.usePreferredTarget(context)) {
-        ShareHandoffStore.preferredComponent(context)
-    } else {
-        null
-    }
-    val preferredShareComponent = storedPreferredShareComponent?.takeIf {
-        ShareTargetCapabilities.isCommunicationTarget(context, it)
-    }
-    LaunchedEffect(storedPreferredShareComponent, preferredShareComponent) {
-        if (storedPreferredShareComponent != null && preferredShareComponent == null) {
-            ShareHandoffStore.clearPreferredTarget(context)
-            ShareHandoffStore.setUsePreferredTarget(context, false)
-        }
-    }
-    val preferredShareTargetLabel = preferredShareComponent?.let {
-        ShareHandoffStore.preferredTargetLabel(context)
-    }
-    val preferredShareTargetIsEmail = preferredShareComponent?.let {
-        ShareTargetCapabilities.isEmailTarget(context, it)
-    } == true
+    val delivery by viewModel.pdfDelivery.state.collectAsStateWithLifecycle()
+    val directComponent = delivery.preferredComponent.takeIf { !simpleMode && delivery.usePreferredTarget }
+    val preferredTarget = rememberShareTarget(directComponent)
+    val preferredMissing = directComponent != null && preferredTarget == null
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context) {
@@ -455,7 +440,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     fun buildShareMessage(): String {
         val name = userData?.name?.trim().orEmpty()
         val period = buildSharePeriod()
-        val template = (if (simpleMode) null else ShareHandoffStore.customMessageTemplate(context)) ?: if (name.isEmpty()) {
+        val template = (if (simpleMode) null else delivery.customMessageTemplate) ?: if (name.isEmpty()) {
             i18n.t("reports.shareMessage.bodyWithoutName")
         } else {
             i18n.t("reports.shareMessage.body")
@@ -466,7 +451,7 @@ fun ReportScreen(viewModel: MainViewModel) {
     fun buildShareSubject(): String {
         val period = buildSharePeriod()
         val name = userData?.name?.trim().orEmpty()
-        val template = (if (simpleMode) null else ShareHandoffStore.customSubjectTemplate(context))
+        val template = (if (simpleMode) null else delivery.customSubjectTemplate)
             ?: i18n.t("reports.shareMessage.subject")
         return ShareTemplateRenderer.render(template, period, name)
             .trim()
@@ -561,7 +546,7 @@ fun ReportScreen(viewModel: MainViewModel) {
                 viewModel.onReportExported()
                 return
             }
-            ShareHandoffStore.emailRecipient(context)
+            delivery.emailRecipient
                 .trim()
                 .takeIf { Patterns.EMAIL_ADDRESS.matcher(it).matches() }
                 ?.let { recipient ->
@@ -569,53 +554,38 @@ fun ReportScreen(viewModel: MainViewModel) {
                 }
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
-            val storedPreferredComponent = if (!chooseTarget && ShareHandoffStore.usePreferredTarget(context)) {
-                ShareHandoffStore.preferredComponent(context)
-            } else {
-                null
-            }
-            val preferredComponent = storedPreferredComponent?.takeIf {
-                ShareTargetCapabilities.isCommunicationTarget(context, it)
-            }
-            if (storedPreferredComponent != null && preferredComponent == null) {
-                ShareHandoffStore.clearPreferredTarget(context)
-                ShareHandoffStore.setUsePreferredTarget(context, false)
-            }
-            val preferredIsEmail = preferredComponent?.let {
-                ShareTargetCapabilities.isEmailTarget(context, it)
-            } == true
-            if (preferredComponent != null && preferredIsEmail) {
-                intent.component = preferredComponent
-                try {
-                    context.startActivity(intent)
-                    viewModel.onReportExported()
-                    ShareHandoffStore.markChosen(
-                        context,
-                        selectedComponent = preferredComponent,
-                    )
+            if (!chooseTarget && directComponent != null) {
+                // Check again at handoff: the app can change while the dialog is open.
+                val target = ShareTargetCapabilities.resolve(context, directComponent)
+                if (target == null) {
+                    viewModel.showRawMessage(i18n.t("settings.shareTarget.unavailable"))
                     return
-                } catch (_: ActivityNotFoundException) {
-                    ShareHandoffStore.clearPreferredTarget(context)
-                    intent.component = null
-                } catch (_: SecurityException) {
-                    ShareHandoffStore.clearPreferredTarget(context)
-                    intent.component = null
                 }
-            } else if (preferredComponent != null) {
-                // Messaging apps own their conversation list. Restrict the
-                // system Sharesheet to the chosen app so Android can surface
-                // its Direct Share people without exposing them to us.
-                intent.`package` = preferredComponent.packageName
+                if (target.isEmail) {
+                    intent.component = target.component
+                    try {
+                        context.startActivity(intent)
+                        viewModel.onReportExported()
+                        ShareHandoffStore.markChosen(context)
+                    } catch (_: ActivityNotFoundException) {
+                        viewModel.showRawMessage(i18n.t("settings.shareTarget.unavailable"))
+                    } catch (_: SecurityException) {
+                        viewModel.showRawMessage(i18n.t("settings.shareTarget.unavailable"))
+                    }
+                    return
+                }
+                // Direct Share contacts stay within the explicitly chosen messaging app.
+                intent.`package` = target.component.packageName
                 if (intent.resolveActivity(context.packageManager) == null) {
-                    ShareHandoffStore.clearPreferredTarget(context)
-                    intent.`package` = null
+                    viewModel.showRawMessage(i18n.t("settings.shareTarget.unavailable"))
+                    return
                 }
             }
 
             val callbackIntent = Intent(context, ShareChosenReceiver::class.java).apply {
                 action = "${context.packageName}.SHARE_TARGET_CHOSEN"
                 // Einmalig anderer Weg: den fest eingestellten Empfänger behalten
-                putExtra(ShareChosenReceiver.EXTRA_KEEP_PREFERRED, chooseTarget)
+                putExtra(ShareChosenReceiver.EXTRA_KEEP_PREFERRED, chooseTarget || delivery.preferredComponent != null)
             }
             val requestCode = (System.currentTimeMillis() and 0x7FFFFFFF).toInt()
             val callback = PendingIntent.getBroadcast(
@@ -663,9 +633,10 @@ fun ReportScreen(viewModel: MainViewModel) {
     if (exportDialogOpen) {
         ExportDialog(
             i18n = i18n,
-            preferredAppLabel = preferredShareTargetLabel,
-            preferredAppIsEmail = preferredShareTargetIsEmail,
-            onShare = { exportDialogOpen = false; sharePdf() },
+            preferredAppLabel = preferredTarget?.label,
+            preferredAppIsEmail = preferredTarget?.isEmail == true,
+            preferredMissing = preferredMissing,
+            onShare = { exportDialogOpen = false; sharePdf(chooseTarget = preferredMissing) },
             onShareOther = { exportDialogOpen = false; sharePdf(chooseTarget = true) },
             onFolder = { exportDialogOpen = false; saveLauncher.launch(buildFilename()) },
             onDismiss = { exportDialogOpen = false },
@@ -1253,6 +1224,7 @@ private fun ExportDialog(
     i18n: I18n,
     preferredAppLabel: String?,
     preferredAppIsEmail: Boolean,
+    preferredMissing: Boolean,
     onShare: () -> Unit,
     onShareOther: () -> Unit,
     onFolder: () -> Unit,
@@ -1272,10 +1244,14 @@ private fun ExportDialog(
             ) {
                 ExportOptionRow(
                     icon = Icons.Filled.Share,
-                    title = preferredAppLabel?.let {
-                        i18n.t("reports.shareTarget.shareWith", "app" to it)
-                    } ?: i18n.t("modals.export.share"),
-                    subtitle = if (preferredAppLabel != null) {
+                    title = when {
+                        preferredMissing -> i18n.t("reports.shareTarget.chooseOnce")
+                        preferredAppLabel != null -> i18n.t("reports.shareTarget.shareWith", "app" to preferredAppLabel)
+                        else -> i18n.t("modals.export.share")
+                    },
+                    subtitle = if (preferredMissing) {
+                        i18n.t("settings.shareTarget.unavailable")
+                    } else if (preferredAppLabel != null) {
                         i18n.t(
                             if (preferredAppIsEmail) "reports.shareTarget.directDescription"
                             else "reports.shareTarget.contactDescription"

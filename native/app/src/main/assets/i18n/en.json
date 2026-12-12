@@ -366,6 +366,7 @@
       "shareWith": "Send with {{app}}",
       "directDescription": "Open directly in your preferred email app",
       "contactDescription": "Choose a contact in the selected app",
+      "chooseOnce": "Choose another app just this once",
       "longPressHint": "Long-press: pick another app"
     },
     "noteModal": {
@@ -791,9 +792,9 @@
     },
     "importConflict": {
       "title": "Review backup content",
-      "description": "We found data in this backup. Because it also contains <b>settings</b> (work-hours model), you need to decide:",
+      "description": "This backup also includes <b>settings</b>. What would you like to restore?",
       "entriesLabel": "Time entries",
-      "warning": "Warning: \"Import everything\" overwrites your current work-hours model!",
+      "warning": "Importing everything also replaces settings included in the backup, such as your work schedule and PDF sharing preferences.",
       "importAll": "Overwrite & import everything",
       "entriesOnly": "Entries only (keep settings)"
     }
@@ -803,6 +804,7 @@
       "off": "Off",
       "choose": "Choose a destination",
       "pending": "Pending",
+      "archiveEmpty": "No entries this month",
       "running": "Running…",
       "paused": "Paused",
       "error": "Error",
@@ -1192,6 +1194,7 @@
         "ncNotConnected": "Nextcloud must be connected first (card 'Backup & Export').",
         "gdriveConnectFirst": "Please connect to Google Drive first.",
         "archiveDisabled": "PDF archive is disabled.",
+        "targetsChanged": "Archive destinations changed. Please run again.",
         "pickTarget": "Please pick at least one target.",
         "generating": "Generating monthly PDF…",
         "partiallyFailed": "Partially failed — see details below",
@@ -1232,6 +1235,8 @@
       "current": "Preferred app: {{app}}",
       "chooseApp": "Choose sharing app",
       "changeApp": "Sharing app: {{app}}",
+      "unavailable": "Your preferred app is unavailable. Your sharing preferences are still saved.",
+      "saveError": "Could not save your sharing preferences. Please check the available storage.",
       "chooseAppTitle": "How would you like to send it?",
       "noApps": "No suitable app for PDF files was found.",
       "emailApp": "Email app",

@@ -4,7 +4,7 @@
   "date": "11.12.2026",
   "title": "Zwoa Geräte, a Stundnzettl",
   "isMajor": false,
-  "playStoreText": "Zwoa Geräte, a Stundnzettl\n\n• Dei Stundn gleichst auf Wunsch über Google Drive oder Nextcloud ab.\n• Dieselbe Schicht zweimal erwischt? Im Verlauf siehst glei, welche Buchung zählt.\n• Ob Abgleich, Backup und PDF-Archiv laufen, siehst schon vorm Aufklappen.\n• Beispiele gibt’s nur im Demo-Modus. Erkannte alte Beispiele bleiben extra, ganz ohne Abwählen.\n• In Easy stimmt die nachgetragene Jausenpause. Bei neuen automatischen Kranktagen is die Reihenfolge egal.",
+  "playStoreText": "Zwoa Geräte, a Stundnzettl\n\n• Dei Stundn gleichst auf Wunsch über Google Drive oder Nextcloud ab.\n• Im Verlauf siehst, welche Buchung bei doppelten Schichten zählt.\n• PDF-Versand: App, Empfänger, Betreff und Nachricht werden mitgesichert. Auch wenn die App kurz fehlt, bleiben die Angaben erhalten.\n• Das PDF-Archiv holt einen fehlenden Exportnachweis durch erneutes Speichern nach.\n• Beispiele bleiben getrennt. In Easy zählen auch nachgetragene Pausen.",
   "sections": [
    {
     "iconName": "Cloud",
@@ -30,6 +30,7 @@
     "title": "Glei sehen, ob alles passt",
     "items": [
      "Bei Stundenabgleich, Backup und PDF-Archiv zeigen dir die kleinen Symbole, was läuft und wo’s hakt. Wann’s zuletzt geklappt hat, siehst schon vorm Aufklappen. Beim PDF-Versand steht die gewählte App dabei.",
+     "Deine Versand-App, Empfänger, Betreff und Nachricht kommen jetzt mit ins Backup. Ist die App einmal nicht verfügbar, bleiben die Angaben erhalten. Fehlt im PDF-Archiv nach einem Update die Bestätigung, schreibt der Zettl den aktuellen Monat mit Einträgen noch einmal.",
      "Was is der Unterschied zwischen Easy und Profi? Tipp aufs „i“ bei „Aufzeichnungsart“. Auch die Tätigkeitscodes haben so a Erklärung. Zum Bearbeiten klappst die Karte direkt auf.",
      "Die Wochen heben sich a bissl von den einzelnen Tagen ab. Wie viele Tage du ghackelt hast, siehst in der Monatsübersicht. Die Regeln für die Stundenberechnung findest nach Themen sortiert, mit der Erklärung gleich dabei."
     ]

@@ -89,6 +89,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -463,6 +464,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val workCodesRepo = WorkCodesRepository(db)
     private val attachmentsRepo = AttachmentsRepository(db)
     val settings = SettingsRepository(db.settingsDao())
+    internal val pdfDelivery = (application as EStundnzettlApp).pdfDelivery
     internal val secrets = SecretStore(application)
     private val nextcloudManager = NextcloudManager(settings, secrets)
     internal val googleDrive = GoogleDriveManager(application, settings)
@@ -513,7 +515,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _state.update { it.copy(updateAvailable = release) }
                 }
             }
+            pdfDelivery.snapshot()
             loadSettings()
+            launch {
+                pdfDelivery.state.drop(1).collect { scheduleAutoBackup() }
+            }
             sync.scheduleAtOpen() // isolate legacy examples before any totals, defaults or reports
             // Timer-/Formular-Defaults brauchen Historie bereits vor dem Flow-Collect.
             allEntries = entriesRepo.getAll()
@@ -1381,7 +1387,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Backup Export / Import ──────────────────────────────
 
-    private val backupRepo by lazy { BackupRepository(db, settings, getApplication<Application>().filesDir) }
+    private val backupRepo by lazy { BackupRepository(db, settings, getApplication<Application>().filesDir, pdfDelivery) }
 
     /** Datei-Inhalt für den manuellen Export (checksummter v7-Payload). */
     suspend fun createBackupFileContent(): String =
@@ -1398,7 +1404,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             emit(UiMessage("settings.toast.integrityMismatch"))
         }
         viewModelScope.launch {
-            if (analysis.hasSettings || analysis.demoCount > 0 || db.demoReviewDao().available()) {
+            if (analysis.hasRestorableSettings || analysis.demoCount > 0 || db.demoReviewDao().available()) {
                 _state.update { it.copy(pendingImport = analysis) }
             } else {
                 val result = sync.restoreBackup(hasEntries = analysis.entries.isNotEmpty()) { backupRepo.apply(analysis, "ALL") }
@@ -1921,6 +1927,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             // WAL in die Hauptdatei schreiben, bevor das System den
             // Prozess killen darf (schützt vor Datenverlust bei Updates)
+            runCatching { pdfDelivery.snapshot() }
             db.checkpoint()
             val outcome = autoBackup.backupOnLeave()
             refreshBackupStateAfter(outcome, notifyUser = false)

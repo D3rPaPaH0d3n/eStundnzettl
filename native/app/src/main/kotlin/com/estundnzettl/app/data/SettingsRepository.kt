@@ -34,6 +34,7 @@ class SettingsRepository(private val dao: SettingsDao) {
         const val LOCALE = "locale"
         const val LANGUAGE = "language"
         const val CALCULATION_CONFIG = "calculationConfig"
+        const val PDF_DELIVERY = "pdf_delivery_v1"
         const val CLOUD_SYNC_ENABLED = "cloud_sync_enabled"
         const val LOCAL_BACKUP_ENABLED = "local_backup_enabled"
         const val NEXTCLOUD_ENABLED = "nextcloud_enabled"

@@ -38,6 +38,7 @@ class BackupRepository(
     private val settings: SettingsRepository,
     /** App-Dateiordner (Context.filesDir): Dokument-Dateien liegen unter `attachments/`. */
     private val filesDir: File? = null,
+    private val deliveryStore: PdfDeliveryStore = PdfDeliveryStore(settings),
 ) {
 
     companion object {
@@ -59,6 +60,7 @@ class BackupRepository(
      * (calculationConfig/locale/theme) sind fail-soft — wie in der TS-App.
      */
     suspend fun collectSections(): BackupSections {
+        val pdfDelivery = deliveryStore.snapshot()
         val user = settings.getRaw(SettingsRepository.Keys.USER)
         // Workers can start before the first Activity after an upgrade. Classify in the
         // same snapshot and release stale holds before collecting any regular backup.
@@ -87,6 +89,7 @@ class BackupRepository(
             calculationConfig = calculationConfig,
             locale = locale,
             theme = theme,
+            pdfDelivery = pdfDelivery,
         )
     }
 
@@ -184,24 +187,29 @@ class BackupRepository(
         if (!analysis.valid) return null
 
         return runCatching {
-            db.replaceFullSnapshot(
-                ImportSnapshot(
-                    // Wie workCodes/attachments: eine leere Sektion bedeutet
-                    // "im Backup nicht enthalten", nicht "alles löschen".
-                    // replaceFullSnapshot lässt null-Felder unangetastet —
-                    // eine leere Liste würde dagegen deleteAll() auslösen und
-                    // bestehende Einträge gegen ein eintragsloses Backup
-                    // eintauschen.
-                    entries = analysis.entries.takeIf { it.isNotEmpty() },
-                    userData = if (mode == "ALL" && analysis.hasSettings) analysis.settings else null,
-                    workCodes = if (analysis.hasWorkCodes) analysis.workCodes else null,
-                    attachments = if (analysis.hasAttachments) analysis.attachments else null,
-                    attachmentLabels = analysis.attachmentLabels.takeIf { it.isNotEmpty() },
-                    calculationConfig = if (mode == "ALL") analysis.calculationConfig else null,
-                    locale = if (mode == "ALL") analysis.locale else null,
-                    theme = if (mode == "ALL") analysis.theme else null,
-                )
+            val delivery = analysis.pdfDelivery.takeIf { mode == "ALL" }
+            val snapshot = ImportSnapshot(
+                // Wie workCodes/attachments: eine leere Sektion bedeutet
+                // "im Backup nicht enthalten", nicht "alles löschen".
+                // replaceFullSnapshot lässt null-Felder unangetastet —
+                // eine leere Liste würde dagegen deleteAll() auslösen und
+                // bestehende Einträge gegen ein eintragsloses Backup
+                // eintauschen.
+                entries = analysis.entries.takeIf { it.isNotEmpty() },
+                userData = if (mode == "ALL" && analysis.hasSettings) analysis.settings else null,
+                workCodes = if (analysis.hasWorkCodes) analysis.workCodes else null,
+                attachments = if (analysis.hasAttachments) analysis.attachments else null,
+                attachmentLabels = analysis.attachmentLabels.takeIf { it.isNotEmpty() },
+                calculationConfig = if (mode == "ALL") analysis.calculationConfig else null,
+                locale = if (mode == "ALL") analysis.locale else null,
+                theme = if (mode == "ALL") analysis.theme else null,
+                pdfDelivery = delivery,
             )
+            if (delivery != null) {
+                deliveryStore.restore(delivery) { db.replaceFullSnapshot(snapshot) }
+            } else {
+                db.replaceFullSnapshot(snapshot)
+            }
             // Nach der Transaktion: ein Schreibfehler bei einer Datei soll die
             // wiederhergestellten Daten nicht verwerfen
             if (analysis.hasAttachments) restoreAttachmentFiles(analysis) else RestoreResult(0, 0)

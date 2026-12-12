@@ -659,7 +659,7 @@ private fun MainScreen(viewModel: MainViewModel) {
                     Column {
                         if (pending.demoCount > 0) Text(t.t("demo.importHint", "count" to pending.demoCount))
                         if (pending.entryCount > 0 && hasSeparated) Text(t.t("demo.replaceHint"), color = colors.danger)
-                        if (pending.hasSettings) Text(
+                        if (pending.hasRestorableSettings) Text(
                             t.t("modals.importConflict.description")
                                 .replace("<b>", "").replace("</b>", ""),
                         )
@@ -681,7 +681,7 @@ private fun MainScreen(viewModel: MainViewModel) {
                     }
                 },
                 dismissButton = {
-                    if (pending.hasSettings) TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
+                    if (pending.hasRestorableSettings) TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
                         Text(t.t("modals.importConflict.entriesOnly"))
                     } else TextButton(onClick = viewModel::cancelImport) { Text(t.t("common.cancel")) }
                 },

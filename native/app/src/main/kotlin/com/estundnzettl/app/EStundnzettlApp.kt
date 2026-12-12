@@ -12,6 +12,7 @@ import com.estundnzettl.app.data.LegacyDbImporter
 import com.estundnzettl.app.data.LegacyWebImportResult
 import com.estundnzettl.app.data.LegacyWebStorageImporter
 import com.estundnzettl.app.data.NextcloudManager
+import com.estundnzettl.app.data.PdfDeliveryStore
 import com.estundnzettl.app.data.SecretStore
 import com.estundnzettl.app.data.SettingsRepository
 import com.estundnzettl.app.data.db.AppDatabase
@@ -32,6 +33,12 @@ class EStundnzettlApp : Application() {
 
     val database: AppDatabase by lazy { AppDatabase.get(this) }
 
+    val pdfDelivery by lazy {
+        PdfDeliveryStore(SettingsRepository(database.settingsDao())) {
+            getSharedPreferences("share_handoff", MODE_PRIVATE).all
+        }
+    }
+
     val entrySync by lazy { com.estundnzettl.app.data.sync.EntrySyncCoordinator(this, database) }
 
     /**
@@ -43,7 +50,7 @@ class EStundnzettlApp : Application() {
         AutoBackupManager(
             context = this,
             settings = settings,
-            backupRepo = BackupRepository(database, settings, filesDir),
+            backupRepo = BackupRepository(database, settings, filesDir, pdfDelivery),
             nextcloud = NextcloudManager(settings, SecretStore(this)),
             googleDrive = GoogleDriveManager(this, settings),
         )
@@ -95,6 +102,7 @@ class EStundnzettlApp : Application() {
             }
             val webResult = LegacyWebStorageImporter(activity, database, secretStore).importIfNeeded()
             withContext(Dispatchers.IO) { normalizeLegacyScalarSettings() }
+            pdfDelivery.snapshot()
             database.checkpoint()
             MigrationRunResult(dbResult, webResult, capacitorSecret).also {
                 completedMigration = it

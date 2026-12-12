@@ -7,15 +7,14 @@
 </p>
 
 <p align="center">
-  <strong>🏔️ A little timesheet app from Styria, Austria.</strong><br />
-  Hours, travel and time off on your phone. A proper PDF at the end of the month. Done. ✅<br />
-  Free. No ads, no subscription, no app account.
+  <strong>Track your hours offline. Share a weekly or monthly PDF timesheet.</strong><br>
+  Android 8.0+ · English &amp; German · Free · No ads, subscriptions or app account
 </p>
 
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.estundnzettl.app"><img src="./docs/assets/button-play-en.svg" width="240" alt="Google Play — View on the store" /></a>
   <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest"><img src="./docs/assets/button-release-en.svg" width="240" alt="GitHub release — Download the APK" /></a>
-  <a href="https://d3rpapah0d3n.github.io/eStundnzettl/"><img src="./docs/assets/button-website-en.svg" width="240" alt="Website — More about the project" /></a>
+  <a href="https://d3rpapah0d3n.github.io/eStundnzettl/en.html"><img src="./docs/assets/button-website-en.svg" width="240" alt="Website — More about the project" /></a>
 </p>
 
 <p align="center">
@@ -24,167 +23,33 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Source%20code-MIT-2f6b4f" alt="Source code licensed under MIT" /></a>
 </p>
 
-## 🌲 Servus! Let’s not lose a single hour.
+## From the job site to a PDF
 
-Jot down your hours, add the journey, find that work receipt again.
+You started at 7:00, finished at 15:30 and took a half-hour break. That’s **8 hours**. Save the job and its signed work slip with the entry. At the end of the week, check the totals and share a single PDF instead of chasing paperwork.
 
-*The usual paperwork shuffle.* eStundnzettl keeps it together on your phone, so the end of the month doesn’t turn into a treasure hunt.
-
-A personal project by **Markus from Styria** — *put together with care and a bit of tinkering.*
-
-For **tradespeople, site work** or anyone who wants to know where their working hours went.
-
-Record **hours, breaks, travel and time off**. The app turns them into a **weekly or monthly PDF report**.
-
-> 🔒 **Your data stays on your device.**
->
-> No internet or app account needed to record your time. You can back up to your own cloud too — *if you want to.*
-
-## 📸 Here’s what it looks like
+Built by **Markus in Styria, Austria**, for people keeping their own records, not for monitoring a team.
 
 <p align="center">
-  <img src="./docs/screenshots/dashboard.png" width="220" alt="Monthly overview with target hours, recorded hours and balance — German UI" />
-  <img src="./docs/screenshots/neuer_eintrag.png" width="220" alt="Time entry with hours, break, activity and project — German UI" />
-  <img src="./docs/screenshots/bericht.png" width="220" alt="Monthly PDF timesheet preview — German UI" />
+  <img src="./docs/assets/tag-en.webp" width="205" alt="Time entry with start, end and break" />
+  <img src="./docs/assets/konto-en.webp" width="205" alt="Hours worked and balance by week" />
+  <img src="./docs/assets/pdf-en.webp" width="205" alt="PDF timesheet preview" />
 </p>
 
-<p align="center"><em>Hours in view · Entry done · PDF ready. Sorted. ✅<br />Screenshots show German; the app also speaks English.</em></p>
+## Which version should I use?
 
-## 🆕 Fresh from the workshop
+- **[Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app)** is the regular Android download. Enter shifts manually or use the timer, log travel and time off, and save or share PDF reports.
+- **[GitHub releases](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest)** provide a universal APK and its SHA-256 checksum. [5.3.0](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.3.0) introduced a quick start without a profile, optional guided setup and dated schedule changes that leave earlier weeks intact.
+- **[Open beta on Google Play](https://play.google.com/apps/testing/com.estundnzettl.app)**: 5.4.0 adds optional time entry sync between your phone and tablet. Use the same cloud account on both devices. Back up your records before testing. [What to try](https://d3rpapah0d3n.github.io/eStundnzettl/en.html#beta).
 
-Checked against **[GitHub v5.2.8](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.2.8)**.
+The channels can have different versions. Check the version available to you before installing. Keep your existing installation and export a backup before changing channels.
 
-*The Play Store shows the version available there.*
+## Everyday use
 
-The latest rounds of tinkering have focused on **documents and backups**:
+- **Record** start, finish, break, project and activity, or reuse your previous times. Add photos, work slips, travel time and overnight stays. Expenses are not calculated automatically.
+- **Check** hours against your schedule, or turn off targets. Track vacation, sick leave, overtime and time off in lieu. Regional holidays are available for Austria, Germany and Switzerland. Check the calculation rules against your contract.
+- **Share** a week or a month. Preview supporting pages, add an optional company logo or footer, then save or share the PDF. Check attachments before sending.
 
-### 📎 Documents travel with your backup
-
-Since **5.2.8**, backups include the **actual files** — not just their metadata.
-
-That applies to Google Drive, Nextcloud, local folders and exports.
-
-> **15 MB of documents per backup** — *newest first.*
-
-### 📷 Smaller photos, better sharing
-
-- Photos are **automatically resized and rotated correctly**.
-
-- When sharing through WhatsApp and similar apps, **photos go along as PDFs**.
-
-- **A different app, just this once?** If a preferred sharing app is set, long-press **Share** to open the app chooser for this one send.
-
-### 📄 Receipts inside the timesheet
-
-**Sick notes, work records and other documents** can be added as extra pages at the end of the PDF.
-
-They also appear in the **preview** and **automatic archive**.
-
-*You can switch this off in power-user mode.*
-
-## 🧰 What this little helper can do
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⏱️ Hours &amp; breaks</h3>
-      <p>Record by hand or with the <strong>live timer</strong>.</p>
-      <p>Reuse earlier times with <em>“Same as last”</em>.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🎯 Your work schedule</h3>
-      <p>Full-time, part-time, a four-day week or your own schedule.</p>
-      <p><strong>Target · Recorded · Balance</strong><br>All three at a glance.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🏖️ Vacation &amp; time in lieu</h3>
-      <p><strong>Vacation, sick leave &amp; time in lieu</strong><br>See vacation taken, planned and remaining — including half days.</p>
-      <p><strong>Optional time-in-lieu account</strong><br>Carry the balance into the next month and record paid-out overtime.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🗓️ No day forgotten</h3>
-      <p>Spot and fill in missing workdays.</p>
-      <p><strong>“Day off” = 0 hours</strong><br>No deduction from time in lieu.</p>
-      <p><em>A free Friday?</em> After meeting the weekly target, it isn’t treated as forgotten.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🚐 Travel &amp; site work</h3>
-      <p>Keep arrival/departure separate from other travel time.</p>
-      <p>Mark <strong>overnight stays</strong> and see their count in the monthly PDF.</p>
-      <p><em>Expenses are not calculated automatically.</em></p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>📎 Documents &amp; PDFs</h3>
-      <p><strong>Photos &amp; documents</strong><br>Keep them with the relevant entry.</p>
-      <p><strong>Weekly or monthly PDFs</strong><br>With document pages, an optional company logo and a custom footer. Save and share.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>☁️ Back up &amp; restore</h3>
-      <p><strong>Local · Google Drive · Nextcloud</strong></p>
-      <p>Choose your backup and review it before restoring.</p>
-      <p><em>No signal?</em> Cloud uploads are retried when the network is back — even after leaving the app.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🏔️ Local rules</h3>
-      <p>Holidays for <strong>Austria</strong>, German states and Swiss cantons.</p>
-      <p>Adjust working-time and break rules to suit your needs.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🌙 After hours too</h3>
-      <p>German &amp; English. Plus: <strong>dark mode</strong>.</p>
-      <p>Guided setup and demo data.<br><em>Take a relaxed look around first.</em></p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🔧 The tinkerer’s corner</h3>
-      <p><strong>Nextcloud, PDF display options and automatic PDF archives</strong> live in power-user mode — our German “Hausmasta-Modus”.</p>
-      <p><em>Just recording hours?</em><br>No need to explore every extra.</p>
-    </td>
-  </tr>
-</table>
-
-**Custom activity codes** are available *without* power-user mode too.
-
-Don’t need target/actual calculations? Choose **“Record only”**.
-
-> 💡 **Your settings matter.**
->
-> Calculations depend on them. Do check that they fit your employment arrangements.
-
-## 🚀 Let’s get you started
-
-1. **Install**
-
-   Use [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) or download the APK from [GitHub Releases](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest).
-
-   Requires **Android 8.0 or later**. For an APK, Android asks you to allow installation from your chosen source.
-
-2. **Set up**
-
-   Enter your name, company if needed, work schedule and region. **Backup is optional.**
-
-   *Just having a look? Demo data lets you take a relaxed test run.*
-
-3. **Record**
-
-   Tap **+** to add an entry or use the **live timer**. Add travel, time off and supporting documents as needed.
-
-4. **Finish**
-
-   Open the report, choose a **month or calendar week**, then save the PDF or share it through an app of your choice.
-
-Find changes in **Settings → Changelog** in the app and in [GitHub Releases](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases).
-
-*The release badge above refers to GitHub — not the current Play Store version.*
-
-## 💾 Your data. Your backup. Your choice.
+## Your data and backups
 
 - **Local first**
 
@@ -198,11 +63,11 @@ Find changes in **Settings → Changelog** in the app and in [GitHub Releases](h
 
   *Nextcloud is set up in power-user mode.*
 
-- **Time entries on phone and tablet (optional)**
+- **Open beta 5.4.0 · Optional time entry sync**
 
   Connect the same Drive or Nextcloud account on both devices and enable **Time entry sync** in Settings on each. Local entries appear immediately; sync runs without a startup prompt. Open the history icon when its dot shows new changes, or compare conflicting versions there. Android may defer background work.
 
-  Only entries are synced, not attachments, settings or PDFs. Keep separate backups. An exportable local copy of your entries is made before first use. Importing, loading demo data or resetting the app turns sync off until you explicitly enable it again.
+  Only entries are synced, not attachments, settings or PDFs. Keep separate backups. An exportable local copy of your entries is made before first use. After a restore or reset, check your sync settings.
 
   From version 5.4.0, separately recorded shifts that overlap are shown for review in history. Until you choose, only one of the entries counts; the originals can be compared in history. Update both devices if you used the earlier sync preview. Ordinary backups include booked entries, not unresolved alternatives.
 
@@ -260,7 +125,7 @@ The former Capacitor app is archived in the [`legacy/capacitor-4.5.x`](https://g
 
 ## 💬 A question, an idea — or something playing up?
 
-**Let’s hear it!** GitHub is the place for feedback and bug reports.
+Join the [discussion](https://github.com/D3rPaPaH0d3n/eStundnzettl/discussions) for questions and ideas. Please use Issues for bugs.
 
 If something isn’t working, these help:
 

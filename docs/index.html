@@ -3,161 +3,143 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#173f31">
-  <title>eStundnzettl – Zeiterfassung &amp; PDF-Stundenzettel. Kostenlos.</title>
-  <meta name="description" content="Feierabend statt Zettelwirtschaft: Arbeitszeiten, Fahrten und Belege am Android-Handy erfassen. Stundenzettel als PDF teilen. Kostenlos, offline und ohne Werbung.">
+  <meta name="theme-color" content="#103e31">
+  <title>eStundnzettl – Zeiterfassung für Android &amp; Stundenzettel als PDF</title>
+  <meta name="description" content="Arbeitszeit, Pausen und Fahrten offline erfassen. Wochen- oder Monatszettel mit Belegen als PDF teilen. Kostenlose Android-App ohne Werbung, Abo oder App-Konto.">
   <link rel="canonical" href="https://d3rpapah0d3n.github.io/eStundnzettl/">
-  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="alternate" hreflang="de" href="https://d3rpapah0d3n.github.io/eStundnzettl/">
+  <link rel="alternate" hreflang="en" href="https://d3rpapah0d3n.github.io/eStundnzettl/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://d3rpapah0d3n.github.io/eStundnzettl/">
+  <link rel="icon" href="logo.png">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_AT">
   <meta property="og:site_name" content="eStundnzettl">
-  <meta property="og:title" content="Feierabend statt Zettelwirtschaft. | eStundnzettl">
-  <meta property="og:description" content="Deine Arbeitszeit am Handy. Dein fertiger Stundenzettel als PDF. Kostenlos, offline und ohne Abo.">
+  <meta property="og:title" content="Stunden rein. Zettl fertig. | eStundnzettl">
+  <meta property="og:description" content="Arbeitszeit, Pausen und Fahrten offline erfassen. Wochen- oder Monatszettel mit Belegen als PDF teilen. Kostenlose Android-App ohne Werbung, Abo oder App-Konto.">
   <meta property="og:url" content="https://d3rpapah0d3n.github.io/eStundnzettl/">
   <meta property="og:image" content="https://d3rpapah0d3n.github.io/eStundnzettl/assets/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="eStundnzettl – Feierabend statt Zettelwirtschaft. Kostenlose Android-App für Arbeitszeiten und PDF-Stundenzettel.">
+  <meta property="og:image:alt" content="eStundnzettl – Stunden rein. Zettl fertig.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Feierabend statt Zettelwirtschaft. | eStundnzettl">
-  <meta name="twitter:description" content="Arbeitszeiten erfassen. Stundenzettel als PDF teilen. Kostenlos, offline und ohne Abo.">
   <meta name="twitter:image" content="https://d3rpapah0d3n.github.io/eStundnzettl/assets/social-card.png">
+  <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "eStundnzettl",
-    "url": "https://d3rpapah0d3n.github.io/eStundnzettl/",
-    "operatingSystem": "Android 8.0+",
-    "applicationCategory": "ProductivityApplication",
-    "inLanguage": ["de", "en"],
-    "isAccessibleForFree": true,
-    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
-    "downloadUrl": "https://play.google.com/store/apps/details?id=com.estundnzettl.app",
-    "author": {"@type": "Person", "name": "Markus Kainer"},
-    "description": "Lokale Android-Zeiterfassung für Arbeitsstunden, Fahrten, Urlaub und Belege mit PDF-Stundenzettel und optionalen Backups."
-  }
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "eStundnzettl",
+  "url": "https://d3rpapah0d3n.github.io/eStundnzettl/",
+  "operatingSystem": "Android 8.0+",
+  "applicationCategory": "BusinessApplication",
+  "inLanguage": [
+    "de",
+    "en"
+  ],
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  },
+  "downloadUrl": "https://play.google.com/store/apps/details?id=com.estundnzettl.app",
+  "author": {
+    "@type": "Person",
+    "name": "Markus Kainer"
+  },
+  "image": "https://d3rpapah0d3n.github.io/eStundnzettl/assets/social-card.png",
+  "screenshot": [
+    "https://d3rpapah0d3n.github.io/eStundnzettl/assets/tag.webp",
+    "https://d3rpapah0d3n.github.io/eStundnzettl/assets/konto.webp",
+    "https://d3rpapah0d3n.github.io/eStundnzettl/assets/pdf.webp"
+  ],
+  "description": "Arbeitszeit, Pausen und Fahrten offline erfassen. Wochen- oder Monatszettel mit Belegen als PDF teilen. Kostenlose Android-App ohne Werbung, Abo oder App-Konto."
+}
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
-  <header class="site-header">
-    <div class="wrap nav">
-      <a class="brand" href="#" aria-label="eStundnzettl – Startseite">
-        <img src="logo.png" width="44" height="44" alt="">
-        <span>eStundnzettl<span class="brand-dot">.</span></span>
-      </a>
-      <nav aria-label="Hauptnavigation">
-        <a href="#vorteile">Das kann’s</a>
-        <a href="#einblicke">Einblicke</a>
-        <a href="#fragen">Fragen</a>
-      </nav>
-      <a class="button button-small button-dark nav-download" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">App holen <span aria-hidden="true">↗</span></a>
-    </div>
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <header class="wrap mast">
+    <a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44">eStundnzettl</a>
+    <nav aria-label="Hauptmenü"><a href="#einblicke">Einblicke</a><a href="arbeitszeitrechner.html">Wochenrechner</a><a href="#beta">Beta</a><a href="#fragen">FAQ</a></nav>
+    <a class="language" lang="en" href="en.html">English</a>
+    <a class="button mini" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Google Play ↗</a>
   </header>
-
   <main id="inhalt">
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Dein Stundenzettel. Nur einfacher.</p>
-        <h1 id="hero-title">Feierabend.<br>Statt <span class="hand-mark">Zettel-<br>wirtschaft.</span></h1>
-        <p class="hero-description">Du hast genug zu tun. Erfasse Stunden, Fahrten und Belege direkt am Handy – und verschick deinen fertigen Stundenzettel als PDF.</p>
-        <div class="hero-actions">
-          <a class="button button-dark" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3.3v17.4L14.1 12 4 3.3Zm1.9-1 11.2 6.5-2 2-9.2-8.5Zm11.2 12.9L5.9 21.7l9.2-8.5 2 2Zm1.3-5.5 2.9 1.7a.7.7 0 0 1 0 1.2l-2.9 1.7-2.3-2.3 2.3-2.3Z"/></svg>Kostenlos für Android</a>
-          <a class="text-link" href="#so-gehts">So funktioniert’s <span aria-hidden="true">↘</span></a>
+    <section class="hero wrap">
+      <div class="lead">
+        <p class="kicker">Zeiterfassung aus der Steiermark</p>
+        <h1>Stunden rein.<br><em>Zettl fertig.</em></h1>
+        <p>Erfasse Arbeitszeit, Pausen und Fahrten auch ohne Netz. Am Freitag schickst du den fertigen Stundenzettel als PDF – mit den passenden Belegen.</p>
+        <div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Gratis für Android <span aria-hidden="true">↗</span></a><a href="#einblicke">App ansehen ↓</a></div>
+        <small>Keine Werbung. Kein Abo. Kein App-Konto.</small>
+      </div>
+      <div class="landscape">
+        <img src="assets/konto.webp" class="phone" width="720" height="1603" alt="Monatsübersicht mit Istzeit, Sollzeit und Stundensaldo" fetchpriority="high">
+        <div class="ticket" aria-hidden="true"><span>FREITAG · 07:00 – 15:30</span><strong>8 h Arbeit</strong><span>30 min Pause <b>✓</b></span></div>
+      </div>
+    </section>
+    <section class="features wrap" id="einblicke">
+      <div class="intro" id="vorteile"><p class="kicker">Die App mit Beispieldaten</p>
+        <h2>Vom ersten Eintrag bis zum PDF.</h2>
+      </div>
+      <div class="gallery">
+        <article>
+          <div class="shot"><a href="assets/tag.webp"><img src="assets/tag.webp" alt="Neuer Eintrag mit Arbeitsbeginn, Ende und Pause" width="720" height="1603" loading="lazy"></a></div>
+          <h3><span>01</span> Tag eintragen</h3><p>Beginn, Ende und Pause eintragen, Zeiten von gestern übernehmen oder den Timer starten. Fahrten, Projekt und Foto gleich dazu.</p>
+        </article>
+        <article>
+          <div class="shot"><a href="assets/konto.webp"><img src="assets/konto.webp" alt="Monatsübersicht mit Istzeit, Sollzeit und Stundensaldo" width="720" height="1603" loading="lazy"></a></div>
+          <h3><span>02</span> Stunden prüfen</h3><p>Wie viel Plus ist diese Woche zusammengekommen? Vergleiche Soll und Ist, notiere Urlaub, Krankenstand und Zeitausgleich. Oder zeichne einfach nur auf.</p>
+        </article>
+        <article>
+          <div class="shot"><a href="assets/pdf.webp"><img src="assets/pdf.webp" alt="PDF-Vorschau eines Stundenzettels mit Tagessummen" width="720" height="1603" loading="lazy"></a></div>
+          <h3><span>03</span> Zettl abgeben</h3><p>Woche oder Monat wählen, die Vorschau prüfen und das PDF speichern oder teilen. Regiescheine können als zusätzliche Seiten mit.</p>
+        </article>
+      </div>
+    </section>
+    <aside class="try wrap" id="so-gehts">
+      <div><p class="kicker">Zum Ausprobieren · direkt im Browser</p>
+        <h2>Wie viele Stunden waren’s diese Woche?</h2>
+        <p>Trag Beginn, Ende und Pausen ein. Der Rechner zählt die Stunden zusammen, auch über Mitternacht. Den Wochenzettel kannst du ausdrucken.</p>
+        <a class="arrow" href="arbeitszeitrechner.html">Zum kostenlosen Arbeitszeitrechner ↗</a>
+      </div>
+      <div class="slip"><strong>Montag <span>07:00 – 15:30</span></strong><p>Pause <span>− 30 min</span></p><b>Arbeitszeit <span>8 h 00 min</span></b></div>
+    </aside>
+    <section class="beta" id="beta">
+      <div class="wrap split">
+        <div><p class="kicker">Offene Beta · 5.4.0</p><h2>Zwoa Geräte,<br>a Stundnzettl.</h2></div>
+        <div><p>Unterwegs am Handy eintragen, daheim am Tablet nachschauen. In der offenen Beta kannst du deine Zeiteinträge über dein eigenes Google-Drive- oder Nextcloud-Konto abgleichen.</p>
+          <p>Eine Schicht auf beiden Geräten erfasst? Im Verlauf kannst du die Buchungen vergleichen. Bis zur Entscheidung zählt bei einer Überschneidung nur eine.</p>
+          <p class="note">Testversion: Bitte vorher sichern. Der freiwillige Abgleich ersetzt kein Backup. Belege, Einstellungen und PDFs werden nicht abgeglichen.</p>
+          <a class="arrow" href="https://play.google.com/apps/testing/com.estundnzettl.app">Bei Google Play mittesten ↗</a>
         </div>
-        <p class="hero-fineprint">Kein Abo. Keine Werbung. Kein App-Konto.</p>
-      </div>
-      <div class="hero-visual" aria-label="Echte App-Ansichten: Monatsübersicht und PDF-Stundenzettel">
-        <div class="visual-label"><span aria-hidden="true">✳</span> Weniger Papier. Mehr Überblick.</div>
-        <div class="paper-slip" aria-hidden="true"><span>DER MONAT?</span><strong>Erledigt.</strong><span class="paper-check">✓</span></div>
-        <img class="phone phone-report" src="screenshots/bericht.png" width="1344" height="2992" alt="PDF-Vorschau des monatlichen Stundenzettels in eStundnzettl">
-        <img class="phone phone-dashboard" src="screenshots/dashboard.png" width="1344" height="2992" alt="Monatsübersicht der App mit geleisteten Stunden, Sollstunden, Saldo und Wochenübersicht" fetchpriority="high">
-        <div class="offline-label"><span aria-hidden="true">✓</span> Auch ohne Netz. Läuft.</div>
-        <p class="demo-label">Echte App. Beispieldaten.</p>
       </div>
     </section>
-
-    <div class="trust-strip">
-      <ul class="wrap" aria-label="Kurz und gut">
-        <li><span aria-hidden="true">✓</span> Komplett kostenlos</li>
-        <li><span aria-hidden="true">✓</span> Offline nutzbar</li>
-        <li><span aria-hidden="true">✓</span> Deine Daten bei dir</li>
-        <li><span aria-hidden="true">✓</span> Open Source</li>
-      </ul>
-    </div>
-
-    <section class="section wrap" id="vorteile" aria-labelledby="benefits-title">
-      <div class="section-heading">
-        <p class="eyebrow">Für deinen Arbeitsalltag</p>
-        <h2 id="benefits-title">Du machst die Arbeit.<br>Die App den Stundenzettel.</h2>
-        <p>Auf der Baustelle, unterwegs oder im Büro: Behalte deine eigenen Zeiten im Griff. Ohne Excel am Abend. Ohne Zettel im Handschuhfach.</p>
+    <section class="faq wrap split" id="fragen">
+      <div><p class="kicker">Häufige Fragen</p><h2>Gut zu wissen.</h2>
+        <a class="arrow" href="https://github.com/D3rPaPaH0d3n/eStundnzettl/discussions">Frage auf GitHub stellen ↗</a>
       </div>
-      <div class="benefit-grid">
-        <article class="benefit"><span class="feature-number">01 / ERFASSEN</span><div class="feature-icon" aria-hidden="true">↗</div><h3>Rein damit.<br>Weiterarbeiten.</h3><p>Start, Ende, Pause, Tätigkeit und Projekt. Manuell eintragen, den letzten Eintrag übernehmen oder den Live-Timer nutzen.</p></article>
-        <article class="benefit"><span class="feature-number">02 / ÜBERBLICKEN</span><div class="feature-icon" aria-hidden="true">≋</div><h3>Wissen, wo<br>du stehst.</h3><p>Arbeitsstunden, Saldo, Urlaub und Zeitausgleich im Blick. Dein Arbeitszeitmodell gibt den Takt vor – nicht umgekehrt.</p></article>
-        <article class="benefit"><span class="feature-number">03 / ABGEBEN</span><div class="feature-icon" aria-hidden="true">↓</div><h3>Fertiges PDF.<br>Saubere Sache.</h3><p>Monat oder Kalenderwoche auswählen, Vorschau prüfen und teilen. Per E-Mail, WhatsApp oder als Datei – mit Dokumenten zum Eintrag.</p></article>
+      <div>
+        <details><summary>Ist wirklich alles kostenlos?</summary><p>Ja. Kein Abo, keine Werbung und keine kostenpflichtigen Zusatzfunktionen. Auch PDFs, Timer und Sicherungen gehören dazu.</p></details>
+        <details><summary>Brauche ich Internet oder ein Konto?</summary><p>Zum Eintragen brauchst du weder Netz noch ein App-Konto. Deine Arbeitszeiten liegen auf dem Handy, nicht auf einem Server des Entwicklers. Für Downloads, Updates und optionale Cloud-Funktionen brauchst du Internet. Die App ist für deine eigenen Stunden gedacht, nicht zur Überwachung eines Teams.</p></details>
+        <details><summary>Was passiert beim Handywechsel?</summary><p>Sichere deine Daten vor dem Wechsel oder einer Deinstallation. Du kannst einen lokalen Ordner, Google Drive oder deine Nextcloud wählen. Pro Sicherung sind bis zu 15 MB Dokumente dabei, die neuesten zuerst. Bewahre weitere Dateien separat auf.</p></details>
+        <details><summary>Geht das auch bei Teilzeit oder einer Vier-Tage-Woche?</summary><p>Ja. Du kannst die Wochenstunden und Arbeitstage anpassen. Feiertage gibt’s für Österreich, deutsche Bundesländer und Schweizer Kantone. Ein neutraler Modus ist ebenfalls möglich. Prüfe die Rechenregeln passend zu deinem Vertrag. Die App ersetzt keine arbeitsrechtliche Beratung.</p></details>
+        <details><summary>Auf welchen Geräten läuft die App?</summary><p>Ab Android 8.0, auf Deutsch oder Englisch. Eine iPhone-App gibt es derzeit nicht. Alternativ zu Google Play bekommst du die APK mit Prüfsumme über <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">GitHub Releases</a>. Die Versionsstände können abweichen.</p></details>
+        <details><summary>Kann ich ohne Profil loslegen?</summary><p>Ab der <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.3.0">GitHub-Version 5.3.0</a> startest du mit „Easy“ gleich beim ersten Eintrag. Mit „Profi“ richtest du die App Schritt für Schritt ein. Ein geänderter Wochenplan gilt erst ab dem gewählten Datum. Frühere Wochen bleiben, wie sie waren.</p></details>
       </div>
     </section>
-
-    <section class="workflow" id="so-gehts" aria-labelledby="workflow-title">
-      <div class="wrap workflow-grid">
-        <div class="workflow-intro"><p class="eyebrow">Vom ersten Eintrag bis zum PDF</p><h2 id="workflow-title">Eintragen.<br>Überblicken.<br><span>Abgeben.</span></h2><p>Kein neues Bürokratie-Hobby.<br>Ein Werkzeug, das dir eines abnimmt.</p><a class="text-link light-link" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Jetzt selbst ausprobieren <span aria-hidden="true">↗</span></a></div>
-        <ol class="steps">
-          <li><span class="step-number">1</span><div><h3>Mach’s zu deinem.</h3><p>Arbeitszeitmodell und Name einstellen. Oder erst mit Demo-Daten reinschnuppern – ganz ohne Anmeldung.</p></div></li>
-          <li><span class="step-number">2</span><div><h3>Halte deinen Tag fest.</h3><p>Stunden und Fahrten erfassen, Fotos oder Regiescheine anhängen. Urlaub, Krank und Zeitausgleich haben ebenfalls ihren Platz.</p></div></li>
-          <li><span class="step-number">3</span><div><h3>Schick den Zettel ab.</h3><p>PDF für Woche oder Monat erstellen und direkt weitergeben. Auf Wunsch mit deinem Firmenlogo und einer eigenen Fußzeile.</p></div></li>
-        </ol>
+    <section class="closing wrap">
+      <div><p class="kicker">Android 8.0+ · Deutsch &amp; English</p><h2>Damit ka Stund verloren geht.</h2>
+        <div class="actions"><a class="button" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Bei Google Play holen ↗</a><a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">APK auf GitHub ↗</a></div>
       </div>
+      <img src="assets/qr.png" alt="QR-Code zur eStundnzettl-Website" width="139" height="139" loading="lazy">
     </section>
-
-    <section class="section wrap" id="einblicke" aria-labelledby="screens-title">
-      <div class="section-heading heading-row"><div><p class="eyebrow">Kein Mock-up-Versprechen</p><h2 id="screens-title">So schaut’s<br>wirklich aus.</h2></div><p>Echte Ansichten der Android-App.<br>Mit Beispieldaten statt deinen Daten.</p></div>
-      <div class="screen-grid" role="region" aria-label="Drei App-Einblicke, auf kleinen Bildschirmen seitlich scrollbar" tabindex="0">
-        <figure class="screen-card"><figcaption><span>01</span><strong>Dein Tag, eingetragen.</strong><p>Zeit, Pause, Tätigkeit und Projekt.</p></figcaption><div class="screen-image"><img src="screenshots/neuer_eintrag.png" width="1344" height="2992" alt="Eintragsformular mit Startzeit, Endzeit, Pause, Tätigkeit und Projekt" loading="lazy"></div></figure>
-        <figure class="screen-card"><figcaption><span>02</span><strong>Dein Monat, im Blick.</strong><p>Stunden, Saldo und Wochenübersicht.</p></figcaption><div class="screen-image"><img src="screenshots/dashboard.png" width="1344" height="2992" alt="Dashboard mit Monatsstunden und aufklappbaren Kalenderwochen" loading="lazy"></div></figure>
-        <figure class="screen-card"><figcaption><span>03</span><strong>Dein Stundenzettel, fertig.</strong><p>Als PDF prüfen, teilen oder speichern.</p></figcaption><div class="screen-image"><img src="screenshots/bericht.png" width="1344" height="2992" alt="Vorschau des PDF-Stundenzettels mit Tageszeilen und Summen" loading="lazy"></div></figure>
-      </div>
-      <p class="section-note">Die App gibt’s auf Deutsch und Englisch, im hellen oder dunklen Design und mit Material You.</p>
-    </section>
-
-    <section class="details-section wrap" aria-labelledby="details-title">
-      <div class="details-title"><p class="eyebrow">Einfach anfangen. Bei Bedarf mehr.</p><h2 id="details-title">Passt sich deiner<br>Arbeit an.</h2></div>
-      <div class="detail-list">
-        <article><span aria-hidden="true">↔</span><div><h3>Deine Woche. Deine Regeln.</h3><p>Vollzeit, Teilzeit, Vier-Tage-Woche oder eigener Plan. Regionale Feiertage für Österreich, Deutschland und die Schweiz sind dabei.</p></div></article>
-        <article><span aria-hidden="true">⌁</span><div><h3>Fahrten und Belege gleich dazu.</h3><p>Fahrtzeiten, Projekte, Tätigkeitscodes und Nächtigungen erfassen. Fotos, Lieferscheine und Regiescheine bleiben beim passenden Eintrag.</p></div></article>
-        <article><span aria-hidden="true">⚙</span><div><h3>Mehr Möglichkeiten. Nur wenn du willst.</h3><p>Im Hausmasta-Modus findest du zusätzliche Einstellungen, etwa Nextcloud, PDF-Layout und automatische PDF-Archive.</p></div></article>
-      </div>
-    </section>
-
-    <section class="privacy-section wrap" aria-labelledby="privacy-title">
-      <div class="privacy-copy"><p class="eyebrow">Deine Zeit gehört dir. Deine Daten auch.</p><h2 id="privacy-title">Kein Konto.<br>Kein Mitlesen.<br><span>Deine Sache.</span></h2><p>Deine Arbeitszeiten liegen auf deinem Gerät – nicht auf einem Server des Entwicklers. Keine Werbung, kein Analyse-Tracking und kein App-Konto.</p><a class="text-link" href="privacy.html">Zur Datenschutzerklärung <span aria-hidden="true">↗</span></a></div>
-      <div class="backup-panel"><div class="backup-heading"><span aria-hidden="true">↳</span><h3>Ein Backup?<br>Deine Entscheidung.</h3></div><p>Optional in einen lokalen Ordner, zu Google Drive oder in deine Nextcloud. Du entscheidest, ob und wohin gesichert wird.</p><ul><li><span aria-hidden="true">✓</span> Lokal am Gerät</li><li><span aria-hidden="true">✓</span> Dein Google Drive</li><li><span aria-hidden="true">✓</span> Deine Nextcloud</li></ul><p class="backup-note">Dokumentdateien werden bis insgesamt 15&nbsp;MB je Backup aufgenommen, neueste zuerst. Größere Sammlungen bitte zusätzlich sichern.</p></div>
-    </section>
-
-    <section class="section faq-section wrap" id="fragen" aria-labelledby="faq-title">
-      <div class="section-heading"><p class="eyebrow">Kurz nachgefragt</p><h2 id="faq-title">Gut zu wissen.</h2></div>
-      <div class="faq-list">
-        <details><summary>Was kostet eStundnzettl?</summary><p>Die App ist kostenlos. Keine Werbung, kein Abo und keine Funktionen hinter einer Bezahlschranke. Wenn du die Entwicklung unterstützen möchtest, findest du auf GitHub eine freiwillige Spendenmöglichkeit.</p></details>
-        <details><summary>Brauche ich Internet oder ein Konto?</summary><p>Für die Zeiterfassung brauchst du weder Internet noch ein App-Konto. Internet ist für den Download, Updates und optionale Cloud-Backups nötig. Google Drive und Nextcloud verbindest du nur, wenn du sie nutzen möchtest.</p></details>
-        <details><summary>Für wen ist die App gedacht?</summary><p>Für Menschen, die ihre eigenen Arbeitszeiten dokumentieren und einen Stundenzettel abgeben möchten – etwa im Handwerk, auf Montage, im Außendienst oder im Büro. eStundnzettl ist eine persönliche Zeiterfassung, keine zentrale Personal- oder Teamverwaltung.</p></details>
-        <details><summary>Kann ich den Stundenzettel einfach verschicken?</summary><p>Ja. Erstelle einen Wochen- oder Monatsbericht als PDF, prüfe die Vorschau und teile ihn über eine passende App, zum Beispiel per E-Mail oder WhatsApp. Du kannst ihn auch als Datei speichern. Auf Wunsch kommt dein Firmenbriefkopf dazu.</p></details>
-        <details><summary>Für welche Geräte und Regionen gibt’s die App?</summary><p>eStundnzettl läuft auf Android ab Version 8.0. Die Oberfläche ist auf Deutsch und Englisch verfügbar. Feiertags- und Berechnungseinstellungen gibt es für Österreich, Deutschland und die Schweiz sowie einen neutralen und einen eigenen Plan. Eine iPhone-Version gibt es derzeit nicht.</p></details>
-        <details><summary>Ist die Berechnung automatisch für meinen Vertrag richtig?</summary><p>Arbeitszeitmodelle und Berechnungsregeln lassen sich einstellen. Prüfe sie passend zu deinem Vertrag und deiner Region. Die App ersetzt keine arbeitsrechtliche Beratung und keine Prüfung durch deine Lohnverrechnung.</p></details>
-        <details><summary>Wo finde ich Quellcode, Updates und Hilfe?</summary><p>Den Quellcode, die aktuellen APK-Releases und die Möglichkeit, Fehler zu melden, findest du auf <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl">GitHub</a>. Fragen und Feedback kannst du auch an <a href="mailto:project@kainer.co.at">project@kainer.co.at</a> schicken.</p></details>
-      </div>
-    </section>
-
-    <section class="closing wrap" aria-labelledby="closing-title">
-      <div><p class="eyebrow">Aus der Steiermark. Für deinen Alltag.</p><h2 id="closing-title">Damit ka Stund<br>verloren geht.</h2><p>Probier’s aus. Der nächste Stundenzettel wartet eh schon.</p></div>
-      <div class="closing-actions"><a class="button button-lime" href="https://play.google.com/store/apps/details?id=com.estundnzettl.app">Kostenlos für Android <span aria-hidden="true">↗</span></a><a class="release-link" href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">Oder aktuelle APK auf GitHub <span aria-hidden="true">↗</span></a><span>Ab Android 8.0 · Deutsch &amp; Englisch</span></div>
-    </section>
+    <aside class="spread wrap"><strong>Kennst wen, der noch Zettel sammelt?</strong><a href="assets/weitersagen.jpg" download>Bild zum Teilen ↓</a><a href="assets/aushang.pdf">A4-Aushang mit QR-Code (PDF) ↓</a></aside>
   </main>
-
-  <footer class="site-footer wrap">
-    <div><a class="brand footer-brand" href="#">eStundnzettl<span class="brand-dot">.</span></a><p>Von Markus Kainer. Mit Herz, Hirn und steirischem Charme.</p></div>
-    <nav aria-label="Weiterführende Links"><a href="https://github.com/D3rPaPaH0d3n/eStundnzettl">GitHub &amp; Quellcode</a><a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest">Aktueller GitHub-Release</a><a href="mailto:project@kainer.co.at">Kontakt</a><a href="privacy.html">Datenschutz</a><a href="impressum.html">Impressum</a></nav>
+  <footer class="foot wrap">
+    <span>© Markus Kainer · Steiermark</span><a href="https://github.com/D3rPaPaH0d3n/eStundnzettl">Quellcode</a><a href="mailto:project@kainer.co.at">Kontakt</a><a href="privacy.html">Datenschutz</a><a href="impressum.html">Impressum</a>
   </footer>
 </body>
 </html>

@@ -1,74 +1,23 @@
-eStundnzettl – die smarte Stundenzettel- und Zeiterfassungs-App aus
-der Steiermark. Arbeitszeitnachweis und Stundenaufzeichnung direkt
-am Handy, automatischer PDF-Export, Urlaub und Krankenstand richtig
-verrechnet.
+Wann war am Dienstag Schluss? Wie lange warst du unterwegs? Und wo ist der Regieschein? Mit eStundnzettl hältst du Arbeitszeit, Fahrten und Belege direkt am Android-Handy fest. Am Ende der Woche oder des Monats hast du einen Stundenzettel als PDF zum Speichern oder Teilen.
 
-Schluss mit Zettelwirtschaft! Erfasse deine Arbeitsstunden, Fahrten,
-Urlaub und Krankenstand direkt am Handy — und am Monatsende landet
-ein sauberer Stundenzettel als PDF auf deinem Gerät. In der Schweiz
-spricht man vom Stundenrapport, in Österreich vom Stundnzettl, das
-Ergebnis ist überall dasselbe: einfach, übersichtlich, ohne
-Schnickschnack.
+Auch auf der Baustelle ohne Empfang: Du kannst deine Stunden offline erfassen. Du brauchst weder ein Firmenkonto noch eine Anmeldung bei eStundnzettl. Die App aus der Steiermark ist kostenlos, ohne Werbung und ohne Abo.
 
-■ Für wen?
-Handwerker, Monteure, Pflegekräfte, Kellner, Büroangestellte,
-Reinigungskräfte — alle, die eine flexible, ehrliche
-Stundenerfassung ohne unnötige Gadgets brauchen.
+Dein Arbeitstag
+• Starte den Timer oder trage Beginn, Ende und Pause von Hand ein.
+• Übernimm wiederkehrende Zeiten mit „Wie zuletzt“ und ergänze Projekt und Tätigkeit.
+• Notiere Fahrtzeiten und Nächtigungen. Hänge ein Foto, einen Lieferschein oder einen Regieschein direkt an den Eintrag.
 
-■ Features auf einen Blick
-• Live-Timer: lang drücken, nach oben wischen — Timer läuft.
-• Manueller Eintrag mit Start-, Endzeit, Pause und Projekt.
-• Echtzeit-Saldo: Überstunden, Mehrarbeit und Gleitzeit immer sichtbar.
-• Flexible Arbeitszeitmodelle: 38,5h, 40h, 42h, 45h, 4-Tage-Woche oder frei.
-• Urlaub/Ferien, Krank/Krankenstand, Zeitausgleich — automatisch verrechnet.
-• Dokumente anhängen: Regiescheine, Lieferscheine, Fotos direkt zum Eintrag.
-• PDF-Export per Monat oder Kalenderwoche, zum Teilen oder Speichern.
-• Dark Mode für die Augen am Abend.
+Dein Stundenkonto
+• Vergleiche Soll und Ist. Sieh, in welcher Woche Plus- oder Minusstunden entstanden sind.
+• Halte Urlaub, Krankenstand und Zeitausgleich fest. Wenn du nur Stunden aufzeichnen willst, kannst du auf die Sollzeitberechnung verzichten.
+• Passe deinen Wochenplan an Vollzeit, Teilzeit oder eine Vier-Tage-Woche an. Für Österreich, Deutschland und die Schweiz gibt es regionale Feiertage. Prüfe die Regeln passend zu deinem Arbeitsvertrag.
 
-■ Stundenberechnung nach deiner Region
-Österreich (AZG) mit 13 Feiertagen, halbem 24./31.12. und
-Mehrarbeit/Überstunden-Split. Deutschland mit allen 16 Bundesländern
-und regionalen Feiertagen. Schweiz (ArG) mit allen 26 Kantonen und
-45h-Woche. Oder "Neutral" — komplett ohne automatische Regeln.
-Bastler schalten den "Eigenen Plan" ein und stellen jede Regel selbst
-ein.
+Dein Stundenzettel als PDF
+Wähle die Kalenderwoche oder den Monat. Prüfe die Tageszeilen und Summen in der Vorschau. Auf Wunsch kommen Belege als weitere Seiten dazu. Du kannst den Bericht auf dem Gerät speichern oder über eine App deiner Wahl weitergeben, etwa per E-Mail.
 
-■ Backup & Datensicherung
-• Google Drive mit täglichem Auto-Backup
-• Nextcloud (im Hausmasta-Modus) — volle Datenhoheit
-• Lokaler Ordner deiner Wahl
-• JSON-Import/Export für manuelle Sicherung
-Optional: monatliches PDF-Archiv, das automatisch in dein Backup-Ziel
-wandert. Jahre später noch durchsuchbar.
+Deine Daten
+Die Einträge liegen auf deinem Gerät. Du entscheidest, ob du eine Sicherung in einem lokalen Ordner, in Google Drive oder in deiner Nextcloud anlegst. Im erweiterten Hausmasta-Modus findest du unter anderem Nextcloud und das automatische PDF-Archiv. Pro Sicherung werden bis zu 15 MB an Dokumenten mitgenommen, die neuesten zuerst.
 
-■ Zweisprachig
-Volle deutsche und englische Oberfläche — Sprachwechsel jederzeit in
-den Einstellungen, beim ersten Start wird die Gerätesprache erkannt.
+eStundnzettl ist für deine eigenen Arbeitszeiten gedacht, nicht zur Überwachung eines Teams. Die Oberfläche gibt es auf Deutsch und Englisch.
 
-■ Hausmasta-Modus
-Für Profis, die mehr wollen: Nextcloud-Integration, Minuten-genaue
-Zeiteingabe und automatisches PDF-Archiv. Tätigkeits-Codes bleiben
-direkt erreichbar — auch ohne Hausmasta-Modus.
-
-■ Datenschutz
-• Alle Daten bleiben lokal auf deinem Gerät.
-• Keine Werbung. Keine Analytics. Kein Tracking. Kein Account-Zwang.
-• Backups nur wenn du sie willst — und dann in deine Cloud, nicht unsere.
-
-■ Gratis. Komplett.
-Keine Werbung, kein Abo, kein Premium-Lock. Wenn dir die App wos wert
-is, freut sich der Entwickler über ein kleines Dankeschön via Revolut
-— ist aber rein optional.
-
-Schlagworte: Stundenzettel, Stundenrapport, Stundnzettl,
-Arbeitszeitnachweis, Stundenaufzeichnung, Zeiterfassung,
-Arbeitszeiterfassung, Zeitnachweis, Tätigkeitsnachweis,
-Arbeitszeitprotokoll, Arbeitsnachweis, Stundenliste, Stundenkonto,
-Zeitkonto, Arbeitsstunden, Stempeluhr, Stempel-App, Stempelkarte,
-Überstunden, Mehrarbeit, Gleitzeit, Urlaubsverwaltung, Krankenstand,
-Ferien, PDF-Export, AZG, ArG, Handwerker, Monteur, Pflege,
-Außendienst, Baustelle, Schichtarbeit, Steiermark, Wien, Zürich.
-
-Fragen, Bug-Reports, Lizenzanfragen: project@kainer.co.at
-
-"Damit ka Stund verloren geht!"
+Fragen oder Ideen? project@kainer.co.at

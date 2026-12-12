@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113f32">
+  <title>Arbeitszeitrechner mit Pause – Wochenstunden &amp; PDF | eStundnzettl</title>
+  <meta name="description" content="Berechne deine Arbeitszeit für eine ganze Woche, auch über Mitternacht. Pausen abziehen und Stundenzettel als PDF drucken. Kostenlos, ohne Anmeldung.">
+  <link rel="canonical" href="https://d3rpapah0d3n.github.io/eStundnzettl/arbeitszeitrechner.html">
+  <link rel="icon" href="logo.png">
+  <meta property="og:title" content="Wie viele Stunden waren’s diese Woche?">
+  <meta property="og:description" content="Arbeitszeit mit Pausen ausrechnen und als Stundenzettel drucken. Ohne Anmeldung.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://d3rpapah0d3n.github.io/eStundnzettl/arbeitszeitrechner.html">
+  <meta property="og:image" content="https://d3rpapah0d3n.github.io/eStundnzettl/assets/rechner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="rechner.js"></script>
+</head>
+<body class="calculator">
+  <header class="wrap mast"><a class="brand" href="./"><img src="logo.png" alt="" width="44" height="44">eStundnzettl</a><a href="./">Zur App <span aria-hidden="true">↗</span></a></header>
+  <main class="sheet wrap">
+    <p class="kicker">Stundenzettel · Montag bis Sonntag</p>
+    <h1>Arbeitszeitrechner</h1>
+    <p class="hint">Trag pro Tag eine Schicht ein. Die Pause in Minuten wird abgezogen. Freie Tage lässt du leer.</p>
+    <noscript>Zum Rechnen brauchst du JavaScript. Deine Zeiten werden nicht an uns gesendet.</noscript>
+    <div id="week" hidden>
+      <div class="week-tools"><label>Woche ab <input id="monday" type="date" autocomplete="off"></label><span id="range"></span></div>
+      <div class="row labels" aria-hidden="true"><span>Tag</span><span>Von</span><span>Bis</span><span>Pause (Min.)</span><span>Arbeitszeit</span></div>
+      <div id="days"></div>
+      <div class="total"><strong>Wochenstunden</strong><output id="total" aria-live="polite"></output></div>
+      <div class="tools"><button type="button" class="button" id="print">Drucken / PDF speichern</button><button type="button" class="quiet" id="clear">Zeiten leeren</button></div>
+    </div>
+    <div class="explain">
+      <h2>So rechnet der Zettl</h2>
+      <p>07:00 bis 15:30 minus 30 Minuten Pause ergibt <strong>8 Stunden</strong>. Liegt das Ende vor dem Beginn, zählt es zum Folgetag: 22:00 bis 06:00 mit 30 Minuten Pause ergibt <strong>7 Stunden 30 Minuten</strong>. Der Rechner ordnet die ganze Schicht dem Starttag zu, auch am Sonntag. Er prüft keine Überschneidungen, Zuschläge oder gesetzlichen Pausen.</p>
+      <p>Wähle ein Datum, um die zugehörige Woche anzuzeigen. Der Rechner sendet deine Eingaben nicht an uns und führt kein Archiv. Zum Aufheben wähle im Druckdialog „Als PDF speichern“, sofern dein Gerät das unterstützt.</p>
+      <h2>Jede Woche wieder?</h2>
+      <p>Mit der kostenlosen <a href="./">Android-App eStundnzettl</a> hältst du auch mehrere Einsätze pro Tag, Fahrten und Belege fest. Deine Einträge bleiben für den Monatsbericht am Handy.</p>
+    </div>
+  </main>
+  <footer class="wrap foot"><a href="./">eStundnzettl</a><a href="privacy.html">Datenschutz</a><a href="impressum.html">Impressum</a></footer>
+</body>
+</html>

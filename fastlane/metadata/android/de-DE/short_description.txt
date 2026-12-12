@@ -1,1 +1,1 @@
-Stundenzettel & Arbeitszeitnachweis als PDF. Urlaub, Krank, Überstunden.
+Stunden offline erfassen, Überstunden prüfen und Stundenzettel als PDF teilen.

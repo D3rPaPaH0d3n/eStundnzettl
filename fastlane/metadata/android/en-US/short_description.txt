@@ -1,1 +1,1 @@
-Timesheet & time tracker. Work hours, vacation, sick days, auto PDF export.
+Log hours offline, check overtime and share weekly or monthly PDF timesheets.

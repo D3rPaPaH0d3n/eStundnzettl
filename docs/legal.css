@@ -1,6 +1,7 @@
 /* Visual styling only. The legal copy is deliberately unchanged. */
 .legal-page {
   padding: 48px 20px;
+  overflow-wrap: anywhere;
 }
 .legal-page .container {
   max-width: 820px;
@@ -8,7 +9,7 @@
   padding: clamp(24px, 5vw, 54px);
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 22px;
 }
 .legal-page h1 {
   font-size: clamp(1.75rem, 5vw, 2.75rem);

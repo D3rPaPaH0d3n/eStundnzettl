@@ -8,8 +8,8 @@ listings — APKs/AABs and changelogs continue to be handled by
 `deploy-play-store.yml` and the Python script in
 `.github/workflows/scripts/deploy-play.py`.
 
-The **single source of truth** for every text below remains
-`docs/play-store-listing.md`. Keep them in sync.
+The locale files here are the **single source of truth** for listing copy.
+[Store listing guide](../docs/play-store-listing.md) links to the current files.
 
 ## Layout
 
@@ -21,6 +21,9 @@ fastlane/
         title.txt                   — ≤ 30 chars
         short_description.txt       — ≤ 80 chars
         full_description.txt        — ≤ 4000 chars
+        images/
+          featureGraphic.png        — 1024 × 500
+          phoneScreenshots/         — ordered by filename
         changelogs/
           <versionCode>.txt         — ≤ 500 chars, one per release
       en-US/
@@ -36,8 +39,8 @@ never in Play Store production. The deploy workflow adds a new
 
 ## Upload via GitHub Actions
 
-The `Update Play Store Listings` workflow uploads everything in
-this folder to the Play Store. Trigger it manually:
+The `Update Play Store Listings` workflow uploads the listing texts and graphics,
+not changelogs. The dry run skips graphics. Trigger manually after approval:
 
 1. Open the GitHub repo → **Actions** → **Update Play Store
    Listings** → **Run workflow**.
@@ -87,12 +90,7 @@ SUPPLY_JSON_KEY=/path/to/play-key.json fastlane android validate_listings
    fastlane/metadata/android/en-US/changelogs/<newCode>.txt
    ```
    and commits both together.
-3. Mirror the new release note into `docs/play-store-listing.md`
-   under the right language section so the Markdown doc stays
-   complete.
-4. If the base listing copy (title/short/full) changes, update all
-   four `.txt` files **and** the matching section in
-   `docs/play-store-listing.md`.
+3. If the base listing changes, edit the applicable locale files here. Do not copy release notes or listing text into the guide.
 
 ## Character-count sanity check
 

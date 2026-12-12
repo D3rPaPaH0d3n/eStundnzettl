@@ -141,10 +141,7 @@ internal fun ProtectionStatusLine(viewModel: MainViewModel, archive: Boolean) {
     val simple = state.userData?.simpleMode == true
     val result = if (archive) archiveStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running)
         else backupStatus(snapshot, simple, state.googleDrive, state.nextcloud.connected, running, queued)
-    val reviews by viewModel.demoItems.collectAsStateWithLifecycle()
-    if (result.kind != Indicator.OFF && reviews.any { it.review.state == com.estundnzettl.app.data.db.DemoReview.PENDING }) {
-        StatusLine(CardStatus(Indicator.PAUSED))
-    } else StatusLine(result)
+    StatusLine(result)
 }
 
 /** Matching Zettl strokes and a text equivalent: status never depends on colour alone. */

@@ -69,7 +69,7 @@ class DemoIsolationTest {
         assertEquals(listOf(first.toDomain()), repo.collectSections().entries)
     }
 
-    @Test fun mixedRestoreKeepsOriginalAndDocumentButNeverSeedsExampleOrOverwritesBackupWithoutReview() = runBlocking {
+    @Test fun mixedRestoreKeepsOriginalAndDocumentAndBacksUpRealHoursWithoutAnyReview() = runBlocking {
         val payload = repo.createBackupPayload(sections = BackupSections(entries = listOf(first, sample).map { it.toDomain() },
             attachments = listOf(document.toDomain())))
         val analysis = repo.analyze(repo.toFileContent(payload))
@@ -77,10 +77,10 @@ class DemoIsolationTest {
         val item = db.demoReviewDao().observe().first().single()
         assertEquals(sample, item.entry); assertTrue(item.hasFiles)
         assertEquals(listOf(first), db.entryDao().getAll())
-        assertTrue(runCatching { repo.collectSections() }.exceptionOrNull() is DemoReviewPending)
+        assertEquals(listOf(first.toDomain()), repo.collectSections().entries)
         val cloud = Cloud(); repeat(2) { exchangeEntries(ledger, cloud) }
         assertEquals(listOf(first.id), cloud.values().map { it.entryId })
-        ledger.reviewDemo(listOf(item.review), real = false)
+        assertEquals(DemoReview.SEPARATE, item.review.state)
         val clean = repo.collectSections(); assertEquals(listOf(first.toDomain()), clean.entries); assertTrue(clean.attachments.isEmpty())
         assertEquals(listOf(document), db.attachmentDao().getForEntry(sample.id))
         assertEquals(setOf(first, sample), db.entrySyncDao().storedEntries().toSet())
@@ -95,6 +95,8 @@ class DemoIsolationTest {
         assertEquals(setOf(first, second), db.entryDao().getAll().toSet())
         assertEquals(255, db.entryDao().getAll().sumOf { it.netDuration })
         assertEquals(sample, db.demoReviewDao().observe().first().single().entry)
+        assertTrue(ledger.observeHistory().first().isEmpty())
+        assertEquals(setOf(first, second), repo.collectSections().entries.map { it.toRow() }.toSet())
         assertTrue(db.entrySyncDao().holds().isEmpty()); assertEquals(3, cloud.values().size)
         assertTrue(cloud.values().all { it.value != null }); assertEquals(legacy.pendingPayload, cloud.files[legacy.id])
     }
@@ -107,13 +109,13 @@ class DemoIsolationTest {
         val cloud = Cloud(); exchangeEntries(ledger, cloud); assertEquals(1, cloud.values().size)
         db.entryDao().upsert(sample.copy(date = today.plusDays(7).toString()))
         exchangeEntries(ledger, cloud)
-        assertEquals(DemoReview.PENDING, db.demoReviewDao().all().single().state)
+        assertEquals(DemoReview.SEPARATE, db.demoReviewDao().all().single().state)
         assertTrue(db.entryDao().getAll().isEmpty()); assertEquals(1, cloud.values().size)
     }
 
     @Test fun queuedJobBeforeTheFirstActivityAndAnOldMixedOutboxFailClosed() = runBlocking {
         db.entryDao().insertAll(listOf(first, sample))
-        assertTrue(runCatching { repo.collectSections() }.exceptionOrNull() is DemoReviewPending)
+        assertEquals(listOf(first.toDomain()), repo.collectSections().entries)
         val pending = EntryBatch(2, UUID.randomUUID().toString(), listOf(first, sample).map {
             EntryRevision(it.id, emptyList(), it.syncValue())
         }).stored()
@@ -154,11 +156,55 @@ class DemoIsolationTest {
         repeat(2) { exchangeEntries(ledger, cloud) }
         assertEquals(listOf(first), db.entryDao().getAll()); assertEquals(2, cloud.values().size)
         assertEquals(1, cloud.values().count { it.entryId == sample.id }); assertTrue(cloud.values().all { it.value != null })
-        val pending = db.demoReviewDao().all().single()
-        ledger.reviewDemo(listOf(pending), real = false)
         db.replaceFullSnapshot(ImportSnapshot(theme = "light"))
         assertEquals(DemoReview.SEPARATE, db.demoReviewDao().all().single().state)
         assertEquals(listOf(first.toDomain()), repo.collectSections().entries)
+    }
+
+    @Test fun build41PendingSetIsAutomaticallySeparatedAndExplicitApprovalsSurviveOnlyUnchanged() = runBlocking {
+        val examples = generateDemoEntries(today, Random(12)).map { it.toRow() }
+        val accepted = examples.first { it.date != sample.date && it.type == "work" }
+        assertTrue(examples.size > 50)
+        val rows = examples + listOf(first, second)
+        db.entryDao().insertAll(rows)
+        db.attachmentDao().insertAll(listOf(document))
+        for (row in examples) {
+            val state = if (row.id == accepted.id) DemoReview.REAL else "pending" // Build 41
+            db.demoReviewDao().put(DemoReview(row.id, row.reviewKey(), state))
+        }
+        val real = setOf(first, second, accepted)
+        val automatic = repo.collectSections()
+        assertEquals(real, automatic.entries.map { it.toRow() }.toSet())
+        assertTrue(automatic.attachments.isEmpty())
+        repeat(2) { ledger.inspectDemoRows() }
+        assertEquals(examples.size - 1, db.demoReviewDao().all().count { it.state == DemoReview.SEPARATE })
+        assertEquals(rows.toSet(), db.entrySyncDao().storedEntries().toSet())
+        assertEquals(listOf(document), db.attachmentDao().getForEntry(sample.id))
+        assertEquals(real, db.entryDao().observeAll().first().toSet())
+        assertTrue(db.entrySyncDao().pending().isEmpty()); assertTrue(ledger.observeHistory().first().isEmpty())
+        db.replaceFullSnapshot(ImportSnapshot(entries = rows.map { it.toDomain() }))
+        assertEquals(real, db.entryDao().getAll().toSet())
+        val edited = accepted.copy(date = today.plusYears(3).toString())
+        db.replaceFullSnapshot(ImportSnapshot(entries = listOf(first, second, edited).map { it.toDomain() }))
+        assertEquals(DemoReview.SEPARATE, db.demoReviewDao().all().single().state)
+        assertEquals(setOf(first, second), db.entryDao().getAll().toSet())
+        val cloud = Cloud(); repeat(2) { exchangeEntries(ledger, cloud) }
+        assertEquals(setOf(first.id, second.id), cloud.values().map { it.entryId }.toSet())
+        assertTrue(cloud.values().all { it.value != null })
+    }
+
+    @Test fun remoteExampleDoesNotCreateAnUnreadBadgeButItsHistoryIsRecoverable() = runBlocking {
+        val old = batch(sample)
+        ledger.integrate(mapOf(old.id to old.pendingPayload!!))
+        assertTrue(ledger.observeHistory().first().isEmpty()); ledger.markRead()
+        val item = db.demoReviewDao().observe().first().single()
+        ledger.reviewDemo(listOf(item.review), real = true)
+        assertEquals(sample, db.entryDao().getAll().single())
+        assertTrue(ledger.observeHistory().first().single().unread)
+        ledger.reviewDemo(db.demoReviewDao().all(), real = false)
+        assertTrue(ledger.observeHistory().first().isEmpty())
+        assertTrue(db.entrySyncDao().pending().isEmpty())
+        assertEquals(listOf(sample), db.entrySyncDao().storedEntries())
     }
 
     @Test fun v5UpgradeReleasesBothRealShiftsOfflineAndKeepsEvidence() = runBlocking {
@@ -185,11 +231,18 @@ class DemoIsolationTest {
             val upgraded = Room.databaseBuilder(context, AppDatabase::class.java, file).build()
             try {
                 val local = EntrySyncLedger(upgraded)
+                // A background backup can be first, before the upgraded Activity opens.
+                val early = BackupRepository(upgraded, SettingsRepository(upgraded.settingsDao())).collectSections()
+                assertEquals(setOf(first, second), early.entries.map { it.toRow() }.toSet())
+                assertTrue(early.attachments.isEmpty())
                 repeat(2) { local.inspectDemoRows() }
                 assertEquals(setOf(first, second), upgraded.entryDao().getAll().toSet())
                 assertEquals(3, upgraded.entrySyncDao().storedEntries().size)
                 assertTrue(upgraded.entrySyncDao().holds().isEmpty()); assertTrue(upgraded.entrySyncDao().pending().isEmpty())
-                assertEquals(2, local.observeHistory().first().count { it.alternatives.isEmpty() })
+                assertTrue(local.observeHistory().first().isEmpty())
+                upgraded.query("SELECT COUNT(*) FROM entry_sync_history WHERE choices IS NULL", emptyArray()).use {
+                    assertTrue(it.moveToFirst()); assertEquals(2, it.getInt(0))
+                }
                 assertEquals(document.id, upgraded.attachmentDao().getForEntry(sample.id).single().id)
                 assertEquals(sample, upgraded.demoReviewDao().observe().first().single().entry)
             } finally { upgraded.close() }

@@ -20,7 +20,6 @@ import com.estundnzettl.app.data.AutoBackupManager
 import com.estundnzettl.app.data.RestoreResult
 import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.demoCount
-import com.estundnzettl.app.data.DemoReviewPending
 import com.estundnzettl.app.data.db.refreshDemoReview
 import com.estundnzettl.app.data.db.DemoReview
 import com.estundnzettl.app.data.EntriesRepository
@@ -432,7 +431,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // internal: die Diagnose der Beta-Variante liest darüber (src/beta)
     internal val db = (application as EStundnzettlApp).database
     private val sync = (application as EStundnzettlApp).entrySync
-    val demoItems = sync.demoItems.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    // Cold Room flows. The normal dashboard never collects legacy example rows.
+    val legacyEntriesAvailable = db.demoReviewDao().observeAvailable()
+    val legacyEntryDetails = sync.demoItems
     fun reviewDemo(items: List<DemoReview>, real: Boolean) {
         viewModelScope.launch {
             try {
@@ -513,13 +514,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             loadSettings()
-            sync.scheduleAtOpen() // includes offline review before any totals, defaults or reports
+            sync.scheduleAtOpen() // isolate legacy examples before any totals, defaults or reports
             // Timer-/Formular-Defaults brauchen Historie bereits vor dem Flow-Collect.
             allEntries = entriesRepo.getAll()
             reconcileMigratedGoogleAuthorization()
             restoreTimer()
             // A name is optional. Do not send existing or restored records back through setup.
-            if (_state.value.userData == null && allEntries.isEmpty() && db.demoReviewDao().all().isEmpty()) {
+            if (_state.value.userData == null && allEntries.isEmpty() && !db.demoReviewDao().available()) {
                 _state.update { it.copy(onboarding = OnboardingUiState(active = true)) }
             }
             prepareWhatsNew()
@@ -632,10 +633,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Automatisches PDF-Archiv ────────────────────────────
 
-    private fun pdfArchiveData(): PdfArchiveManager.Data {
-        val attachments = _state.value.attachments
+    private suspend fun pdfArchiveData(): PdfArchiveManager.Data {
+        // A sync or restore can change visibility just before Room delivers its UI flow.
+        val (entries, attachments) = db.withTransaction { entriesRepo.getAll() to attachmentsRepo.getAll() }
         return PdfArchiveManager.Data(
-            entries = allEntries,
+            entries = entries,
             userData = _state.value.userData,
             workCodes = _state.value.workCodes,
             locale = _state.value.locale,
@@ -645,10 +647,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    private suspend fun archiveIfReviewed(source: String, force: Boolean = false, rewrite: Boolean = false): PdfArchiveManager.RunOutcome {
-        if (db.demoReviewDao().all().any { it.state == DemoReview.PENDING }) {
-            return PdfArchiveManager.RunOutcome(ok = false, reason = "demo-review")
-        }
+    private suspend fun archiveBookedEntries(source: String, force: Boolean = false, rewrite: Boolean = false): PdfArchiveManager.RunOutcome {
         return pdfArchive.performRun(pdfArchiveData(), source, force = force, rewrite = rewrite)
     }
 
@@ -657,12 +656,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // Nie mit halb geladenen Daten laufen: Ein leerer Entry-Stand
         // würde sonst Hash + Archiv-PDF mit leerem Monat überschreiben.
         if (_state.value.loading) return
-        viewModelScope.launch { archiveIfReviewed(source) }
+        viewModelScope.launch { archiveBookedEntries(source) }
     }
 
     /** Manueller "Jetzt ausführen"-Lauf aus den Einstellungen. */
     suspend fun runPdfArchiveNow(): PdfArchiveManager.RunOutcome =
-        archiveIfReviewed(source = "manual", force = true)
+        archiveBookedEntries(source = "manual", force = true)
 
     /** App kam aus dem Hintergrund zurück (Port des appStateChange-Listeners). */
     fun onAppResume() {
@@ -1398,10 +1397,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (analysis.integrity == BackupIntegrity.MISMATCH) {
             emit(UiMessage("settings.toast.integrityMismatch"))
         }
-        if (analysis.hasSettings || analysis.demoCount > 0 || demoItems.value.isNotEmpty()) {
-            _state.update { it.copy(pendingImport = analysis) }
-        } else {
-            viewModelScope.launch {
+        viewModelScope.launch {
+            if (analysis.hasSettings || analysis.demoCount > 0 || db.demoReviewDao().available()) {
+                _state.update { it.copy(pendingImport = analysis) }
+            } else {
                 val result = sync.restoreBackup(hasEntries = analysis.entries.isNotEmpty()) { backupRepo.apply(analysis, "ALL") }
                 if (result != null) {
                     reloadAfterImport()
@@ -1435,7 +1434,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun reloadAfterImport() {
-        // Große Schreiboperation (Restore/Import/Demo/Reset) sofort in
+        // Große Schreiboperation (Restore/Import/Reset) sofort in
         // die Hauptdatei checkpointen — nicht nur im WAL lassen
         db.checkpoint()
         loadSettings()
@@ -1963,7 +1962,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onPdfArchiveTargetsChanged() {
         viewModelScope.launch {
             if (allEntries.isEmpty()) return@launch
-            archiveIfReviewed(source = "target-change", force = true, rewrite = true)
+            archiveBookedEntries(source = "target-change", force = true, rewrite = true)
         }
     }
 
@@ -2131,7 +2130,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!_state.value.loading) {
                 // force umgeht nur die Einmal-pro-Tag-Sperre; der Monats-Hash
                 // verhindert weiterhin unnötige PDF-Neuschreibvorgänge.
-                archiveIfReviewed(source = "data-change", force = true)
+                archiveBookedEntries(source = "data-change", force = true)
             }
         }
     }
@@ -2178,9 +2177,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
             true
-        } catch (_: DemoReviewPending) {
-            emit(UiMessage("demo.backupPaused", tone = UiMessageTone.WARNING))
-            false
         } catch (error: Exception) {
             val reconnect = googleDriveFailureNeedsReconnect(error)
             val described = describeGoogleDriveError(error)

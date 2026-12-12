@@ -51,7 +51,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import com.estundnzettl.app.data.BackupRepository
 import com.estundnzettl.app.data.demoCount
-import com.estundnzettl.app.data.DemoReviewPending
 import com.estundnzettl.app.data.CrashRecoveryStore
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.ui.AppConfirmDialog
@@ -412,7 +411,7 @@ private fun SettingsRoute(viewModel: MainViewModel, chapter: SetupChapter? = nul
                 }.onSuccess {
                     viewModel.showRawMessage("✅ " + t.t("settings.backup.export"))
                 }.onFailure {
-                    viewModel.showRawMessage(t.t(if (it is DemoReviewPending) "demo.backupPaused" else "settings.toast.fileReadError"))
+                    viewModel.showRawMessage(t.t("settings.toast.fileReadError"))
                 }
             }
         }
@@ -439,11 +438,7 @@ private fun SettingsRoute(viewModel: MainViewModel, chapter: SetupChapter? = nul
     SettingsScreen(
         viewModel = viewModel,
         chapter = chapter,
-        onExportBackup = {
-            if (viewModel.demoItems.value.any { it.review.state == com.estundnzettl.app.data.db.DemoReview.PENDING }) {
-                viewModel.showRawMessage(t.t("demo.backupPaused"), UiMessageTone.WARNING)
-            } else exportLauncher.launch(BackupRepository.FILENAME)
-        },
+        onExportBackup = { exportLauncher.launch(BackupRepository.FILENAME) },
         onImportBackup = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
     )
 }
@@ -528,10 +523,6 @@ private fun MainScreen(viewModel: MainViewModel) {
                     onOpenSettings = { viewModel.setView("settings") },
                     onOpenReport = { viewModel.setView("report") },
                 )
-            }
-
-            if (state.view == "dashboard" || state.view == "settings") {
-                com.estundnzettl.app.ui.DemoReviewBar(viewModel, settings = state.view == "settings")
             }
 
             // Update-Hinweis für Sideload-Installationen (GitHub-Release)
@@ -660,13 +651,14 @@ private fun MainScreen(viewModel: MainViewModel) {
 
         // Import-Konflikt: Backup enthält auch Einstellungen → User entscheidet
         state.pendingImport?.let { pending ->
+            val hasSeparated by viewModel.legacyEntriesAvailable.collectAsStateWithLifecycle(initialValue = false)
             AlertDialog(
                 onDismissRequest = { viewModel.cancelImport() },
                 title = { Text(t.t("modals.importConflict.title")) },
                 text = {
                     Column {
                         if (pending.demoCount > 0) Text(t.t("demo.importHint", "count" to pending.demoCount))
-                        if (pending.entryCount > 0 && viewModel.demoItems.value.isNotEmpty()) Text(t.t("demo.replaceHint"), color = colors.danger)
+                        if (pending.entryCount > 0 && hasSeparated) Text(t.t("demo.replaceHint"), color = colors.danger)
                         if (pending.hasSettings) Text(
                             t.t("modals.importConflict.description")
                                 .replace("<b>", "").replace("</b>", ""),

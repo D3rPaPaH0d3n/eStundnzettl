@@ -681,7 +681,7 @@ private fun SummaryStep(viewModel: MainViewModel, ob: OnboardingUiState) {
                     fontSize = 13.sp,
                 )
                 if (restore.demoCount > 0) Text(t.t("demo.importHint", "count" to restore.demoCount),
-                    color = colors.danger, fontSize = 13.sp)
+                    color = colors.textMuted, fontSize = 13.sp)
                 formatTimestamp(restore.timestamp)?.let { stamp ->
                     Text(stamp, color = colors.textMuted, fontSize = 11.sp)
                 }

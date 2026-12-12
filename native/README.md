@@ -101,25 +101,28 @@ Version (`versionName`, `versionCode`) steht ausschließlich in
 
 ## Demo und ältere Beispielbuchungen
 
-Beide Demo-Einstiege verwenden eine flüchtige `DemoSession` mit eigenem Dashboard und
-Formular. Der Demo-Bereich kennt weder die echte Datenbank noch Anhänge, Konten oder
-Exportfunktionen. Beenden verwirft ausschließlich die Vorschau. Die regulären Dienste
-verarbeiten weiterhin nur den echten Datenbestand.
+Nur die ausdrückliche Wahl „Demo-Modus ausprobieren“ im Willkommen oder „Demo-Modus
+starten“ in den Einstellungen erzeugt Beispiele. Die flüchtige `DemoSession` hat ein
+eigenes Dashboard und Formular, aber weder Zugriff auf Datenbank, Anhänge oder Konten
+noch auf Exporte. Beim Beenden wird die Gastansicht verworfen. Ein normaler Start,
+ein Import oder der Abgleich legt keine solche Sitzung an.
 
-Ältere Versionen haben Beispiele nicht markiert. Beim Start, Import und Abgleich prüft
-die App deshalb mehrere Merkmale des alten Generators zusammen. Das ist ein Hinweis,
-kein Beweis; bearbeitete Beispiele können unerkannt bleiben. Room 6 ergänzt nur die
-lokale Tabelle `demo_review`. **Einstellungen → Mögliche Demodaten** zeigt die
-Originale und, falls verfügbar, einen Vergleich mit der verifizierten Startkopie der
-aktuellen Abgleichbindung. Die Kopie ist kein Nachweis für eine bestimmte Cloud-Quelle.
+Ältere Versionen haben Beispiele nicht markiert. Bestehende Datensätze, die zum alten
+Generator passen, bleiben gerätelokal getrennt. Das gilt auch für `pending` aus Testbuild
+41, ohne Dashboard-Hinweis, Einzelbestätigung oder Pause von Backup und PDF-Archiv.
+Die regulären Abfragen für Stunden, Berichte, Verlauf und Sicherungen schließen sie aus.
+Originale und Dokumente bleiben erhalten; die bestehende Room-Tabelle `demo_review`
+genügt. Die Startkopie vor dem ersten Abgleich enthält weiterhin die damaligen Originale.
 
-- Offene Fälle zählen nicht. Backups und PDF-Archiv warten, damit unvollständige
-  Daten keine ältere Sicherung ersetzen. „Getrennt lassen“ bewahrt die Zeilen und
-  ihre Dokumente lokal, außerhalb regulärer Sicherungen. Die gesonderte Startkopie
-  vor dem ersten Abgleich enthält dagegen alle dann vorhandenen Zeitbuchungen.
-- „Als echt werten“ lässt nur den geprüften Inhalt wieder zu. Entscheidungen sind
-  gerätelokal, nicht Teil des Backup- oder Abgleichformats. Andere Geräte ebenfalls
-  aktualisieren. Vor Datenersatz oder Deinstallation Originalkopien separat sichern.
+- Nur bei Bedarf: **Einstellungen → Backup & Export → Getrennte Altbuchungen**.
+  Erst beim Öffnen werden die Detailkarten und der Vergleich zur Startkopie geladen.
+  Der Vergleich belegt keine bestimmte Cloud-Quelle. Erkennung ist heuristisch;
+  bearbeitete Beispiele können unerkannt bleiben. „Als echt werten“ lässt einen
+  irrtümlich getrennten Eintrag wieder zu, „Wieder trennen“ macht die Wahl rückgängig.
+- Die Wahl gilt nur auf dem Gerät für dieselbe Fassung, auch bei erneutem Import.
+  Andere Geräte ebenfalls aktualisieren. Vor Datenersatz oder Deinstallation die
+  ursprüngliche Sicherung separat aufbewahren. Automatische Sicherungen enthalten
+  keine getrennten Buchungen oder zugehörigen Dokumente.
 - Der Filter erzeugt keine Löschungen im Cloud-Verlauf. Ein schon wartendes, nicht
   sicher freizugebendes gemischtes Paket oder eine uneindeutige ID-Kollision stoppt
   den Abgleich, statt die Daten nachträglich umzuschreiben oder zu überschreiben.

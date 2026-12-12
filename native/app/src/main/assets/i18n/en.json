@@ -4,25 +4,20 @@
     "exit": "Exit demo",
     "add": "Add demo entry",
     "explain": "Explore the dashboard and try recording example hours. Nothing in the demo is saved, backed up or synced. Documents and cloud services are unavailable here. Exit to return to your app.",
-    "manage": "Possible demo entries",
-    "check": "Review possible demo entries ({{count}}) · Backup paused",
+    "manage": "Separated older entries",
     "inCopy": "Already in the pre-sync copy",
     "notInCopy": "Not in the pre-sync copy",
     "changedSinceCopy": "Different version in the pre-sync copy",
-    "reviewHint": "These entries resemble an older demo, but this is not proof. They do not count towards your hours until reviewed. Backups and the PDF archive pause while any are pending. Your choice is local to this device and does not delete anything from the cloud.",
-    "pending": "Pending · not counted",
+    "reviewHint": "No action needed. Entries matching older examples stay on this device with their documents, outside your hours, reports and regular backups. Only choose “Treat as real” if an actual entry was set aside by mistake.",
     "separate": "Kept separate on this device",
     "real": "Confirmed as real",
-    "separateAll": "Keep all pending entries separate ({{count}})",
-    "separateAction": "Keep separate",
+    "separateAction": "Separate again",
     "realAction": "Treat as real",
     "confirmReal": "This becomes a regular entry. It can appear in reports, backups and active sync. You may need to review overlaps in the sync history.",
-    "confirmSeparate": "These entries ({{count}}) and their files stay on this device, outside hours, reports and regular backups. Review them again in Settings. Local copies are lost if you reinstall or replace the data.",
+    "confirmSeparate": "This entry and its documents stay on this device, outside hours, reports and regular backups. This does not delete anything from the cloud.",
     "reviewFailed": "No change made. Check the latest entry and any overlapping hours.",
-    "archivePaused": "PDF archive paused. Review possible demo entries in Settings first.",
-    "backupPaused": "Backup paused. Review possible demo entries in Settings first.",
-    "importHint": "Possible demo entries: {{count}}. They will be kept separate pending review.",
-    "replaceHint": "Import also replaces locally separated entries."
+    "importHint": "Older entries automatically set aside: {{count}}. You can find them under Backup & Export if needed.",
+    "replaceHint": "Import will also replace separated entries on this device. Keep your original backup."
   },
   "entrySync": {
     "provisional": "Provisionally counted",
@@ -53,7 +48,7 @@
     "disable": "Turn off on this device",
     "now": "Sync now",
     "status": {
-      "review": "Sync paused. An old upload or entry ID involves possible demo data. Nothing was uploaded. Review the entries before continuing.",
+      "review": "Sync paused. An older upload or entry ID cannot be matched safely. Originals are preserved. See Separated older entries under Backup & Export.",
       "idle": "Ready for the next sync.",
       "pending": "Changes are waiting to sync.",
       "running": "Syncing entries in the background.",
@@ -491,7 +486,7 @@
       "badgeOffline": "Works offline",
       "badgePrivate": "Your data stays yours",
       "restore": "I already have a backup",
-      "demo": "Just take a look (demo)",
+      "demo": "Try demo mode",
       "simpleStart": "Easy – record working hours",
       "simpleStartHint": "Go straight to a new entry. No profile, targets or automatic rules.",
       "calculatedStart": "Pro – track and analyse working time",
@@ -887,7 +882,7 @@
       "contact": "Contact",
       "donate": "Buy me a coffee",
       "recalc": "Recalculate",
-      "demoData": "Demo data",
+      "demoData": "Start demo mode",
       "dangerTitle": "Danger zone",
       "dangerHint": "Only open this if you really need it.",
       "dangerBody": "Here you can reset the app and irreversibly delete all local data. This gives you a fresh start — ideal if you want to run the setup wizard again, e.g. to change your work-hours model or schedule.",
@@ -1161,8 +1156,8 @@
         "confirm": "Understood"
       },
       "demoWarning": {
-        "title": "Start demo?",
-        "confirm": "Open demo"
+        "title": "Start demo mode?",
+        "confirm": "Start demo"
       },
       "toast": {
         "customActivated": "Custom mode activated",
@@ -1298,7 +1293,7 @@
       "title": "Advanced settings",
       "off": "Additional options are hidden to keep the app simple.",
       "on": "Additional options are visible.",
-      "description": "For Nextcloud, PDF archive, special rules, demo data and technical tools."
+      "description": "For Nextcloud, PDF archive, special rules, demo mode and technical tools."
     },
     "diagnostics": {
       "title": "Diagnostics",

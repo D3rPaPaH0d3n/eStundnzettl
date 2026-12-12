@@ -680,6 +680,7 @@ private fun BackupSection(
                 ActionButton(label = t.t("settings.backup.import"), tint = colors.info) { onImport() }
             }
         }
+        com.estundnzettl.app.ui.LegacyEntriesButton(viewModel)
     }
 }
 

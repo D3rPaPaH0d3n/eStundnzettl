@@ -35,7 +35,8 @@ data class ImportSnapshot(
 suspend fun AppDatabase.replaceFullSnapshot(snapshot: ImportSnapshot) {
     withTransaction {
         snapshot.entries?.let { entries ->
-            demoReviewDao().clear()
+            // Refresh below drops missing IDs and changed approvals. Re-importing the
+            // very same real entry must not silently undo an explicit local correction.
             entryDao().deleteAll()
             entryDao().insertAll(entries.map { it.toRow() })
             refreshDemoReview()

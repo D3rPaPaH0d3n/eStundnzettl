@@ -4,25 +4,20 @@
     "exit": "Demo beenden",
     "add": "Demo-Eintrag anlegen",
     "explain": "Probiere die Tagesliste und das Buchen mit Beispielen aus. Nichts davon wird gespeichert, gesichert oder abgeglichen. Dokumente und Cloud-Funktionen sind in der Demo nicht verfügbar. Beim Beenden bist du wieder in deiner App.",
-    "manage": "Mögliche Demodaten",
-    "check": "{{count}} mögliche Demoeinträge prüfen · Backup pausiert",
+    "manage": "Getrennte Altbuchungen",
     "inCopy": "Schon in der Startkopie",
     "notInCopy": "Nicht in der Startkopie",
     "changedSinceCopy": "Andere Fassung in der Startkopie",
-    "reviewHint": "Diese Einträge passen zum Muster einer älteren Demo. Das ist kein Beweis. Bis zur Prüfung zählen sie nicht zu deinen Stunden. Backups und PDF-Archiv pausieren, solange etwas offen ist. Deine Wahl gilt nur auf diesem Gerät und löscht nichts aus der Cloud.",
-    "pending": "Offen · nicht gewertet",
+    "reviewHint": "Du musst hier nichts auswählen. Buchungen, die wie frühere Beispiele aussehen, bleiben mit ihren Dokumenten auf diesem Gerät. Sie zählen nicht zu deinen Stunden und fehlen in Berichten und regulären Backups. Nur wenn eine echte Buchung dabei ist, wähle „Als echt werten“.",
     "separate": "Getrennt auf diesem Gerät",
     "real": "Als echt bestätigt",
-    "separateAll": "Alle offenen getrennt lassen ({{count}})",
-    "separateAction": "Getrennt lassen",
+    "separateAction": "Wieder trennen",
     "realAction": "Als echt werten",
     "confirmReal": "Der Eintrag gehört wieder zu deinen regulären Buchungen. Er kann in Berichte, Backups und den aktiven Stundenabgleich gelangen. Bestehende Überschneidungen musst du gegebenenfalls im Verlauf prüfen.",
-    "confirmSeparate": "{{count}} Einträge bleiben mit ihren Dokumenten auf diesem Gerät, außerhalb von Stunden, Berichten und normalen Backups. Du kannst sie in den Einstellungen erneut prüfen. Bei Neuinstallation oder Datenersatz gehen lokale Kopien verloren.",
+    "confirmSeparate": "Die Buchung und ihre Dokumente bleiben auf diesem Gerät, außerhalb von Stunden, Berichten und regulären Backups. Das löscht nichts aus der Cloud.",
     "reviewFailed": "Keine Änderung. Bitte prüfe die aktuelle Fassung und mögliche Überschneidungen.",
-    "archivePaused": "PDF-Archiv pausiert. Prüfe zuerst die möglichen Demodaten in den Einstellungen.",
-    "backupPaused": "Backup pausiert. Prüfe zuerst die möglichen Demodaten in den Einstellungen.",
-    "importHint": "Mögliche Demoeinträge: {{count}}. Sie bleiben bis zur Prüfung getrennt.",
-    "replaceHint": "Der Import ersetzt auch die lokal getrennten Einträge."
+    "importHint": "Automatisch getrennte Altbuchungen: {{count}}. Bei Bedarf findest du sie unter „Backup & Export“.",
+    "replaceHint": "Der Import ersetzt auch die getrennten Altbuchungen auf diesem Gerät. Bewahre die ursprüngliche Sicherung auf."
   },
   "entrySync": {
     "provisional": "Vorläufig gewertet",
@@ -53,7 +48,7 @@
     "disable": "Auf diesem Gerät ausschalten",
     "now": "Jetzt abgleichen",
     "status": {
-      "review": "Abgleich pausiert. Eine alte Übertragung oder Buchungsnummer betrifft mögliche Demodaten. Es wurde nichts hochgeladen. Prüfe die Einträge, bevor du fortfährst.",
+      "review": "Abgleich pausiert. Eine alte Übertragung oder Buchungsnummer lässt sich nicht sicher zuordnen. Die Originale bleiben erhalten. Siehe „Getrennte Altbuchungen“ unter „Backup & Export“.",
       "idle": "Bereit für den nächsten Abgleich.",
       "pending": "Änderungen warten auf den Abgleich.",
       "running": "Einträge werden im Hintergrund abgeglichen.",
@@ -491,7 +486,7 @@
       "badgeOffline": "Offline nutzbar",
       "badgePrivate": "Daten bleiben bei dir",
       "restore": "Ich hab schon ein Backup",
-      "demo": "Nur mal reinschnuppern (Demo)",
+      "demo": "Demo-Modus ausprobieren",
       "simpleStart": "Easy – Arbeitszeiten eintragen",
       "simpleStartHint": "Direkt zum neuen Eintrag. Ohne Profil, Sollzeiten oder automatische Regeln.",
       "calculatedStart": "Profi – Arbeitszeit auswerten",
@@ -887,7 +882,7 @@
       "contact": "Kontakt",
       "donate": "Kaffee spendieren",
       "recalc": "Neu berechnen",
-      "demoData": "Demo-Daten",
+      "demoData": "Demo-Modus starten",
       "dangerTitle": "Gefahrenzone",
       "dangerHint": "Nur aufmachen, wenn’s wirklich sein muss.",
       "dangerBody": "Hier kannst du die App komplett zurücksetzen und alle lokalen Daten unwiderruflich löschen. Das ermöglicht dir einen frischen Start – ideal, wenn du z.B. den Einrichtungs-Assistenten erneut durchlaufen möchtest, um dein Stundenmodell oder deine Arbeitszeiten zu ändern.",
@@ -1161,8 +1156,8 @@
         "confirm": "Verstanden"
       },
       "demoWarning": {
-        "title": "Demo starten?",
-        "confirm": "Demo öffnen"
+        "title": "Demo-Modus starten?",
+        "confirm": "Demo starten"
       },
       "toast": {
         "customActivated": "Benutzerdefiniert aktiviert",
@@ -1298,7 +1293,7 @@
       "title": "Erweiterte Einstellungen",
       "off": "Zusätzliche Optionen sind ausgeblendet, damit die App übersichtlich bleibt.",
       "on": "Zusätzliche Optionen sind sichtbar.",
-      "description": "Für Nextcloud, PDF-Archiv, Spezialregeln, Demo-Daten und technische Werkzeuge."
+      "description": "Für Nextcloud, PDF-Archiv, Spezialregeln, Demo-Modus und technische Werkzeuge."
     },
     "diagnostics": {
       "title": "Diagnose",

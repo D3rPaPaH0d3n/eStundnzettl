@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 
 // Dashboard, reports, timer/defaults and ordinary forms see only booked entries. The raw
 // original (including local attachment links) survives unchanged until an explicit decision.
-private const val SEPARATE = "(SELECT entryId FROM demo_review WHERE state != 'real')"
+internal const val SEPARATE = "(SELECT entryId FROM demo_review WHERE state != 'real')"
 private const val BOOKED = "id NOT IN (SELECT heldId FROM entry_sync_holds) AND id NOT IN " + SEPARATE
 
 @Dao

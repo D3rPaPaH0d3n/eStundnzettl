@@ -19,7 +19,6 @@ import kotlinx.serialization.encodeToString
 @Entity(tableName = "demo_review")
 data class DemoReview(@PrimaryKey val entryId: Long, val fingerprint: String, val state: String) {
     companion object {
-        const val PENDING = "pending"
         const val SEPARATE = "separate"
         const val REAL = "real"
     }
@@ -29,6 +28,10 @@ data class DemoItem(@Embedded val entry: EntryRow, @Embedded val review: DemoRev
 
 @Dao
 interface DemoReviewDao {
+    // The normal UI needs only existence, never the originals or their attachments.
+    @Query("SELECT EXISTS(SELECT 1 FROM demo_review)") fun observeAvailable(): Flow<Boolean>
+    @Query("SELECT EXISTS(SELECT 1 FROM demo_review)") suspend fun available(): Boolean
+
     @Query("SELECT entries.*, demo_review.*, EXISTS(SELECT 1 FROM attachments a WHERE a.entryId=entries.id) AS hasFiles " +
         "FROM demo_review JOIN entries ON entries.id=demo_review.entryId ORDER BY entries.date DESC, entries.id")
     fun observe(): Flow<List<DemoItem>>
@@ -64,8 +67,13 @@ internal suspend fun AppDatabase.refreshDemoReview(): List<DemoReview> {
     val existing = dao.all().associateBy { it.entryId }.toMutableMap()
     val result = dao.range(FIRST, LAST).filter { it.possibleDemo() }.map { entry ->
         val fingerprint = entry.reviewKey()
-        existing.remove(entry.id)?.takeIf { it.fingerprint == fingerprint }
-            ?: DemoReview(entry.id, fingerprint, DemoReview.PENDING).also { dao.put(it) }
+        // Old build 41 'pending' rows were already excluded from hours. Preserve that
+        // exclusion without a to-do list. Only an explicit, exact approval opts back in.
+        val previous = existing.remove(entry.id)
+        val state = if (previous?.state == DemoReview.REAL && previous.fingerprint == fingerprint) {
+            DemoReview.REAL
+        } else DemoReview.SEPARATE
+        DemoReview(entry.id, fingerprint, state).also { if (it != previous) dao.put(it) }
     }
     for (id in existing.keys) dao.forget(id)
     return result

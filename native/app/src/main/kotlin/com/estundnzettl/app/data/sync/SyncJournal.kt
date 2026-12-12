@@ -7,6 +7,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import com.estundnzettl.app.data.db.EntryRow
+import com.estundnzettl.app.data.db.SEPARATE
 import kotlinx.coroutines.flow.Flow
 
 // Deliberately not settings or backup data. The projection, receipts and outbox must commit
@@ -116,10 +117,12 @@ interface EntrySyncDao {
 
     @Query("UPDATE entry_sync_history SET choices = NULL WHERE id = :id") suspend fun retireHold(id: Long)
 
-    @Query("SELECT * FROM entry_sync_history ORDER BY id DESC")
+    // Retain every original event in the journal. Keep separated entries out of the
+    // normal change feed, unread badges and conflict dialogs as well as hour totals.
+    @Query("SELECT * FROM entry_sync_history WHERE entryId NOT IN " + SEPARATE + " ORDER BY id DESC")
     fun observeHistory(): Flow<List<SyncHistoryRow>>
 
-    @Query("UPDATE entry_sync_history SET unread = 0 WHERE unread = 1")
+    @Query("UPDATE entry_sync_history SET unread = 0 WHERE unread = 1 AND entryId NOT IN " + SEPARATE)
     suspend fun markRead()
 
     @Query("DELETE FROM entry_sync_history") suspend fun clearHistory()

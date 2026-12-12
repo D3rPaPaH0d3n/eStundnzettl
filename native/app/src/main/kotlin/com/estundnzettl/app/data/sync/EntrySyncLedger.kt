@@ -51,6 +51,19 @@ class EntrySyncLedger(private val db: AppDatabase) {
         if (db.refreshDemoReview().isNotEmpty() && replan && dao.hasVersions()) reconcileOverlaps(historyText())
     }
 
+    /** Already inside the backup transaction. Do not initialize sync, seed revisions or
+     * touch an unrelated replica left behind by an interrupted local restore. */
+    internal suspend fun inspectDemoRowsForBackup() {
+        val separate = db.refreshDemoReview().separateIds()
+        if (separate.isEmpty() || dao.holds().none { it.bookedId in separate || it.heldId in separate }) return
+        val stored = dao.storedEntries().associateBy { it.id }
+        // Only repair a matching projection. A stale snapshot must never replace a good backup.
+        check(dao.visible().all { node ->
+            node.value?.let(::decodeValue) == stored[node.entryId]?.syncValue()
+        }) { "Entry snapshot changed before backup" }
+        reconcileOverlaps(historyText())
+    }
+
     /** A local display/booking decision, not a deletion or a change to the cloud protocol. */
     internal suspend fun reviewDemo(shown: List<DemoReview>, real: Boolean) = db.withTransaction {
         require(shown.isNotEmpty() && (!real || shown.size == 1))

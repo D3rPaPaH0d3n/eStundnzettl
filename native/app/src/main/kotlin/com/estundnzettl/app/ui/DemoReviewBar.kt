@@ -17,19 +17,18 @@ import com.estundnzettl.app.data.toDomain
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 
+/** An optional recovery tool inside Backup & Export, not a dashboard prompt. */
 @Composable
-internal fun DemoReviewBar(viewModel: MainViewModel, settings: Boolean) {
-    val items by viewModel.demoItems.collectAsStateWithLifecycle()
-    val pending = items.filter { it.review.state == DemoReview.PENDING }
+internal fun LegacyEntriesButton(viewModel: MainViewModel) {
+    val available by viewModel.legacyEntriesAvailable.collectAsStateWithLifecycle(initialValue = false)
+    if (!available) return
     var open by remember { mutableStateOf(false) }
-    if (items.isEmpty() || (!settings && pending.isEmpty() && !open)) return
-    val t = LocalI18n.current
-    val colors = LocalAppColors.current
     TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(if (pending.isEmpty()) t.t("demo.manage") else t.t("demo.check", "count" to pending.size),
-            color = if (pending.isEmpty()) colors.accentStrong else colors.danger)
+        Text(LocalI18n.current.t("demo.manage"), color = LocalAppColors.current.accentStrong)
     }
     if (open) {
+        val items by viewModel.legacyEntryDetails.collectAsStateWithLifecycle(initialValue = emptyList())
+        if (items.isEmpty()) return
         val originals by produceState<Map<Long, String>?>(null, viewModel, items.map { it.review.fingerprint }) {
             value = null
             value = viewModel.preSyncFingerprints()
@@ -44,7 +43,6 @@ internal fun DemoReviewDialog(
     originals: Map<Long, String>? = null, close: () -> Unit,
 ) {
     val t = LocalI18n.current
-    val pending = rows.filter { it.review.state == DemoReview.PENDING }
     var selected by remember { mutableStateOf<List<DemoReview>>(emptyList()) }
     var real by remember { mutableStateOf(false) }
     AlertDialog(
@@ -52,15 +50,10 @@ internal fun DemoReviewDialog(
         text = {
             LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text(t.t("demo.reviewHint")) }
-                if (pending.isNotEmpty()) item {
-                    TextButton(onClick = { selected = pending.map { it.review }; real = false }) {
-                        Text(t.t("demo.separateAll", "count" to pending.size))
-                    }
-                }
                 items(rows, key = { it.entry.id }) { row ->
                     Column {
                         val note = buildList {
-                            add(t.t("demo.${row.review.state}"))
+                            add(t.t(if (row.review.state == DemoReview.REAL) "demo.real" else "demo.separate"))
                             if (row.hasFiles) add(t.t("dashboard.documentsLabel"))
                             if (originals != null) add(t.t(when (originals[row.entry.id]) {
                                 null -> "demo.notInCopy"
@@ -70,7 +63,7 @@ internal fun DemoReviewDialog(
                         }.joinToString(" · ")
                         HistoryEntryCard(HistorySnapshot(row.entry.toDomain(), note), emptyMap())
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            if (row.review.state != DemoReview.SEPARATE) TextButton(
+                            if (row.review.state == DemoReview.REAL) TextButton(
                                 onClick = { selected = listOf(row.review); real = false }, modifier = Modifier.weight(1f),
                             ) { Text(t.t("demo.separateAction")) }
                             if (row.review.state != DemoReview.REAL) TextButton(

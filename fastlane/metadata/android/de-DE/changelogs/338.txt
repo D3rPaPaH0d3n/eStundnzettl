@@ -1,0 +1,7 @@
+Zwoa Geräte, a Stundnzettl
+
+• Dei Stundn gleichst auf Wunsch über Google Drive oder Nextcloud ab.
+• Dieselbe Schicht zweimal erwischt? Im Verlauf siehst glei, welche Buchung zählt.
+• Ob Abgleich, Backup und PDF-Archiv laufen, siehst schon vorm Aufklappen.
+• Beispiele gibt’s nur im Demo-Modus. Erkannte alte Beispiele bleiben extra, ganz ohne Abwählen.
+• In Easy stimmt die nachgetragene Jausenpause. Bei neuen automatischen Kranktagen is die Reihenfolge egal.

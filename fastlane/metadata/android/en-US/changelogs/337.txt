@@ -1,6 +1,7 @@
-Your hours on your phone and tablet
+Two devices, one timesheet
 
-• Opt in to time entry sync with Google Drive or Nextcloud. Leave it off to keep working locally.
-• Recorded the same shift offline on both devices? Compare the entries in history without counting the hours twice.
-• In Easy mode, a start/end break added later now reduces the shift total.
-• For new automatic sick days, booking order no longer matters. You can edit a mixed sick day from the monthly view.
+• Sync your hours via Google Drive or Nextcloud if you like.
+• Entered the same shift twice? See which entry counts in sync history.
+• Check sync, backup and PDF archive status without opening each card.
+• Sample entries only appear in demo mode. Older entries that look like samples are set aside automatically.
+• Easy now deducts breaks added later. For new automatic sick days, entry order no longer matters.

@@ -1,6 +1,7 @@
-Dei Stundn auf Handy und Tablet
+Zwoa Geräte, a Stundnzettl
 
-• Stunden auf Wunsch über Google Drive oder Nextcloud abgleichen. Ohne Einschalten bleibt alles lokal.
-• Dieselbe Schicht auf beiden Geräten offline erfasst? Im Verlauf klären, ohne die Stunden doppelt zu zählen.
-• In Easy wird eine nachgetragene Von–bis-Pause richtig abgezogen.
-• Bei neuen automatischen Kranktagen ist die Buchungsreihenfolge egal. Gemischte Kranktage lassen sich in der Monatsansicht bearbeiten.
+• Dei Stundn gleichst auf Wunsch über Google Drive oder Nextcloud ab.
+• Dieselbe Schicht zweimal erwischt? Im Verlauf siehst glei, welche Buchung zählt.
+• Ob Abgleich, Backup und PDF-Archiv laufen, siehst schon vorm Aufklappen.
+• Beispiele gibt’s nur im Demo-Modus. Erkannte alte Beispiele bleiben extra, ganz ohne Abwählen.
+• In Easy stimmt die nachgetragene Jausenpause. Bei neuen automatischen Kranktagen is die Reihenfolge egal.

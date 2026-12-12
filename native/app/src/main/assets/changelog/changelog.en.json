@@ -2,40 +2,45 @@
  {
   "version": "5.4.0",
   "date": "2026-12-11",
-  "title": "Your hours on your phone and tablet",
+  "title": "Two devices, one timesheet",
   "isMajor": false,
-  "playStoreText": "Your hours on your phone and tablet\n\n• Opt in to time entry sync with Google Drive or Nextcloud. Leave it off to keep working locally.\n• Recorded the same shift offline on both devices? Compare the entries in history without counting the hours twice.\n• In Easy mode, a start/end break added later now reduces the shift total.\n• For new automatic sick days, booking order no longer matters. You can edit a mixed sick day from the monthly view.",
+  "playStoreText": "Two devices, one timesheet\n\n• Sync your hours via Google Drive or Nextcloud if you like.\n• Entered the same shift twice? See which entry counts in sync history.\n• Check sync, backup and PDF archive status without opening each card.\n• Sample entries only appear in demo mode. Older entries that look like samples are set aside automatically.\n• Easy now deducts breaks added later. For new automatic sick days, entry order no longer matters.",
   "sections": [
    {
-    "iconName": "FileText",
-    "title": "Sync your hours if you want to",
+    "iconName": "Cloud",
+    "title": "Start on your phone, pick up on your tablet",
     "items": [
-     "Connect your phone and tablet to the same Google Drive or Nextcloud account, then turn on time entry sync in Settings on both devices. Leave it off to keep working locally as before.",
-     "Only time entries are synced, not attachments, settings or PDFs. Before you first turn sync on, the app saves a local recovery copy of your entries. Sync and full backups remain separate.",
-     "If you record the same shift offline on both devices, its hours are not simply added twice. Compare the entries in history and choose which one to keep.",
-     "If you used the earlier sync preview, update both devices. A normal backup contains booked entries, not unresolved alternatives from sync history. Review outstanding shifts before moving to another device."
+     "Connect both devices to the same Google Drive or Nextcloud account and turn on Time entry sync in Settings on both. Leave it off to keep working locally as before.",
+     "Before the first sync, the app saves a local copy of your entries. Only time entries sync, not attachments, settings or PDFs. You can set up backups independently.",
+     "Logged the same shift offline on both devices? Your hours only count once. Compare the familiar daily cards in Sync history. “Provisionally counted” shows which entry counts for now. You decide which one to keep.",
+     "If you tried the earlier sync preview, update both devices. Resolve open overlaps before switching devices or restoring a backup. Backups include booked entries, not unresolved alternatives from sync history."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "Adding a break to an existing shift",
+    "title": "Just trying things out?",
     "items": [
-     "In Easy mode, adding a 12:00–12:30 break to an existing 08:00–16:00 shift leaves 7 hours and 30 minutes of work. Changing only the project name preserves the recorded hours."
+     "You only get a sample timesheet when you start demo mode. Close the demo and the sample timesheet disappears. Your own hours stay as they were.",
+     "Older entries that look like samples stay on this device with their attachments, separate from your hours. No need to uncheck them on the dashboard. Backups and PDF archiving continue without them.",
+     "Found a real shift there? Go to Settings → Backup & Export → Separated older entries and tap “Treat as real” to count it again."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "Work and sick leave on the same day",
+    "title": "What can you see at a glance?",
     "items": [
-     "For new automatic sick days, you can enter work or sick leave first. If you later shorten the shift, the credited sick time adjusts. Sick leave entered manually remains manual.",
-     "Edit or delete a sick leave entry from the monthly view even when its displayed hours have been adjusted for work that day. A genuine change to the same entry is still reported."
+     "Icons show you how sync, backups and PDF archiving are doing. See the last successful update without opening each card. The PDF sharing card shows which app you’ve chosen.",
+     "What’s the difference between Easy and Pro? Tap the info icon next to Recording mode. Activity codes have their own explanation too. Expand the card to edit them directly.",
+     "Week headings now stand out a little more from individual days. The monthly summary shows how many days you worked. Calculation rules are grouped by topic, with explanations alongside them."
     ]
    },
    {
     "iconName": "FileText",
-    "title": "Find a calculation rule by topic",
+    "title": "Add a missed break or change a sick day",
     "items": [
-     "Calculation settings are grouped by topic, with explanations where you need them. The number of days you worked is shown in the monthly summary."
+     "Worked from 08:00 to 16:00 with half an hour for lunch? Add a 12:00–12:30 break later in Easy and you’ll see 7 hours and 30 minutes of work. Changing only the project name leaves your hours untouched.",
+     "Worked a few hours before going home sick? For new automatic sick days, you can enter work or sick leave first. Shortening the shift later adjusts the credited sick time. Manually entered sick hours stay as entered.",
+     "Edit or delete sick leave from the monthly view even if it shows fewer sick hours than you originally entered. The app still lets you know if that entry has changed in the meantime."
     ]
    }
   ]

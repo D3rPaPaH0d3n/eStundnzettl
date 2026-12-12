@@ -1,0 +1,7 @@
+Two devices, one timesheet
+
+• Sync your hours via Google Drive or Nextcloud if you like.
+• Entered the same shift twice? See which entry counts in sync history.
+• Backups now include your PDF sharing app, recipient, subject and message. Your preferences stay saved if the app is temporarily unavailable.
+• The PDF archive saves the current month again if confirmation is missing after an update.
+• Samples stay separate. Easy now deducts breaks added later.

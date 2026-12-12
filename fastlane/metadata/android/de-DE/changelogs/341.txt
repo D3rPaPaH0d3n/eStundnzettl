@@ -1,0 +1,7 @@
+Zwoa Geräte, a Stundnzettl
+
+• Dei Stundn gleichst auf Wunsch über Google Drive oder Nextcloud ab.
+• Im Verlauf siehst, welche Buchung bei doppelten Schichten zählt.
+• PDF-Versand: App, Empfänger, Betreff und Nachricht werden mitgesichert. Auch wenn die App kurz fehlt, bleiben die Angaben erhalten.
+• Das PDF-Archiv holt einen fehlenden Exportnachweis durch erneutes Speichern nach.
+• Beispiele bleiben getrennt. In Easy zählen auch nachgetragene Pausen.

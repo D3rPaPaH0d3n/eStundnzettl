@@ -1,6 +1,7 @@
 package com.estundnzettl.app.data
 
 import androidx.room.withTransaction
+import com.estundnzettl.app.data.db.refreshDemoReview
 import com.estundnzettl.app.data.db.AppDatabase
 import com.estundnzettl.app.data.db.AttachmentLabelRow
 import com.estundnzettl.app.data.db.SettingRow
@@ -34,8 +35,11 @@ data class ImportSnapshot(
 suspend fun AppDatabase.replaceFullSnapshot(snapshot: ImportSnapshot) {
     withTransaction {
         snapshot.entries?.let { entries ->
+            // Refresh below drops missing IDs and changed approvals. Re-importing the
+            // very same real entry must not silently undo an explicit local correction.
             entryDao().deleteAll()
             entryDao().insertAll(entries.map { it.toRow() })
+            refreshDemoReview()
         }
 
         snapshot.userData?.let { user ->

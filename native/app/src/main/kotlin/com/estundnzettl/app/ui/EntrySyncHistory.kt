@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.estundnzettl.app.data.sync.SyncHistoryItem
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
+import com.estundnzettl.core.model.WorkCode
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -76,9 +77,11 @@ internal fun EntrySyncHistoryDialog(
     onShowAll: () -> Unit,
     onResolve: (Long, String) -> Unit,
     onDismiss: () -> Unit,
+    workCodes: List<WorkCode> = emptyList(),
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
+    val workCodeLabels = remember(workCodes) { workCodes.associate { it.id to it.label } }
     val timestampFormat = remember(t.language) {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag(t.language))
     }
@@ -92,9 +95,14 @@ internal fun EntrySyncHistoryDialog(
                 if (items.isEmpty()) Text(t.t("entrySync.empty"), color = colors.textMuted)
                 LazyColumn {
                     items(items) { event ->
-                        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                        val history = remember(event) { event.historyCards() }
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             if (event.timestamp > 0) Text(timestampFormat.format(Date(event.timestamp)), color = colors.textMuted, fontSize = 12.sp)
-                            Text(event.summary, color = colors.textPrimary)
+                            Text(history.title, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+                            history.cards.forEach { HistoryEntryCard(it, workCodeLabels) }
                             if (event.alternatives.isNotEmpty()) {
                                 EntrySyncConflictButton { reviewKey = event.alternatives.keys.first(); onInspect(event.entryId) }
                             }
@@ -112,14 +120,15 @@ internal fun EntrySyncHistoryDialog(
                     if (reviews.size > 1) TextButton(onClick = {
                         reviewKey = reviews[(reviews.indexOf(conflict) + 1) % reviews.size].alternatives.keys.first()
                     }) { Text(t.t("entrySync.nextComparison") + " (${reviews.indexOf(conflict) + 1}/${reviews.size})") }
-                    var selected by remember(conflict.entryId, conflict.alternatives) { mutableStateOf<String?>(null) }
-                    var attempted by remember(conflict.entryId, conflict.alternatives) { mutableStateOf(false) }
+                    val history = remember(conflict) { conflict.historyCards() }
+                    var selected by remember(conflict.entryId, conflict.alternatives, canResolve) { mutableStateOf<String?>(null) }
+                    var attempted by remember(conflict.entryId, conflict.alternatives, canResolve) { mutableStateOf(false) }
                     LazyColumn(
                         modifier = Modifier.weight(1f, fill = false).selectableGroup(),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item {
-                            Text(conflict.summary, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(history.title, color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
                             val hint = when {
                                 !canResolve -> "entrySync.pausedConflict"
                                 conflict.alternatives.keys.any { it.startsWith("overlap:") } -> "entrySync.chooseOverlap"
@@ -127,19 +136,19 @@ internal fun EntrySyncHistoryDialog(
                             }
                             Text(t.t(hint), color = colors.textSecondary, modifier = Modifier.padding(top = 8.dp))
                         }
-                        items(conflict.alternatives.entries.toList(), key = { it.key }) { (version, label) ->
+                        items(history.choices.entries.toList(), key = { it.key }) { (version, snapshot) ->
                             Row(
                                 Modifier.fillMaxWidth().selectable(
                                     selected = selected == version,
                                     role = Role.RadioButton,
                                     enabled = canResolve,
                                     onClick = { attempted = false; selected = version },
-                                ).padding(vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ).padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 RadioButton(selected = selected == version, enabled = canResolve, onClick = null)
-                                Text(label, color = colors.textPrimary)
+                                HistoryEntryCard(snapshot, workCodeLabels)
                             }
                         }
                     }

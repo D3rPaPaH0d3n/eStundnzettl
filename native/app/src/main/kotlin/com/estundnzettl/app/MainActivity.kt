@@ -50,6 +50,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.rememberCoroutineScope
 import com.estundnzettl.app.data.BackupRepository
+import com.estundnzettl.app.data.demoCount
 import com.estundnzettl.app.data.CrashRecoveryStore
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.ui.AppConfirmDialog
@@ -281,7 +282,10 @@ class MainActivity : ComponentActivity() {
                         .fillMaxSize()
                         .imePadding(),
                 ) {
-                    if (state.onboarding.active) {
+                    val demo = state.demo
+                    if (demo != null) {
+                        com.estundnzettl.app.ui.DemoScreen(demo, state.language, viewModel::leaveDemo)
+                    } else if (state.onboarding.active) {
                         OnboardingScreen(viewModel)
                     } else {
                         MainScreen(viewModel)
@@ -634,6 +638,7 @@ private fun MainScreen(viewModel: MainViewModel) {
             val syncStatus by viewModel.entrySyncStatus.collectAsStateWithLifecycle()
             EntrySyncHistoryDialog(
                 items = syncHistory,
+                workCodes = state.workCodes,
                 inspectEntry = inspectEntry,
                 canResolve = syncProvider.isNotEmpty(),
                 syncStatus = syncStatus,
@@ -646,12 +651,15 @@ private fun MainScreen(viewModel: MainViewModel) {
 
         // Import-Konflikt: Backup enthält auch Einstellungen → User entscheidet
         state.pendingImport?.let { pending ->
+            val hasSeparated by viewModel.legacyEntriesAvailable.collectAsStateWithLifecycle(initialValue = false)
             AlertDialog(
                 onDismissRequest = { viewModel.cancelImport() },
                 title = { Text(t.t("modals.importConflict.title")) },
                 text = {
                     Column {
-                        Text(
+                        if (pending.demoCount > 0) Text(t.t("demo.importHint", "count" to pending.demoCount))
+                        if (pending.entryCount > 0 && hasSeparated) Text(t.t("demo.replaceHint"), color = colors.danger)
+                        if (pending.hasSettings) Text(
                             t.t("modals.importConflict.description")
                                 .replace("<b>", "").replace("</b>", ""),
                         )
@@ -673,9 +681,9 @@ private fun MainScreen(viewModel: MainViewModel) {
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
+                    if (pending.hasSettings) TextButton(onClick = { viewModel.confirmImport("ENTRIES_ONLY") }) {
                         Text(t.t("modals.importConflict.entriesOnly"))
-                    }
+                    } else TextButton(onClick = viewModel::cancelImport) { Text(t.t("common.cancel")) }
                 },
             )
         }

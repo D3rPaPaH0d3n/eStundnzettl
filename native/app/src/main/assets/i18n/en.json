@@ -1,5 +1,30 @@
 {
+  "demo": {
+    "banner": "Demo · Changes last only until you exit",
+    "exit": "Exit demo",
+    "add": "Add demo entry",
+    "explain": "Explore the dashboard and try recording example hours. Nothing in the demo is saved, backed up or synced. Documents and cloud services are unavailable here. Exit to return to your app.",
+    "manage": "Separated older entries",
+    "inCopy": "Already in the pre-sync copy",
+    "notInCopy": "Not in the pre-sync copy",
+    "changedSinceCopy": "Different version in the pre-sync copy",
+    "reviewHint": "No action needed. Entries matching older examples stay on this device with their documents, outside your hours, reports and regular backups. Only choose “Treat as real” if an actual entry was set aside by mistake.",
+    "separate": "Kept separate on this device",
+    "real": "Confirmed as real",
+    "separateAction": "Separate again",
+    "realAction": "Treat as real",
+    "confirmReal": "This becomes a regular entry. It can appear in reports, backups and active sync. You may need to review overlaps in the sync history.",
+    "confirmSeparate": "This entry and its documents stay on this device, outside hours, reports and regular backups. This does not delete anything from the cloud.",
+    "reviewFailed": "No change made. Check the latest entry and any overlapping hours.",
+    "importHint": "Older entries automatically set aside: {{count}}. You can find them under Backup & Export if needed.",
+    "replaceHint": "Import will also replace separated entries on this device. Keep your original backup."
+  },
   "entrySync": {
+    "provisional": "Provisionally counted",
+    "chosen": "Counted",
+    "notBooked": "Not booked",
+    "before": "Before",
+    "after": "After",
     "resolveError": "Your choice could not be applied. Check the current versions and any notes about attachments.",
     "copyHint": "Before the first sync on this device, the app saves a copy of the entries as they were then. You can export that snapshot. Regular backups save booked entries, not sync history. Review open overlaps before switching devices or restoring a backup.",
     "exportCopy": "Export pre-sync copy",
@@ -23,6 +48,7 @@
     "disable": "Turn off on this device",
     "now": "Sync now",
     "status": {
+      "review": "Sync paused. An older upload or entry ID cannot be matched safely. Originals are preserved. See Separated older entries under Backup & Export.",
       "idle": "Ready for the next sync.",
       "pending": "Changes are waiting to sync.",
       "running": "Syncing entries in the background.",
@@ -460,7 +486,7 @@
       "badgeOffline": "Works offline",
       "badgePrivate": "Your data stays yours",
       "restore": "I already have a backup",
-      "demo": "Just take a look (demo)",
+      "demo": "Try demo mode",
       "simpleStart": "Easy – record working hours",
       "simpleStartHint": "Go straight to a new entry. No profile, targets or automatic rules.",
       "calculatedStart": "Pro – track and analyse working time",
@@ -773,6 +799,19 @@
     }
   },
   "settings": {
+    "status": {
+      "off": "Off",
+      "choose": "Choose a destination",
+      "pending": "Pending",
+      "running": "Running…",
+      "paused": "Paused",
+      "error": "Error",
+      "success": "Successful",
+      "direct": "Direct sharing",
+      "picker": "Ask every time",
+      "missing": "App unavailable",
+      "lastOk": "Last success: {{date}}"
+    },
     "toast": {
       "demoLoadFailed": "Demo data could not be loaded.",
       "customModeRequired": "Pick 'Custom' first",
@@ -843,7 +882,7 @@
       "contact": "Contact",
       "donate": "Buy me a coffee",
       "recalc": "Recalculate",
-      "demoData": "Demo data",
+      "demoData": "Start demo mode",
       "dangerTitle": "Danger zone",
       "dangerHint": "Only open this if you really need it.",
       "dangerBody": "Here you can reset the app and irreversibly delete all local data. This gives you a fresh start — ideal if you want to run the setup wizard again, e.g. to change your work-hours model or schedule.",
@@ -1117,10 +1156,8 @@
         "confirm": "Understood"
       },
       "demoWarning": {
-        "title": "⚠️ Load demo data",
-        "withBackupHint": "Make sure you have a backup before you continue.",
-        "messageTemplate": "Warning: All your previous data will be overwritten! {{hint}}\n\nEntries, settings and activity codes will be replaced by demo data.",
-        "confirm": "Yes, load"
+        "title": "Start demo mode?",
+        "confirm": "Start demo"
       },
       "toast": {
         "customActivated": "Custom mode activated",
@@ -1239,11 +1276,14 @@
         "inputLabel": "Target hours per month (HH:MM)",
         "hint": "For example 30:00 for 30 hours per month.",
         "invalid": "Enter hours and minutes such as 30:00."
-      }
+      },
+      "info": "About recording modes",
+      "help": "Easy: Enter your start and finish times and breaks. The app adds up your hours without comparing them with a target. You can still create a PDF report.\n\nPro: Set your working week and calculation rules to compare actual and target hours and see your balance, extra hours and overtime. You can also record absences and activity codes.\n\nYou can switch at any time. Your entries and work schedule are kept."
     },
     "workCodesCard": {
       "title": "Activity codes",
-      "manageButton": "Manage"
+      "info": "About activity codes",
+      "help": "Use a code to describe the work on a time entry, for example “22 – Installation”. Select the activity from the list when recording time.\n\nChoose an unused number and a description. Numbers 19 and 190 are reserved for travel and arrival/departure. Tap the pencil to change the description or the bin to remove a code from the list.\n\nA preset is a ready-made list. Loading it replaces your current codes."
     },
     "appearance": {
       "title": "Appearance",
@@ -1253,7 +1293,7 @@
       "title": "Advanced settings",
       "off": "Additional options are hidden to keep the app simple.",
       "on": "Additional options are visible.",
-      "description": "For Nextcloud, PDF archive, special rules, demo data and technical tools."
+      "description": "For Nextcloud, PDF archive, special rules, demo mode and technical tools."
     },
     "diagnostics": {
       "title": "Diagnostics",

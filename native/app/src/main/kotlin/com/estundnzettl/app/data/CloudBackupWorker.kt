@@ -11,6 +11,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.estundnzettl.app.EStundnzettlApp
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * Cloud-Upload (Google Drive, Nextcloud), wenn die App nicht sichtbar ist.
@@ -37,6 +40,12 @@ class CloudBackupWorker(
 
     companion object {
         private const val WORK_NAME = "cloud-backup"
+
+        /** Includes offline and retry work after a process restart, without scheduling any jobs. */
+        internal fun observePending(context: Context): Flow<Boolean> = WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWorkFlow(WORK_NAME)
+            .map { jobs -> jobs.any { !it.state.isFinished } }
+            .distinctUntilChanged()
 
         /**
          * Höchstens ein offener Auftrag. KEEP statt REPLACE: Ein laufender

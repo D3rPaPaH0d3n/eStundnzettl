@@ -45,16 +45,15 @@ import com.estundnzettl.core.calc.workCodeNumber
 import com.estundnzettl.core.model.WORK_CODE_PRESETS
 import com.estundnzettl.core.model.WorkCode
 
-/** Native, centered management flow for activity codes. */
+/** Inline controls; only editors and confirmations open as separate dialogs. */
 @Composable
-fun WorkCodeManagerDialog(
+internal fun WorkCodeManager(
     workCodes: List<WorkCode>,
     onAdd: (String, String) -> WorkCodeDraftResult,
     onUpdate: (Int, String) -> WorkCodeDraftResult,
     onDelete: (Int) -> Unit,
     onLoadPreset: (String) -> Boolean,
     onClearAll: () -> Unit,
-    onDismiss: () -> Unit,
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
@@ -65,125 +64,112 @@ fun WorkCodeManagerDialog(
     var pendingPresetId by remember { mutableStateOf<String?>(null) }
     var showClearAllWarning by remember { mutableStateOf(false) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.widthIn(max = 520.dp),
-        title = { Text(t.t("workCodes.title"), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.accent.copy(alpha = 0.12f))
-                        .clickable(role = Role.Button) { addOpen = true }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Icon(Icons.Filled.Add, contentDescription = null, tint = colors.accent)
-                    Text(
-                        t.t("workCodes.addTitle"),
-                        color = colors.accent,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(colors.accent.copy(alpha = 0.12f))
+                .clickable(role = Role.Button) { addOpen = true }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null, tint = colors.accent)
+            Text(
+                t.t("workCodes.addTitle"),
+                color = colors.accent,
+                fontWeight = FontWeight.Bold,
+            )
+        }
 
-                if (workCodes.isEmpty()) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+        if (workCodes.isEmpty()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+            ) {
+                Text(t.t("workCodes.empty"), color = colors.textMuted, fontWeight = FontWeight.Bold)
+                Text(t.t("workCodes.emptyHint"), color = colors.textFaint, fontSize = 12.sp)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.heightIn(max = 320.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(workCodes.sortedBy { it.id }, key = { it.id }) { code ->
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(t.t("workCodes.empty"), color = colors.textMuted, fontWeight = FontWeight.Bold)
-                        Text(t.t("workCodes.emptyHint"), color = colors.textFaint, fontSize = 12.sp)
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.heightIn(max = 320.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        items(workCodes.sortedBy { it.id }, key = { it.id }) { code ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .heightIn(min = 28.dp)
-                                        .widthIn(min = 36.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.accent.copy(alpha = 0.14f))
-                                        .padding(horizontal = 7.dp, vertical = 4.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        workCodeNumber(code.id),
-                                        color = colors.accent,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                    )
-                                }
-                                Text(
-                                    workCodeName(code),
-                                    color = colors.textPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 2,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconButton(onClick = { editTarget = code }) {
-                                    Icon(
-                                        Icons.Filled.Edit,
-                                        contentDescription = "${t.t("workCodes.editCode")}: " +
-                                            "${workCodeNumber(code.id)} ${workCodeName(code)}",
-                                        tint = colors.textFaint,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                                IconButton(onClick = { onDelete(code.id) }) {
-                                    Icon(
-                                        Icons.Filled.Delete,
-                                        contentDescription = "${t.t("common.delete")}: " +
-                                            "${workCodeNumber(code.id)} ${workCodeName(code)}",
-                                        tint = colors.danger,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 28.dp)
+                                .widthIn(min = 36.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.accent.copy(alpha = 0.14f))
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                workCodeNumber(code.id),
+                                color = colors.accent,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                        }
+                        Text(
+                            workCodeName(code),
+                            color = colors.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { editTarget = code }) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = "${t.t("workCodes.editCode")}: " +
+                                    "${workCodeNumber(code.id)} ${workCodeName(code)}",
+                                tint = colors.textFaint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        IconButton(onClick = { onDelete(code.id) }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = "${t.t("common.delete")}: " +
+                                    "${workCodeNumber(code.id)} ${workCodeName(code)}",
+                                tint = colors.danger,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
+            }
+        }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        ActionButton(label = t.t("workCodes.loadPreset"), tint = colors.info) {
-                            showPresetDialog = true
-                        }
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        ActionButton(label = t.t("workCodes.deleteAll"), tint = colors.danger) {
-                            showClearAllWarning = true
-                        }
-                    }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(modifier = Modifier.weight(1f)) {
+                ActionButton(label = t.t("workCodes.loadPreset"), tint = colors.info) {
+                    showPresetDialog = true
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(t.t("common.close"), color = colors.accent)
+            Box(modifier = Modifier.weight(1f)) {
+                ActionButton(label = t.t("workCodes.deleteAll"), tint = colors.danger) {
+                    showClearAllWarning = true
+                }
             }
-        },
-        containerColor = colors.surface,
-    )
+        }
+    }
 
     if (addOpen) {
         WorkCodeEditorDialog(

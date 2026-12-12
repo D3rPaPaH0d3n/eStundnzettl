@@ -1,6 +1,7 @@
 package com.estundnzettl.app.data
 
 import com.estundnzettl.app.data.db.AppDatabase
+import androidx.room.withTransaction
 import com.estundnzettl.core.calc.computeExpectedNetDuration
 import com.estundnzettl.core.locale.AppLocale
 import com.estundnzettl.core.model.CalculationConfig
@@ -31,7 +32,10 @@ class EntriesRepository(private val db: AppDatabase) {
     /** Entry + zugehörige Attachments atomar löschen. */
     suspend fun delete(id: Long) = db.entryDao().deleteWithAttachments(id)
 
-    suspend fun deleteAll() = db.entryDao().deleteAllWithAttachments()
+    suspend fun deleteAll() = db.withTransaction {
+        db.entryDao().deleteAllWithAttachments()
+        db.demoReviewDao().clear()
+    }
 
     /**
      * Neuberechnung aller Entries — Port von recalculateAllEntries aus

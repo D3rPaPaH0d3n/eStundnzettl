@@ -27,9 +27,13 @@ import com.estundnzettl.core.model.UserData
 import com.estundnzettl.core.model.WorkCode
 import java.io.File
 import java.io.IOException
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale as JavaLocale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 
 /**
@@ -59,6 +63,14 @@ class PdfArchiveManager(
         const val KEY_NEXTCLOUD = "pdf_archive_nextcloud"
         const val KEY_GDRIVE = "pdf_archive_gdrive"
         const val KEY_LAST_RUN = "pdf_archive_last_run"
+        const val KEY_LAST_SUCCESS = "pdf_archive_last_success"
+        const val KEY_SUCCESS_TARGETS = "pdf_archive_success_targets"
+
+        fun targetSet(local: Boolean, drive: Boolean, nextcloud: Boolean): String = buildString {
+            if (local) append('L')
+            if (drive) append('G')
+            if (nextcloud) append('N')
+        }
         const val KEY_LAST_MONTH = "pdf_archive_last_month"
         const val KEY_FAIL_COUNT = "pdf_archive_fail_count"
         const val KEY_LAST_ERROR = "pdf_archive_last_error"
@@ -109,6 +121,8 @@ class PdfArchiveManager(
     }
 
     private val runLock = Mutex()
+    private val isRunning = MutableStateFlow(false)
+    val running = isRunning.asStateFlow()
 
     private fun todayStr(): String = LocalDate.now().toString()
 
@@ -370,6 +384,7 @@ class PdfArchiveManager(
                 return RunOutcome(ok = false, reason = "no-data")
             }
 
+            isRunning.value = true
             val now = LocalDate.now()
             val currentYM = monthStr(now)
             val lastYM = readString(KEY_LAST_MONTH)
@@ -403,8 +418,13 @@ class PdfArchiveManager(
                 settings.setString(KEY_FAIL_COUNT, (current + 1).toString())
                 settings.setString(KEY_LAST_ERROR, msg)
             } else if (outcome.anyRealUpload) {
-                settings.setString(KEY_FAIL_COUNT, "0")
-                settings.setString(KEY_LAST_ERROR, "")
+                // KEY_LAST_RUN is also set for failures and no-ops; never use it as a receipt.
+                settings.setRawBatch(mapOf(
+                    KEY_FAIL_COUNT to JsonPrimitive("0"),
+                    KEY_LAST_ERROR to JsonPrimitive(""),
+                    KEY_LAST_SUCCESS to JsonPrimitive(Instant.now().toString()),
+                    KEY_SUCCESS_TARGETS to JsonPrimitive(targetSet(localTarget, gdriveTarget, nextcloudTarget)),
+                ))
             }
 
             return outcome
@@ -417,6 +437,7 @@ class PdfArchiveManager(
             }
             return RunOutcome(ok = false, error = msg)
         } finally {
+            isRunning.value = false
             runLock.unlock()
         }
     }

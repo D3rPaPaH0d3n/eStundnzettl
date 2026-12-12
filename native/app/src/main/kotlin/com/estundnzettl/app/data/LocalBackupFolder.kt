@@ -76,7 +76,7 @@ class LocalBackupFolder(
             if (!granted) return@withContext false
             preserveLegacyArchiveFolder()
             val old = settings.getString(treeKey)
-            settings.setString(treeKey, uri.toString())
+            saveTree(old, uri.toString())
             releaseUnused(old)
         }
         true
@@ -85,8 +85,17 @@ class LocalBackupFolder(
     suspend fun clear() = folderLock.withLock {
         preserveLegacyArchiveFolder()
         val old = settings.getString(treeKey)
-        settings.setString(treeKey, "")
+        saveTree(old, "")
         releaseUnused(old)
+    }
+
+    private suspend fun saveTree(old: String?, next: String) {
+        // Do not attribute a previous folder's successful write to a new one.
+        if (old != next) {
+            settings.delete(if (archive) PdfArchiveManager.KEY_LAST_SUCCESS else AutoBackupManager.KEY_LOCAL_LAST_SUCCESS)
+            if (!archive) settings.delete(AutoBackupManager.KEY_LOCAL_FAILED)
+        }
+        settings.setString(treeKey, next)
     }
 
     private suspend fun releaseUnused(old: String?) {

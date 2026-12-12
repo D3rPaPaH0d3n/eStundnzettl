@@ -1,5 +1,30 @@
 {
+  "demo": {
+    "banner": "Demo · Änderungen bleiben nur bis zum Beenden",
+    "exit": "Demo beenden",
+    "add": "Demo-Eintrag anlegen",
+    "explain": "Probiere die Tagesliste und das Buchen mit Beispielen aus. Nichts davon wird gespeichert, gesichert oder abgeglichen. Dokumente und Cloud-Funktionen sind in der Demo nicht verfügbar. Beim Beenden bist du wieder in deiner App.",
+    "manage": "Getrennte Altbuchungen",
+    "inCopy": "Schon in der Startkopie",
+    "notInCopy": "Nicht in der Startkopie",
+    "changedSinceCopy": "Andere Fassung in der Startkopie",
+    "reviewHint": "Du musst hier nichts auswählen. Buchungen, die wie frühere Beispiele aussehen, bleiben mit ihren Dokumenten auf diesem Gerät. Sie zählen nicht zu deinen Stunden und fehlen in Berichten und regulären Backups. Nur wenn eine echte Buchung dabei ist, wähle „Als echt werten“.",
+    "separate": "Getrennt auf diesem Gerät",
+    "real": "Als echt bestätigt",
+    "separateAction": "Wieder trennen",
+    "realAction": "Als echt werten",
+    "confirmReal": "Der Eintrag gehört wieder zu deinen regulären Buchungen. Er kann in Berichte, Backups und den aktiven Stundenabgleich gelangen. Bestehende Überschneidungen musst du gegebenenfalls im Verlauf prüfen.",
+    "confirmSeparate": "Die Buchung und ihre Dokumente bleiben auf diesem Gerät, außerhalb von Stunden, Berichten und regulären Backups. Das löscht nichts aus der Cloud.",
+    "reviewFailed": "Keine Änderung. Bitte prüfe die aktuelle Fassung und mögliche Überschneidungen.",
+    "importHint": "Automatisch getrennte Altbuchungen: {{count}}. Bei Bedarf findest du sie unter „Backup & Export“.",
+    "replaceHint": "Der Import ersetzt auch die getrennten Altbuchungen auf diesem Gerät. Bewahre die ursprüngliche Sicherung auf."
+  },
   "entrySync": {
+    "provisional": "Vorläufig gewertet",
+    "chosen": "Gewertet",
+    "notBooked": "Nicht gebucht",
+    "before": "Vorher",
+    "after": "Nachher",
     "resolveError": "Die Auswahl konnte nicht übernommen werden. Prüfe die aktuellen Versionen und die Hinweise zu Anhängen.",
     "copyHint": "Vor dem ersten Abgleich legt die App auf diesem Gerät eine Kopie der damaligen Zeiteinträge an. Diese Startkopie kannst du speichern. Normale Backups sichern gebuchte Einträge, nicht den Abgleichverlauf. Kläre offene Überschneidungen vor einem Gerätewechsel oder einer Wiederherstellung.",
     "exportCopy": "Startkopie exportieren",
@@ -23,6 +48,7 @@
     "disable": "Auf diesem Gerät ausschalten",
     "now": "Jetzt abgleichen",
     "status": {
+      "review": "Abgleich pausiert. Eine alte Übertragung oder Buchungsnummer lässt sich nicht sicher zuordnen. Die Originale bleiben erhalten. Siehe „Getrennte Altbuchungen“ unter „Backup & Export“.",
       "idle": "Bereit für den nächsten Abgleich.",
       "pending": "Änderungen warten auf den Abgleich.",
       "running": "Einträge werden im Hintergrund abgeglichen.",
@@ -460,7 +486,7 @@
       "badgeOffline": "Offline nutzbar",
       "badgePrivate": "Daten bleiben bei dir",
       "restore": "Ich hab schon ein Backup",
-      "demo": "Nur mal reinschnuppern (Demo)",
+      "demo": "Demo-Modus ausprobieren",
       "simpleStart": "Easy – Arbeitszeiten eintragen",
       "simpleStartHint": "Direkt zum neuen Eintrag. Ohne Profil, Sollzeiten oder automatische Regeln.",
       "calculatedStart": "Profi – Arbeitszeit auswerten",
@@ -773,6 +799,19 @@
     }
   },
   "settings": {
+    "status": {
+      "off": "Aus",
+      "choose": "Ziel wählen",
+      "pending": "Ausstehend",
+      "running": "Läuft …",
+      "paused": "Pausiert",
+      "error": "Störung",
+      "success": "Erfolgreich",
+      "direct": "Direktwahl",
+      "picker": "App jedes Mal wählen",
+      "missing": "App nicht verfügbar",
+      "lastOk": "Zuletzt ok: {{date}}"
+    },
     "toast": {
       "demoLoadFailed": "Demo-Daten konnten nicht geladen werden.",
       "customModeRequired": "Bitte erst 'Benutzerdefiniert' wählen",
@@ -843,7 +882,7 @@
       "contact": "Kontakt",
       "donate": "Kaffee spendieren",
       "recalc": "Neu berechnen",
-      "demoData": "Demo-Daten",
+      "demoData": "Demo-Modus starten",
       "dangerTitle": "Gefahrenzone",
       "dangerHint": "Nur aufmachen, wenn’s wirklich sein muss.",
       "dangerBody": "Hier kannst du die App komplett zurücksetzen und alle lokalen Daten unwiderruflich löschen. Das ermöglicht dir einen frischen Start – ideal, wenn du z.B. den Einrichtungs-Assistenten erneut durchlaufen möchtest, um dein Stundenmodell oder deine Arbeitszeiten zu ändern.",
@@ -1117,10 +1156,8 @@
         "confirm": "Verstanden"
       },
       "demoWarning": {
-        "title": "⚠️ Demo-Daten laden",
-        "withBackupHint": "Stelle sicher dass du ein Backup hast bevor du fortfährst.",
-        "messageTemplate": "Achtung: Alle deine bisherigen Daten werden überschrieben! {{hint}}\n\nEinträge, Einstellungen und Tätigkeitscodes werden durch die Demo-Daten ersetzt.",
-        "confirm": "Ja, laden"
+        "title": "Demo-Modus starten?",
+        "confirm": "Demo starten"
       },
       "toast": {
         "customActivated": "Benutzerdefiniert aktiviert",
@@ -1239,11 +1276,14 @@
         "inputLabel": "Sollstunden im Monat (HH:MM)",
         "hint": "Zum Beispiel 30:00 für 30 Stunden pro Monat.",
         "invalid": "Bitte im Format Stunden:Minuten eingeben, zum Beispiel 30:00."
-      }
+      },
+      "info": "Infos zur Aufzeichnungsart",
+      "help": "Easy: Trage Beginn, Ende und Pausen ein. Die App zählt deine Arbeitsstunden, ohne sie mit einer Sollzeit zu vergleichen. Du kannst weiterhin einen PDF-Bericht erstellen.\n\nProfi: Lege deine Arbeitswoche und die Regeln für die Berechnung fest. So siehst du Soll und Ist, Saldo, Mehrarbeit und Überstunden. Außerdem kannst du Abwesenheiten und Tätigkeitscodes erfassen.\n\nDu kannst jederzeit wechseln. Deine Einträge und dein Arbeitszeitmodell bleiben erhalten."
     },
     "workCodesCard": {
       "title": "Tätigkeitscodes",
-      "manageButton": "Verwalten"
+      "info": "Infos zu Tätigkeitscodes",
+      "help": "Mit einem Code ordnest du einem Zeiteintrag eine Tätigkeit zu, zum Beispiel „22 – Montage“. Beim Eintragen wählst du die passende Tätigkeit aus der Liste aus.\n\nLege eine freie Nummer und eine Bezeichnung fest. Die Nummern 19 und 190 sind für Fahrt und An-/Abreise reserviert. Mit dem Stift änderst du die Bezeichnung, mit dem Papierkorb entfernst du den Code aus der Liste.\n\nEin Preset ist eine fertige Liste. Wenn du es lädst, ersetzt es deine bisherigen Codes."
     },
     "appearance": {
       "title": "Darstellung",
@@ -1253,7 +1293,7 @@
       "title": "Erweiterte Einstellungen",
       "off": "Zusätzliche Optionen sind ausgeblendet, damit die App übersichtlich bleibt.",
       "on": "Zusätzliche Optionen sind sichtbar.",
-      "description": "Für Nextcloud, PDF-Archiv, Spezialregeln, Demo-Daten und technische Werkzeuge."
+      "description": "Für Nextcloud, PDF-Archiv, Spezialregeln, Demo-Modus und technische Werkzeuge."
     },
     "diagnostics": {
       "title": "Diagnose",

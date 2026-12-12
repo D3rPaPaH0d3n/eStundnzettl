@@ -1,0 +1,46 @@
+.theme-switch {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; gap:7px;
+  min-width:44px; min-height:44px; background:transparent; color:inherit;
+  padding:0 12px; border:1px solid var(--line); border-radius:12px;
+  font:inherit; font-size:.9rem; font-weight:710; cursor:pointer;
+}
+.theme-switch[hidden], .theme-switch .moon, [data-theme="light"] .theme-switch .sun { display:none }
+[data-theme="light"] .theme-switch .moon { display:block }
+.theme-switch:hover { border-color:currentColor }
+.theme-switch svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
+.legal-page .theme-switch { float:right; margin:0 0 15px 10px }
+.legal-page h1 { clear:both }
+@media (max-width:1120px) {
+  .mast .theme-switch { padding:0 9px }
+  .mast .theme-switch span { display:none }
+}
+@media (max-width:470px) {
+  .mast .mini { display:none }
+  .mast .theme-switch { min-width:42px }
+}
+@media print { .theme-switch { display:none } }
+/* Tannengrün is the default even without scripts. Print always uses light paper. */
+@media screen {
+  :root:not([data-theme="light"]) {
+    --ink:#fff8e6; --paper:#081f19; --pine:#103c2f; --accent:#bee998;
+    --muted:#c0d0c4; --line:#325145; --sage:#14362a; color-scheme:dark;
+  }
+  :where(html:not([data-theme="light"])) body { background:radial-gradient(ellipse 75% 780px at 75% 2%,#123b2d,transparent 83%),var(--paper); min-height:100vh }
+  :where(html:not([data-theme="light"])) .brand img { background:#fff8e6; border-radius:50%; padding:2px }
+  :where(html:not([data-theme="light"])) :is(.button,.skip) { background:#c5ed97; color:#0a2b21 }
+  :where(html:not([data-theme="light"])) .button:hover:not(:disabled) { color:#092c21; background:#e1ffbf }
+  :where(html:not([data-theme="light"])) .mini { background:#1b3d30; color:#e4f9d1; box-shadow:inset 0 0 0 1px #658570 }
+  :where(html:not([data-theme="light"])) .lead em { color:#c5ed97 }
+  :where(html:not([data-theme="light"])) .landscape { box-shadow:0 12px 42px #04191299; outline:1px solid #ffffff24 }
+  :where(html:not([data-theme="light"])) :is(.ticket,.slip,.closing) { --ink:#103e31; --muted:#465e53; --accent:#28694b; --paper:#fcf9f0; --line:#c7d2c4; color:var(--ink) }
+  :where(html:not([data-theme="light"])) .shot { background:#294537 }
+  :where(html:not([data-theme="light"])) article:nth-child(2) .shot { background:#315447 }
+  :where(html:not([data-theme="light"])) article:nth-child(3) .shot { background:#445041 }
+  :where(html:not([data-theme="light"])) .closing .button { background:var(--ink); color:var(--paper) }
+  :where(html:not([data-theme="light"])) .beta { color:#fff8e6 }
+  :where(html:not([data-theme="light"])) input { background:#183c30; border-color:#749686 }
+  :where(html:not([data-theme="light"])) .invalid output { color:#ffb399 }
+  :where(html:not([data-theme="light"])) .legal-page .container { background:#102f25; color:var(--ink) }
+  :where(html:not([data-theme="light"])) .legal-page :is(.highlight,.contact) { background:#1c3e32; color:var(--ink) }
+  :where(html:not([data-theme="light"])) .legal-page h3 { color:var(--ink) !important }
+}

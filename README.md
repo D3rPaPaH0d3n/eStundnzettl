@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://play.google.com/store/apps/details?id=com.estundnzettl.app"><img src="./docs/assets/button-play-de.svg" width="240" alt="Google Play — Im Store ansehen" /></a>
   <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest"><img src="./docs/assets/button-release-de.svg" width="240" alt="GitHub-Release — APK herunterladen" /></a>
-  <a href="https://d3rpapah0d3n.github.io/eStundnzettl/"><img src="./docs/assets/button-website-de.svg" width="240" alt="Website — Mehr zum Projekt" /></a>
+  <a href="https://kainer.co.at/projekte/estundnzettl/"><img src="./docs/assets/button-website-de.svg" width="240" alt="Website — Mehr zum Projekt" /></a>
 </p>
 
 <p align="center">

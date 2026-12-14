@@ -23,11 +23,15 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Quellcode-MIT-2f6b4f" alt="Quellcode unter MIT-Lizenz" /></a>
 </p>
 
+<p align="center">
+  Eine App von <a href="https://kainer.co.at/projekte/estundnzettl/#kainerlei-plan"><img src="./docs/assets/kainerlei-plan/logo.svg" alt="kAInerlei Plan" width="145" align="middle" /></a>
+</p>
+
 ## Servus aus der Steiermark!
 
 Um 7 Uhr auf die Baustelle, um 15:30 Uhr heim, dazwischen eine halbe Stunde Pause. Macht **8 Stunden**. Den Regieschein fotografierst du gleich dazu. Am Freitag schaust du den Wochenbericht durch und schickst ein PDF statt fünf einzelner Fotos.
 
-**Markus aus der Steiermark** entwickelt eStundnzettl für alle, die ihre eigenen Arbeitszeiten festhalten – vom Handwerk bis zum Schichtdienst.
+**Markus aus der Steiermark** entwickelt eStundnzettl für alle, die ihre eigenen Arbeitszeiten festhalten – vom Handwerk bis zum Schichtdienst. Was Markus und seine KI-Assistentin Waywi gemeinsam machen, zeigen die beiden auf [Instagram](https://www.instagram.com/kainerlei_plan/).
 
 [Wochenstunden im Browser ausrechnen](https://kainer.co.at/projekte/estundnzettl/arbeitszeitrechner.html) · [Aushang mit QR-Code (PDF)](https://kainer.co.at/projekte/estundnzettl/assets/aushang.pdf)
 

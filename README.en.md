@@ -23,11 +23,15 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Source%20code-MIT-2f6b4f" alt="Source code licensed under MIT" /></a>
 </p>
 
+<p align="center">
+  An app by <a href="https://kainer.co.at/projekte/estundnzettl/en.html#kainerlei-plan"><img src="./docs/assets/kainerlei-plan/logo.svg" alt="kAInerlei Plan" width="145" align="middle" /></a>
+</p>
+
 ## From the job site to a PDF
 
 You started at 7:00, finished at 15:30 and took a half-hour break. That’s **8 hours**. Save the job and its signed work slip with the entry. At the end of the week, check the totals and share a single PDF instead of chasing paperwork.
 
-Built by **Markus in Styria, Austria**, for people keeping their own records, not for monitoring a team.
+Built by **Markus in Styria, Austria**, for people keeping their own records, not for monitoring a team. See what Markus and his AI assistant Waywi make together on [Instagram](https://www.instagram.com/kainerlei_plan/).
 
 <p align="center">
   <img src="./docs/assets/tag-en.webp" width="205" alt="Time entry with start, end and break" />

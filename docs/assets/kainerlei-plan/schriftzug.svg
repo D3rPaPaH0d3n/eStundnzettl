@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 449 63" role="img" aria-labelledby="title">
+  <title>kAInerlei Plan</title>
+<g transform="translate(5)"><g fill="none" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="#103C32" transform="translate(0)" d="M5 8v46m0-13 25-21m-15 13 17 21"/>
+  <path stroke="#925035" transform="translate(37)" d="M3 54 21 8l19 46M9 39h25"/>
+  <path stroke="#925035" transform="translate(84)" d="M3 8h20m-10 0v46M3 54h20"/>
+  <path stroke="#103C32" transform="translate(112)" d="M4 54V20m0 12c3-8 9-12 16-12 8 0 12 5 12 14v20"/>
+  <path stroke="#103C32" transform="translate(150)" d="M4 37h30c0-11-6-18-15-18C10 19 4 26 4 37c0 12 7 18 17 18 6 0 10-2 14-6"/>
+  <path stroke="#103C32" transform="translate(191)" d="M4 54V20m0 12c4-8 11-13 20-12"/>
+  <path stroke="#103C32" transform="translate(219)" d="M6 8v37q0 9 8 9"/>
+  <path stroke="#103C32" transform="translate(238)" d="M4 37h30c0-11-6-18-15-18C10 19 4 26 4 37c0 12 7 18 17 18 6 0 10-2 14-6"/>
+  <path stroke="#103C32" transform="translate(279)" d="M6 21v33M6 8v.1"/>
+  <path stroke="#103C32" transform="translate(305)" d="M5 54V8h18c10 0 15 6 15 14s-5 14-15 14H5"/>
+  <path stroke="#103C32" transform="translate(350)" d="M6 8v37q0 9 8 9"/>
+  <path stroke="#103C32" transform="translate(369)" d="M32 20v34m0-18c0-10-6-17-14-17S3 26 3 37s6 18 15 18c8 0 14-7 14-18"/>
+  <path stroke="#103C32" transform="translate(407)" d="M4 54V20m0 12c3-8 9-12 16-12 8 0 12 5 12 14v20"/>
+</g></g>
+</svg>

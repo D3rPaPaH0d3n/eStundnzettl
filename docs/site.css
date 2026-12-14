@@ -88,6 +88,15 @@ details p { padding-bottom: 1.5rem }
 .spread, .foot { flex-wrap: wrap; padding: 34px 0; font-size: .95rem }
 .foot { border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem }
 .foot span, .spread strong { margin-right: auto }
+/* Studio credit stays secondary to the product and download. */
+.maker-credit { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin-top: 20px; color: var(--muted); font-size: .85rem }
+.maker-credit a { display: block; border-radius: 10px }
+.maker-story { display: flex; align-items: flex-start; gap: clamp(16px,3vw,34px); padding: clamp(22px,4vw,48px); border: 1px solid var(--line); border-radius: 22px; background: var(--sage); margin-bottom: clamp(36px,6vw,78px) }
+.maker-story img { flex: 0 0 auto; width: clamp(46px,8vw,68px) }
+.maker-story .kicker { margin-bottom: 8px }
+.maker-story h2 { font-size: clamp(1.55rem,4vw,2.7rem) }
+.maker-story h2+p { margin-top: 10px; max-width: 60ch }
+.maker-story .arrow { margin-top: 12px }
 /* Standalone week calculator */
 .sheet { max-width: 920px; padding-block: 44px 72px }
 .sheet h1 { font-size: clamp(1.8rem,8vw,4.8rem) }

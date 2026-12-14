@@ -20,4 +20,6 @@ Entries are stored locally. Backups to a folder, Google Drive or your own Nextcl
 
 Built in Styria, Austria, for people keeping track of their own hours, not for monitoring a team. Available in English and German.
 
+eStundnzettl is an app by kAInerlei Plan, built by Markus in Styria, Austria.
+
 Questions or ideas? project@kainer.co.at

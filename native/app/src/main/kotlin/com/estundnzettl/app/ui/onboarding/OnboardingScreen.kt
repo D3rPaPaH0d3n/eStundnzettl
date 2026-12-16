@@ -1,5 +1,6 @@
 package com.estundnzettl.app.ui.onboarding
 
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
 import com.estundnzettl.app.MainViewModel
 import com.estundnzettl.app.data.demoCount
 import com.estundnzettl.app.UiMessageTone
@@ -70,6 +73,8 @@ import com.estundnzettl.app.OnboardingUiState
 import com.estundnzettl.app.R
 import com.estundnzettl.app.RestoreCandidate
 import com.estundnzettl.app.data.formatTimestamp
+import com.estundnzettl.app.ui.CalculationNoticeDialog
+import com.estundnzettl.app.ui.StudioCredit
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
@@ -104,10 +109,38 @@ fun OnboardingScreen(viewModel: MainViewModel) {
 
 // ─── Step 0: Welcome ─────────────────────────────────────────
 
+private enum class StartChoice { EASY, PRO, RESTORE }
+private const val NOTICE_SEEN = "calculation_notice_seen"
+
 @Composable
 private fun WelcomeStep(viewModel: MainViewModel) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("first_run", Context.MODE_PRIVATE) }
+    var pending by rememberSaveable { mutableStateOf<StartChoice?>(null) }
+
+    fun start(choice: StartChoice) = when (choice) {
+        StartChoice.EASY -> viewModel.onboardingStartSimple()
+        StartChoice.PRO -> viewModel.onboardingStartNew()
+        StartChoice.RESTORE -> viewModel.onboardingStartRestore()
+    }
+
+    fun choose(choice: StartChoice) {
+        if (prefs.getBoolean(NOTICE_SEEN, false)) start(choice) else pending = choice
+    }
+
+    pending?.let { choice ->
+        CalculationNoticeDialog(
+            onDismiss = { pending = null },
+            onAcknowledge = {
+                // Only remember the short notice locally, not consent or a claim to have read the details.
+                prefs.edit { putBoolean(NOTICE_SEEN, true) }
+                pending = null
+                start(choice)
+            },
+        )
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,6 +164,7 @@ private fun WelcomeStep(viewModel: MainViewModel) {
         Text(t.t("onboarding.welcome.hello"), color = colors.textPrimary, fontSize = 28.sp, fontWeight = FontWeight.Black)
         Text(t.t("onboarding.welcome.glad"), color = colors.textSecondary, fontSize = 16.sp)
         WelcomeIntroText(t.t("onboarding.welcome.intro"))
+        StudioCredit(firstLaunch = true)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
@@ -150,19 +184,19 @@ private fun WelcomeStep(viewModel: MainViewModel) {
             subtitle = t.t("onboarding.welcome.simpleStartHint"),
             iconTint = Color.White,
             filled = true,
-        ) { viewModel.onboardingStartSimple() }
+        ) { choose(StartChoice.EASY) }
         WelcomeChoice(
             icon = R.drawable.zettl_calculation,
             title = t.t("onboarding.welcome.calculatedStart"),
             subtitle = t.t("onboarding.welcome.calculatedStartHint"),
             iconTint = colors.accent,
-        ) { viewModel.onboardingStartNew() }
+        ) { choose(StartChoice.PRO) }
         WelcomeChoice(
             icon = R.drawable.zettl_backup,
             title = t.t("onboarding.welcome.restore"),
             subtitle = null,
             iconTint = colors.textSecondary,
-        ) { viewModel.onboardingStartRestore() }
+        ) { choose(StartChoice.RESTORE) }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

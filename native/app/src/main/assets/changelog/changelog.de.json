@@ -1,5 +1,30 @@
 [
  {
+  "version": "5.4.1",
+  "date": "16.12.2026",
+  "title": "Neuer Auftritt, vertrauter Stundenzettel",
+  "isMajor": false,
+  "playStoreText": "Neuer Auftritt, vertrauter Stundenzettel\n\nServus, Markus hier! Ich bin weiterhin der Entwickler von eStundnzettl. kAInerlei Plan ist einfach der gemeinsame Name für meine Projekte.\n\nDein Zettl heißt weiterhin eStundnzettl und bleibt kostenlos – ohne Werbung und ohne Abo.\n\nDeine Einträge und Einstellungen bleiben erhalten. Die Stundenberechnung und deine PDFs bleiben wie gewohnt. Du musst nichts umstellen.\n\nNeu ist ein kurzer Hinweis zur Berechnung unter „Einstellungen“ → „Über“.",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Gleiche App, gleicher Entwickler",
+    "items": [
+     "Servus, Markus hier! Ich bin weiterhin der Entwickler von eStundnzettl. kAInerlei Plan ist einfach der gemeinsame Name für meine Projekte.",
+     "Dein Zettl heißt weiterhin eStundnzettl und bleibt kostenlos – ohne Werbung und ohne Abo."
+    ]
+   },
+   {
+    "iconName": "Settings",
+    "title": "Du musst nichts umstellen",
+    "items": [
+     "Deine Einträge und Einstellungen bleiben erhalten. Du erfasst deine Stunden wie gewohnt. An der Berechnung und an deinen PDFs ändert sich nichts.",
+     "Bei der Ersteinrichtung erklärt ein kurzer Hinweis, was die App anhand deiner Angaben berechnet und was sie nicht prüfen kann. Nachlesen kannst du das unter „Einstellungen“ → „Über“."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.4.0",
   "date": "11.12.2026",
   "title": "Zwoa Geräte, a Stundnzettl",

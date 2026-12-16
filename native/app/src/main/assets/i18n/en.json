@@ -98,7 +98,7 @@
   "nativeWelcome": {
     "title": "Welcome to the new eStundnzettl!",
     "body": "Hi! Your app has been rebuilt from the ground up — the previous web-based shell is now a true native Android app. Why the switch? The old foundation was a good start, but you could feel it: at launch, while scrolling, on battery. The new version starts faster, runs smoother and is ready for everything ahead. Your data has been migrated automatically — everything is right where it belongs.",
-    "signature": "Thanks for being here! – Markus",
+    "signature": "Thanks for being here!",
     "cta": "Let's go!"
   },
   "common": {
@@ -415,12 +415,12 @@
     "step2": {
       "title": "Travel times",
       "lead": "When adding an entry, choose the type <b>\"Drive\"</b> at the top — there are two kinds:",
-      "arrival": "<b>Arrival/departure:</b> Counts as paid working time — goes into the daily target.",
-      "drive": "<b>Travel time:</b> Unpaid travel — listed separately on the timesheet."
+      "arrival": "<b>Arrival/departure:</b> The app counts this time towards your working hours.",
+      "drive": "<b>Travel time:</b> The app lists this time separately on your timesheet."
     },
     "step3": {
       "title": "Vacation, sick & comp time",
-      "body": "Just pick <b>Vacation</b>, <b>Sick</b> or <b>Comp time</b> when adding an entry — that is all. The app automatically applies the correct target hours for the day, and your remaining vacation shows right on the monthly PDF. You can also enter custom times if needed."
+      "body": "Choose <b>Vacation</b>, <b>Sick</b> or <b>Comp time</b> when adding an entry. The app uses the target hours set for that day. You can also enter custom times. Your monthly PDF shows your remaining vacation."
     },
     "step4": {
       "title": "Attach documents",
@@ -444,7 +444,7 @@
       "lead": "For everyone who wants the full picture: enable <b>Advanced settings</b> at the very bottom of the settings — we lovingly call it Hausmasta mode. It reveals the pro tools:",
       "nextcloud": "<b>Nextcloud backup</b> — back up to your own cloud",
       "jsonIO": "<b>Import & export</b> — save and restore your data as a file",
-      "pdfArchive": "<b>PDF archive</b> — automatically stores a PDF every month for legal record keeping",
+      "pdfArchive": "<b>PDF archive</b> — automatically saves your monthly reports as PDFs.",
       "codes": "<b>Work codes</b> — short labels for tasks, for example M for assembly; also available in Settings without Hausmasta mode",
       "recordOnly": "<b>Recording only</b> — track hours without any target/actual math"
     },
@@ -471,6 +471,20 @@
       "themeBody": "Light, dark or follow the system — set it under <b>Appearance</b>."
     },
     "tagline": "\"So no hour gets lost!\""
+  },
+  "calculationNotice": {
+    "heading": "About your hours",
+    "summary": "eStundnzettl calculates your hours using your entries and settings. The app does not certify the hours you actually worked or determine what pay you are entitled to.",
+    "read": "Read disclaimer",
+    "title": "Disclaimer",
+    "recordsTitle": "Your records",
+    "records": "The app cannot verify whether your entries are complete, whether you worked the hours recorded or whether your settings match your terms of employment. Generating a PDF does not mean that the app provider or your employer has confirmed your hours.",
+    "balanceTitle": "What your balance means",
+    "balance": "Two hours above your target do not automatically qualify for two hours of overtime at a premium rate. Your entitlement to pay, overtime premiums or time off depends on applicable laws and agreements, such as your employment contract and any collective agreement.",
+    "checkTitle": "Before you share your timesheet",
+    "check": "Entries, settings and calculations can contain errors. Please check your hours, breaks, rules and totals. The app is not a substitute for payroll processing or legal advice.",
+    "rightsTitle": "Your rights",
+    "rights": "In a dispute, it is up to the court to assess the weight of your records as evidence. Tapping “Got it” only acknowledges the short notice. You do not waive any rights."
   },
   "onboarding": {
     "nav": {
@@ -547,13 +561,13 @@
       "subtitle": "Pick which rules your app should use.",
       "infoHint": "You can change this any time in settings. Controls automatic holidays, half-days (Dec 24/31) and the split into extra hours / overtime.",
       "neutralTitle": "Neutral",
-      "neutralDescription": "No automatic holidays, no half-days, no extra-hours/overtime split. For all professions and countries.",
+      "neutralDescription": "No automatic holidays or half-days. Extra hours and overtime are not shown separately.",
       "austriaTitle": "Austria",
-      "austriaDescription": "13 public holidays, Dec 24/31 halved, extra hours/overtime per Austrian labor law (AZG).",
+      "austriaDescription": "Austrian defaults: 13 public holidays, half-days on Dec 24 and 31, and rules for extra hours and overtime.",
       "germanyTitle": "Germany",
-      "germanyDescription": "Federal + regional holidays, 40h week, extra hours/overtime.",
+      "germanyDescription": "German defaults: national and regional holidays, half-days on Dec 24 and 31, and a weekly threshold of 40 hours.",
       "switzerlandTitle": "Switzerland",
-      "switzerlandDescription": "Cantonal holidays, half-days (Dec 24/31), overtime from 45h/week (ArG).",
+      "switzerlandDescription": "Swiss defaults: cantonal holidays, half-days on Dec 24 and 31, and a weekly threshold of 45 hours.",
       "stateLabel": "State",
       "kantonLabel": "Canton",
       "stateDrawerTitle": "Select state",
@@ -594,7 +608,7 @@
     "calc": {
       "title": "Your custom plan",
       "subtitle": "Set how we should calculate — or leave the defaults.",
-      "infoHint": "No stress — the defaults are fine. You can change every rule later in settings, any time.",
+      "infoHint": "Check that the rules match your terms of employment. You can change them later in settings.",
       "contractedHoursAuto": "Calculated automatically from your work days.",
       "advancedOpen": "Open advanced",
       "advancedClose": "Close advanced",
@@ -870,7 +884,7 @@
       "sectionInfoTitle": "App & information",
       "playStore": "Open in Play Store",
       "recommend": "Recommend the app",
-      "recommendText": "I use eStundnzettl to track my work hours – free, ad-free and offline:",
+      "recommendText": "I track my hours with eStundnzettl by kAInerlei Plan. It’s free, has no ads and works offline:",
       "recommendChooser": "Recommend eStundnzettl",
       "shareError": "Sharing isn't available on this device",
       "help": "Guide & Help",
@@ -882,7 +896,7 @@
       "imprint": "Imprint",
       "license": "License",
       "contact": "Contact",
-      "donate": "Buy me a coffee",
+      "donate": "Buy us a coffee",
       "recalc": "Recalculate",
       "demoData": "Start demo mode",
       "dangerTitle": "Danger zone",
@@ -890,7 +904,12 @@
       "dangerBody": "Here you can reset the app and irreversibly delete all local data. This gives you a fresh start — ideal if you want to run the setup wizard again, e.g. to change your work-hours model or schedule.",
       "deleteAll": "Delete everything & reset app",
       "versionLabel": "Version {{version}}",
-      "credits": "Crafted 💭 by Markus 👨 with heart ❤️, brain 🧠 and AI agents 🤖!",
+      "credits": "An app by",
+      "studioStory": "Made in Styria, Austria, with heart, brains and a little AI. 💚",
+      "studioLink": "About us",
+      "playLogo": "Play logo animation",
+      "stopLogo": "Stop logo animation",
+      "instagram": "On Instagram",
       "linkError": "Couldn't open link",
       "mailError": "Couldn't open the mail app",
       "recalcModalTitle": "Recalculate entries?",
@@ -1170,7 +1189,7 @@
     },
     "pdfArchive": {
       "header": "Automatic PDF archive",
-      "subtitle": "A monthly PDF every day for legally required long-term retention",
+      "subtitle": "Your monthly PDF is updated daily for your archive.",
       "local": {
         "title": "Local folder",
         "path": "Documents/eStundnzettl/Archive/"

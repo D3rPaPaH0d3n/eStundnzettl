@@ -23,11 +23,17 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Quellcode-MIT-2f6b4f" alt="Quellcode unter MIT-Lizenz" /></a>
 </p>
 
+<p align="center">
+  Eine App von <a href="https://kainer.co.at/kainerleiplan/"><img src="./docs/assets/kainerlei-plan/logo.svg" alt="kAInerlei Plan" width="166" align="middle" /></a>
+</p>
+
 ## Servus aus der Steiermark!
 
 Um 7 Uhr auf die Baustelle, um 15:30 Uhr heim, dazwischen eine halbe Stunde Pause. Macht **8 Stunden**. Den Regieschein fotografierst du gleich dazu. Am Freitag schaust du den Wochenbericht durch und schickst ein PDF statt fünf einzelner Fotos.
 
-**Markus aus der Steiermark** entwickelt eStundnzettl für alle, die ihre eigenen Arbeitszeiten festhalten – vom Handwerk bis zum Schichtdienst.
+eStundnzettl kommt aus der Steiermark und ist für alle da, die ihre eigenen Arbeitszeiten festhalten – vom Handwerk bis zum Schichtdienst.
+
+Hinter **kAInerlei Plan** stehen Markus und seine KI-Assistentin Waywi. Auf [Instagram](https://www.instagram.com/kainerlei_plan/) zeigen wir dir, wie der Zettl im Alltag hilft.
 
 [Wochenstunden im Browser ausrechnen](https://kainer.co.at/projekte/estundnzettl/arbeitszeitrechner.html) · [Aushang mit QR-Code (PDF)](https://kainer.co.at/projekte/estundnzettl/assets/aushang.pdf)
 
@@ -37,9 +43,9 @@ Um 7 Uhr auf die Baustelle, um 15:30 Uhr heim, dazwischen eine halbe Stunde Paus
   <img src="./docs/assets/pdf.webp" width="205" alt="Vorschau des PDF-Stundenzettels" />
 </p>
 
-## eStundnzettl 5.4.0 herunterladen
+## eStundnzettl herunterladen
 
-Version **5.4.0** gibt’s regulär bei [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) und als [Universal-APK mit SHA-256-Prüfsumme auf GitHub](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.4.0).
+eStundnzettl gibt’s kostenlos bei [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) und als [Universal-APK mit SHA-256-Prüfsumme auf GitHub](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest).
 
 Am Handy eintragen, am Tablet nachschauen: Der [freiwillige Stundenabgleich](https://kainer.co.at/projekte/estundnzettl/#sync) läuft über dein eigenes Google-Drive- oder Nextcloud-Konto. Ohne Abgleich arbeitest du wie bisher lokal. Der Abgleich ersetzt kein Backup.
 
@@ -135,18 +141,18 @@ Wenn etwas nicht klappt, helfen:
 - **Schritte zum Nachstellen**
 - Bei Bedarf ein **Screenshot ohne persönliche Daten**
 
-Lieber direkt schreiben oder eine Lizenzfrage? **Der Markus ist auch per Mail erreichbar.**
+Lieber direkt schreiben oder eine Lizenzfrage? **Schreib uns eine Mail.**
 
 <p align="center">
   <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/issues"><img src="./docs/assets/button-issues-de.svg" width="240" alt="Feedback &amp; Ideen — GitHub Issues öffnen" /></a>
-  <a href="mailto:project@kainer.co.at"><img src="./docs/assets/button-mail-de.svg" width="240" alt="Schreib dem Markus — project@kainer.co.at" /></a>
+  <a href="mailto:project@kainer.co.at"><img src="./docs/assets/button-mail-de.svg" width="240" alt="Schreib uns — project@kainer.co.at" /></a>
 </p>
 
 ## ☕ A Scherzl spendier’n
 
 eStundnzettl is gratis — **kane Werbung, kei Abo, nix**.
 
-Wenn dir die App ein bisserl Zettelwirtschaft erspart, kannst du Markus ein Scherzl spendieren:
+Wenn dir die App ein bisserl Zettelwirtschaft erspart, kannst du uns ein Scherzl spendieren:
 
 <p align="center">
   <a href="https://revolut.me/mkainer/pocket/QAt1Q0Ntsb">
@@ -169,6 +175,6 @@ Bei Weiterverwendung müssen Copyright-Vermerk und Lizenztext erhalten bleiben.
 ---
 
 <p align="center">
-  Mit Herz, Hirn und a bisserl KI ausgetüftelt von <strong>Markus Kainer</strong>. 🌲<br />
+  Mit Herz, Hirn und a bisserl KI in der Steiermark entwickelt. 💚 · <a href="https://kainer.co.at/kainerleiplan/">kAInerlei Plan</a><br />
   <em>🏔️ Damit ka Stund verloren geht!</em>
 </p>

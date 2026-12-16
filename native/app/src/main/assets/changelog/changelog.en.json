@@ -1,5 +1,30 @@
 [
  {
+  "version": "5.4.1",
+  "date": "2026-12-16",
+  "title": "A new look, the same timesheet",
+  "isMajor": false,
+  "playStoreText": "A new look, the same timesheet\n\nHi, Markus here! I’m still the developer of eStundnzettl. kAInerlei Plan is simply the name I now use for all my projects.\n\nThe app is still called eStundnzettl and it’s still free. No ads, no subscription.\n\nYour entries and settings stay as they are. The calculations and your PDFs haven’t changed. There’s nothing to set up again.\n\nYou can now read a short note about the calculations under Settings → About.",
+  "sections": [
+   {
+    "iconName": "FileText",
+    "title": "Same app, same developer",
+    "items": [
+     "Hi, Markus here! I’m still the developer of eStundnzettl. kAInerlei Plan is simply the name I now use for all my projects.",
+     "The app is still called eStundnzettl and it’s still free. No ads, no subscription."
+    ]
+   },
+   {
+    "iconName": "Settings",
+    "title": "No need to change a thing",
+    "items": [
+     "Your entries and settings stay as they are. Track your hours as usual. The calculations and your PDFs haven’t changed.",
+     "A short note during initial setup explains what the app calculates from your entries and what it can’t verify. You can read it any time under Settings → About."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.4.0",
   "date": "2026-12-11",
   "title": "Two devices, one timesheet",

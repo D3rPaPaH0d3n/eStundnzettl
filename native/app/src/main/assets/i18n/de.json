@@ -98,7 +98,7 @@
   "nativeWelcome": {
     "title": "Willkommen in der neuen eStundnzettl!",
     "body": "Servus! Deine App wurde von Grund auf neu gebaut — aus der bisherigen Web-Technik ist eine echte, native Android-App geworden. Warum der Wechsel? Die alte Basis war ein guter Start, aber man hat sie der App angemerkt: beim Öffnen, beim Scrollen, beim Akku. Die neue Version startet schneller, läuft flüssiger und ist bereit für alles, was noch kommt. Deine Daten wurden automatisch übernommen — alles ist noch genau da, wo es hingehört.",
-    "signature": "Danke, dass du dabei bist! – Markus",
+    "signature": "Danke, dass du dabei bist!",
     "cta": "Los geht's!"
   },
   "common": {
@@ -415,12 +415,12 @@
     "step2": {
       "title": "Fahrtzeiten",
       "lead": "Beim Eintragen oben den Typ <b>„Fahrt“</b> wählen — dann gibt's zwei Sorten:",
-      "arrival": "<b>An/Abreise:</b> Zählt als bezahlte Arbeitszeit — geht ins Tagessoll.",
-      "drive": "<b>Fahrtzeit:</b> Unbezahlte Wegzeit — steht extra am Stundenzettel."
+      "arrival": "<b>An/Abreise:</b> Die App zählt diese Zeit zur Arbeitszeit.",
+      "drive": "<b>Fahrtzeit:</b> Die App weist diese Zeit auf dem Stundenzettel separat aus."
     },
     "step3": {
       "title": "Urlaub, Krank & ZA",
-      "body": "Einfach beim Eintragen <b>Urlaub</b>, <b>Krank</b> oder <b>ZA</b> (Zeitausgleich) auswählen — mehr brauchst du nicht. Die App rechnet die Soll-Stunden für den Tag automatisch richtig, und dein Resturlaub steht gleich am Monats-PDF. Wenn's sein muss, kannst du auch eigene Zeiten eingeben."
+      "body": "Wähle beim Eintragen <b>Urlaub</b>, <b>Krank</b> oder <b>ZA</b> (Zeitausgleich). Die App verwendet die eingestellten Sollstunden für den Tag. Du kannst auch eigene Zeiten eingeben. Dein Resturlaub steht im Monats-PDF."
     },
     "step4": {
       "title": "Dokumente anhängen",
@@ -444,7 +444,7 @@
       "lead": "Für alle, die's genauer wissen wollen: Aktivier ganz unten in den Einstellungen die <b>Erweiterten Einstellungen</b> — bei uns liebevoll Hausmasta-Modus genannt. Dann kommen die Profi-Werkzeuge zum Vorschein:",
       "nextcloud": "<b>Nextcloud-Backup</b> — Sicherung in deine eigene Cloud",
       "jsonIO": "<b>Import & Export</b> — Daten als Datei sichern und zurückholen",
-      "pdfArchive": "<b>PDF-Archiv</b> — legt automatisch jedes Monat ein PDF ab, für die gesetzliche Aufbewahrung",
+      "pdfArchive": "<b>PDF-Archiv</b> — legt deine Monatsberichte automatisch als PDF ab.",
       "codes": "<b>Tätigkeitscodes</b> — Kürzel für Arbeiten, zum Beispiel M für Montage; sie sind auch ohne Hausmasta in den Einstellungen erreichbar",
       "recordOnly": "<b>Nur Aufzeichnung</b> — Stunden notieren ganz ohne Soll/Ist-Rechnerei"
     },
@@ -471,6 +471,20 @@
       "themeBody": "Hell, dunkel oder wie's Handy mag — stellst du unter <b>Darstellung</b> ein."
     },
     "tagline": "\"Damit ka Stund verloren geht!\""
+  },
+  "calculationNotice": {
+    "heading": "Kurz zur Berechnung",
+    "summary": "eStundnzettl rechnet mit deinen Einträgen und Einstellungen. Die App bestätigt weder die tatsächlich geleisteten Stunden noch einen Anspruch auf Bezahlung.",
+    "read": "Haftungsausschluss lesen",
+    "title": "Haftungsausschluss",
+    "recordsTitle": "Deine Aufzeichnungen",
+    "records": "Die App kann nicht prüfen, ob deine Einträge vollständig sind, ob du zu diesen Zeiten gearbeitet hast oder ob die eingestellten Regeln zu deinem Arbeitsverhältnis passen. Auch ein erstelltes PDF ist für sich allein keine Bestätigung durch den Anbieter der App oder deinen Arbeitgeber.",
+    "balanceTitle": "Was dein Saldo bedeutet",
+    "balance": "Zwei Plusstunden sind nicht automatisch zwei zuschlagspflichtige Überstunden. Ob dir Bezahlung, Zuschläge oder Zeitausgleich zustehen, richtet sich nach den geltenden Gesetzen und Vereinbarungen, etwa deinem Arbeitsvertrag und dem anwendbaren Kollektiv- oder Tarifvertrag.",
+    "checkTitle": "Bevor du den Stundenzettel weitergibst",
+    "check": "Fehler bei der Eingabe, in den Einstellungen oder bei der Berechnung sind möglich. Prüfe bitte Zeiten, Pausen, Regeln und Summen. Die App ersetzt weder eine Lohnabrechnung noch eine Rechtsberatung.",
+    "rightsTitle": "Deine Rechte",
+    "rights": "Im Streitfall beurteilt das Gericht, welche Beweiskraft deine Aufzeichnungen haben. Mit „Verstanden“ nimmst du nur den kurzen Hinweis zur Kenntnis. Du verzichtest auf keine Rechte."
   },
   "onboarding": {
     "nav": {
@@ -547,13 +561,13 @@
       "subtitle": "Wähl, welche Regeln deine App verwenden soll.",
       "infoHint": "Kannst du jederzeit in den Einstellungen ändern. Beeinflusst automatische Feiertage, Halbtage (24./31.12.) und die Aufteilung in Mehrarbeit/Überstunden.",
       "neutralTitle": "Neutral",
-      "neutralDescription": "Keine automatischen Feiertage, keine Halbtage, kein MA/ÜS-Split. Für alle Berufe & Länder.",
+      "neutralDescription": "Keine automatischen Feiertage oder Halbtage. Mehrarbeit und Überstunden werden nicht getrennt ausgewiesen.",
       "austriaTitle": "Österreich",
-      "austriaDescription": "13 gesetzliche Feiertage, 24./31.12. halbiert, Mehrarbeit/Überstunden nach AZG.",
+      "austriaDescription": "Voreinstellungen für Österreich: 13 Feiertage, Halbtage am 24. und 31.12. sowie Regeln für Mehrarbeit und Überstunden.",
       "germanyTitle": "Deutschland",
-      "germanyDescription": "Bundesweite + regionale Feiertage, 40h-Woche, Mehrarbeit/Überstunden.",
+      "germanyDescription": "Voreinstellungen für Deutschland: bundesweite und regionale Feiertage, Halbtage am 24. und 31.12. und eine Wochengrenze von 40 Stunden.",
       "switzerlandTitle": "Schweiz",
-      "switzerlandDescription": "Kantonale Feiertage, Halbtage (24./31.12.), Überstunden ab 45h/Woche (ArG).",
+      "switzerlandDescription": "Voreinstellungen für die Schweiz: kantonale Feiertage, Halbtage am 24. und 31.12. und eine Wochengrenze von 45 Stunden.",
       "stateLabel": "Bundesland",
       "kantonLabel": "Kanton",
       "stateDrawerTitle": "Bundesland wählen",
@@ -594,7 +608,7 @@
     "calc": {
       "title": "Dein eigener Plan",
       "subtitle": "Stell ein, wie wir rechnen sollen — oder lass die Vorschläge stehen.",
-      "infoHint": "Kein Stress — die Standardwerte sind schon okay. Jede Regel kannst du auch später jederzeit in den Einstellungen ändern.",
+      "infoHint": "Prüfe, ob die Regeln zu deinem Arbeitsverhältnis passen. Du kannst sie später in den Einstellungen ändern.",
       "contractedHoursAuto": "Wird automatisch aus deinen Arbeitstagen berechnet.",
       "advancedOpen": "Erweitert öffnen",
       "advancedClose": "Erweitert schließen",
@@ -870,7 +884,7 @@
       "sectionInfoTitle": "App & Informationen",
       "playStore": "Im Play Store öffnen",
       "recommend": "App empfehlen",
-      "recommendText": "Ich nutze eStundnzettl für meine Arbeitszeiten – kostenlos, werbefrei und offline:",
+      "recommendText": "Ich nutze eStundnzettl von kAInerlei Plan für meine Arbeitszeiten – kostenlos, werbefrei und auch offline:",
       "recommendChooser": "eStundnzettl empfehlen",
       "shareError": "Teilen ist auf diesem Gerät nicht verfügbar",
       "help": "Anleitung & Hilfe",
@@ -890,7 +904,12 @@
       "dangerBody": "Hier kannst du die App komplett zurücksetzen und alle lokalen Daten unwiderruflich löschen. Das ermöglicht dir einen frischen Start – ideal, wenn du z.B. den Einrichtungs-Assistenten erneut durchlaufen möchtest, um dein Stundenmodell oder deine Arbeitszeiten zu ändern.",
       "deleteAll": "Alles löschen & App zurücksetzen",
       "versionLabel": "Version {{version}}",
-      "credits": "Ausgetüftelt 💭 von Markus 👨 und mit Herz ❤️, Hirn 🧠 und KI-Agenten 🤖 gebaut!",
+      "credits": "Eine App von",
+      "studioStory": "Mit Herz, Hirn und a bisserl KI in der Steiermark entwickelt. 💚",
+      "studioLink": "Mehr über uns",
+      "playLogo": "Logoanimation abspielen",
+      "stopLogo": "Logoanimation beenden",
+      "instagram": "Auf Instagram",
       "linkError": "Link konnte nicht geöffnet werden",
       "mailError": "Mail-App konnte nicht geöffnet werden",
       "recalcModalTitle": "Einträge neu berechnen?",
@@ -1170,7 +1189,7 @@
     },
     "pdfArchive": {
       "header": "Automatisches PDF-Archiv",
-      "subtitle": "Täglich ein Monats-PDF zur gesetzlich geforderten Langzeit-Aufbewahrung",
+      "subtitle": "Das Monats-PDF wird täglich für dein Archiv aktualisiert.",
       "local": {
         "title": "Lokaler Ordner",
         "path": "Dokumente/eStundnzettl/Archiv/"

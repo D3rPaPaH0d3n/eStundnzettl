@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -210,6 +212,7 @@ fun NativeWelcomeDialog(viewModel: MainViewModel) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
                 .background(colors.surface)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
         ) {
             Box(
@@ -249,10 +252,9 @@ fun NativeWelcomeDialog(viewModel: MainViewModel) {
                 color = colors.textMuted,
                 fontSize = 13.sp,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                modifier = Modifier
-                    .padding(top = 12.dp)
-                    .align(Alignment.End),
+                modifier = Modifier.padding(top = 12.dp),
             )
+            StudioLogo(modifier = Modifier.padding(top = 8.dp))
             Text(
                 t.t("nativeWelcome.cta"),
                 color = Color.White,

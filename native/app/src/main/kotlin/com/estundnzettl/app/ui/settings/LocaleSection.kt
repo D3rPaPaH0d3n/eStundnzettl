@@ -28,6 +28,7 @@ import com.estundnzettl.app.MainViewModel
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.core.locale.GERMANY_LOCALE_IDS
+import com.estundnzettl.core.locale.LocaleCountry
 import com.estundnzettl.core.locale.SWITZERLAND_LOCALE_IDS
 import com.estundnzettl.core.locale.getLocale
 
@@ -102,8 +103,15 @@ fun LocaleSection(viewModel: MainViewModel) {
             ) { regionDialog = if (currentLocale.id.startsWith("de-")) "de" else "ch" }
         }
 
+        // These are editable presets, not a statement of the law for a particular employment contract.
+        val description = when (currentLocale.country) {
+            LocaleCountry.NEUTRAL -> "onboarding.locale.neutralDescription"
+            LocaleCountry.AT -> "onboarding.locale.austriaDescription"
+            LocaleCountry.DE -> "onboarding.locale.germanyDescription"
+            LocaleCountry.CH -> "onboarding.locale.switzerlandDescription"
+        }
         Text(
-            currentLocale.name + " — " + currentLocale.description,
+            t.t(description),
             color = colors.textMuted,
             fontSize = 12.sp,
             modifier = Modifier

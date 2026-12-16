@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,11 +89,15 @@ import com.estundnzettl.app.ShareTargetOption
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.ui.AppCard
 import com.estundnzettl.app.ui.AppConfirmDialog
+import com.estundnzettl.app.ui.CalculationNoticeSheet
 import com.estundnzettl.app.ui.ChangelogSheet
 import com.estundnzettl.app.ui.DurationWheelDialog
 import com.estundnzettl.app.ui.Haptics
 import com.estundnzettl.app.ui.HelpSheet
 import com.estundnzettl.app.ui.LocalTourTargets
+import com.estundnzettl.app.ui.ReadCalculationNoticeButton
+import com.estundnzettl.app.ui.StudioIntroLogo
+import com.estundnzettl.app.ui.StudioPlacement
 import com.estundnzettl.app.ui.tourTarget
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
@@ -197,8 +202,7 @@ fun SettingsScreen(
                 if (show(SetupChapter.OTHER)) Box(Modifier.tourSection("appearanceHelp")) { AppearanceSection(viewModel, expandedInitially = !classic) }
                 if (pro && show(SetupChapter.OTHER)) ExpertModeSection(viewModel)
                 if (pro && show(SetupChapter.OTHER)) DiagnosticsSection(viewModel)
-                // Column statt Box: AppInfoSection besteht aus mehreren Karten +
-                // Footer — eine Box würde sie übereinander stapeln.
+                // Keep the information cards stacked, including the studio credit.
                 if (show(SetupChapter.OTHER)) Column(
                     modifier = Modifier.tourSection("help-card"),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1250,6 +1254,8 @@ private fun AppInfoSection(viewModel: MainViewModel) {
 
     var showHelp by remember { mutableStateOf(false) }
     var showChangelog by remember { mutableStateOf(false) }
+    var showCalculationNotice by rememberSaveable { mutableStateOf(false) }
+    if (showCalculationNotice) CalculationNoticeSheet(onDismiss = { showCalculationNotice = false })
     if (showHelp) HelpSheet(onDismiss = { showHelp = false })
     if (showChangelog) ChangelogSheet(onDismiss = { showChangelog = false })
 
@@ -1283,12 +1289,18 @@ private fun AppInfoSection(viewModel: MainViewModel) {
         }.onFailure { viewModel.showRawMessage(t.t("settings.appInfo.shareError")) }
     }
 
-    // App & Informationen — Port von AppInfoSettings.tsx
+    // Keep the version with the app actions, not below the reset controls.
     AppCard {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 ZettlBadge(R.drawable.zettl_help)
-                Text(t.t("settings.appInfo.sectionInfoTitle"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Column {
+                    Text(t.t("settings.appInfo.sectionInfoTitle"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        t.t("settings.appInfo.versionLabel", "version" to BuildConfig.VERSION_NAME),
+                        color = colors.textMuted, fontSize = 12.sp,
+                    )
+                }
             }
             ActionButton(label = t.t("settings.appInfo.playStore"), tint = colors.accentStrong) {
                 openLink(APP_PLAY_STORE_URL)
@@ -1305,18 +1317,26 @@ private fun AppInfoSection(viewModel: MainViewModel) {
         }
     }
 
-    // Über — Datenschutz, Website, GitHub, Rechtliches, Spenden
+    StudioCard(
+        onAbout = { openLink("https://kainer.co.at/kainerleiplan/") },
+        onInstagram = { openLink("https://www.instagram.com/kainerlei_plan/") },
+        onDonate = { openLink("https://revolut.me/mkainer/pocket/QAt1Q0Ntsb") },
+    )
+
+    // Product website, source code and legal information.
     AppCard {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 ZettlBadge(R.drawable.zettl_web)
                 Text(t.t("settings.appInfo.sectionAboutTitle"), color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
+            ReadCalculationNoticeButton(onClick = { showCalculationNotice = true })
             ActionButton(label = t.t("settings.appInfo.privacy"), tint = colors.textSecondary, outlined = true) {
                 openLink("https://d3rpapah0d3n.github.io/eStundnzettl/privacy.html")
             }
             ActionButton(label = t.t("settings.appInfo.website"), tint = colors.textSecondary, outlined = true) {
-                openLink("https://kainer.co.at/projekte/estundnzettl/")
+                val page = if (t.language == "en") "en.html" else ""
+                openLink("https://kainer.co.at/projekte/estundnzettl/$page")
             }
             ActionButton(label = t.t("settings.appInfo.sourceCode"), tint = colors.textSecondary, outlined = true) {
                 openLink("https://github.com/D3rPaPaH0d3n/eStundnzettl")
@@ -1337,9 +1357,6 @@ private fun AppInfoSection(viewModel: MainViewModel) {
                         openMail("project@kainer.co.at")
                     }
                 }
-            }
-            ActionButton(label = "☕ " + t.t("settings.appInfo.donate"), tint = Palette.Amber600) {
-                openLink("https://revolut.me/mkainer/pocket/QAt1Q0Ntsb")
             }
         }
     }
@@ -1412,26 +1429,43 @@ private fun AppInfoSection(viewModel: MainViewModel) {
         }
     }
 
-    // Footer: Version + Credits
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-    ) {
-        Text(
-            t.t(
-                "settings.appInfo.versionLabel",
-                "version" to BuildConfig.VERSION_NAME,
-            ),
-            color = colors.textFaint, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-        )
-        Text(
-            t.t("settings.appInfo.credits"),
-            color = colors.textFaint.copy(alpha = 0.7f), fontSize = 10.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+}
+
+@Composable
+private fun StudioCard(onAbout: () -> Unit, onInstagram: () -> Unit, onDonate: () -> Unit) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    AppCard {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(t.t("settings.appInfo.credits"), color = colors.textSecondary, fontSize = 13.sp)
+            StudioIntroLogo(StudioPlacement.Card, width = 190.dp)
+            Text(
+                t.t("settings.appInfo.studioStory"), color = colors.textSecondary,
+                fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = onAbout) {
+                Text(
+                    t.t("settings.appInfo.studioLink") + " ↗", color = colors.accent,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                )
+            }
+        }
+        HorizontalDivider(color = colors.borderSubtle)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        ) {
+            TextButton(onClick = onInstagram) {
+                Text(t.t("settings.appInfo.instagram"), color = colors.textSecondary, textAlign = TextAlign.Center)
+            }
+            TextButton(onClick = onDonate) {
+                Text("☕ " + t.t("settings.appInfo.donate"), color = colors.textSecondary, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 

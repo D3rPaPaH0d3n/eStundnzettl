@@ -1,5 +1,6 @@
 package com.estundnzettl.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,10 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,6 +27,8 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -64,6 +72,7 @@ import androidx.compose.material.icons.outlined.Work
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -217,6 +226,89 @@ private fun HelpIconParagraph(
             helpMarkup(body),
             color = colors.textSecondary, fontSize = 13.sp, lineHeight = 19.sp,
         )
+    }
+}
+
+@Composable
+internal fun CalculationNoticeDialog(onDismiss: () -> Unit, onAcknowledge: () -> Unit) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    var reading by rememberSaveable { mutableStateOf(false) }
+    if (reading) {
+        CalculationNoticeSheet(onDismiss = { reading = false })
+        return
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        val shape = RoundedCornerShape(16.dp)
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface)
+                .verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                t.t("calculationNotice.heading"), modifier = Modifier.semantics { heading() },
+                color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            )
+            Text(
+                t.t("calculationNotice.summary"), color = colors.textSecondary,
+                fontSize = 15.sp, lineHeight = 21.sp,
+            )
+            ReadCalculationNoticeButton(onClick = { reading = true })
+            Button(
+                onClick = onAcknowledge,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accentStrong, contentColor = Color.White),
+            ) {
+                Text(t.t("hints.gotIt"), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReadCalculationNoticeButton(onClick: () -> Unit) {
+    val colors = LocalAppColors.current
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, colors.border),
+    ) {
+        Text(
+            LocalI18n.current.t("calculationNotice.read"), color = colors.textSecondary,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+internal fun CalculationNoticeSheet(onDismiss: () -> Unit) {
+    val colors = LocalAppColors.current
+    val t = LocalI18n.current
+    AppFullScreenDialog(title = t.t("calculationNotice.title"), onDismiss = onDismiss) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 20.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            for (section in listOf("records", "balance", "check", "rights")) {
+                item(key = section) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            t.t("calculationNotice.${section}Title"),
+                            modifier = Modifier.semantics { heading() },
+                            color = colors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                        )
+                        Text(
+                            t.t("calculationNotice.$section"),
+                            color = colors.textSecondary, fontSize = 15.sp, lineHeight = 22.sp,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -538,6 +630,7 @@ fun HelpSheet(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            item { StudioCredit() }
         }
     }
 }
@@ -680,6 +773,9 @@ fun ChangelogSheet(
                                             }
                                         }
                                     }
+                                }
+                                if (version == displayedVersions.first()) {
+                                    StudioLogo(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
                                 }
                             }
                         }

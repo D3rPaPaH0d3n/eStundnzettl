@@ -23,11 +23,17 @@
   <a href="./LICENSE"><img src="https://img.shields.io/badge/Source%20code-MIT-2f6b4f" alt="Source code licensed under MIT" /></a>
 </p>
 
+<p align="center">
+  An app by <a href="https://kainer.co.at/kainerleiplan/"><img src="./docs/assets/kainerlei-plan/logo.svg" alt="kAInerlei Plan" width="166" align="middle" /></a>
+</p>
+
 ## From the job site to a PDF
 
 You started at 7:00, finished at 15:30 and took a half-hour break. That’s **8 hours**. Save the job and its signed work slip with the entry. At the end of the week, check the totals and share a single PDF instead of chasing paperwork.
 
-Built by **Markus in Styria, Austria**, for people keeping their own records, not for monitoring a team.
+Built in Styria, Austria, for people keeping their own records, not for monitoring a team.
+
+Meet **kAInerlei Plan**: Markus and his AI assistant Waywi. On [Instagram](https://www.instagram.com/kainerlei_plan/), we show how eStundnzettl fits into a working day.
 
 <p align="center">
   <img src="./docs/assets/tag-en.webp" width="205" alt="Time entry with start, end and break" />
@@ -35,9 +41,9 @@ Built by **Markus in Styria, Austria**, for people keeping their own records, no
   <img src="./docs/assets/pdf-en.webp" width="205" alt="PDF timesheet preview" />
 </p>
 
-## Download eStundnzettl 5.4.0
+## Download eStundnzettl
 
-Version **5.4.0** is available on [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) and as a [universal APK with a SHA-256 checksum on GitHub](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/tag/v5.4.0).
+eStundnzettl is available for free on [Google Play](https://play.google.com/store/apps/details?id=com.estundnzettl.app) and as a [universal APK with a SHA-256 checksum on GitHub](https://github.com/D3rPaPaH0d3n/eStundnzettl/releases/latest).
 
 Log a shift on your phone and check it on your tablet. [Optional time entry sync](https://kainer.co.at/projekte/estundnzettl/en.html#sync) works with your own Google Drive or Nextcloud account. Leave it off to keep working locally. Sync is not a backup.
 
@@ -133,22 +139,22 @@ If something isn’t working, these help:
 - **Steps to reproduce**
 - A **screenshot without personal information**, if useful
 
-Prefer a direct message, or have a licensing question? **You can reach Markus by email too.**
+Prefer a direct message, or have a licensing question? **Send us an email.**
 
 <p align="center">
   <a href="https://github.com/D3rPaPaH0d3n/eStundnzettl/issues"><img src="./docs/assets/button-issues-en.svg" width="240" alt="Feedback &amp; ideas — Open GitHub Issues" /></a>
-  <a href="mailto:project@kainer.co.at"><img src="./docs/assets/button-mail-en.svg" width="240" alt="Contact Markus — project@kainer.co.at" /></a>
+  <a href="mailto:project@kainer.co.at"><img src="./docs/assets/button-mail-en.svg" width="240" alt="Email us — project@kainer.co.at" /></a>
 </p>
 
-## ☕ Buy the tinkerer a coffee
+## ☕ Buy us a coffee
 
 eStundnzettl is free — **no ads, no subscription, no catch**.
 
-If it saves you a little paperwork, you can buy Markus a coffee:
+If it saves you a little paperwork, you can buy us a coffee:
 
 <p align="center">
   <a href="https://revolut.me/mkainer/pocket/QAt1Q0Ntsb">
-    <img src="./docs/assets/revolut-coffee.svg" width="360" alt="Buy Markus a coffee — optional support via Revolut" />
+    <img src="./docs/assets/revolut-coffee.svg" width="360" alt="Buy us a coffee — optional support via Revolut" />
   </a>
 </p>
 
@@ -167,6 +173,6 @@ Keep the copyright notice and license text when reusing it.
 ---
 
 <p align="center">
-  Tinkered together with heart, thought and a little AI by <strong>Markus Kainer</strong>. 🌲<br />
+  Made in Styria, Austria, with heart, brains and a little AI. 💚 · <a href="https://kainer.co.at/kainerleiplan/">kAInerlei Plan</a><br />
   <em>🏔️ Damit ka Stund verloren geht! — So no hour gets lost.</em>
 </p>

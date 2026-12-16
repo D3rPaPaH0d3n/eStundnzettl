@@ -1,0 +1,9 @@
+A new look, the same timesheet
+
+Hi, Markus here! I’m still the developer of eStundnzettl. kAInerlei Plan is simply the name I now use for all my projects.
+
+The app is still called eStundnzettl and it’s still free. No ads, no subscription.
+
+Your entries and settings stay as they are. The calculations and your PDFs haven’t changed. There’s nothing to set up again.
+
+You can now read a short note about the calculations under Settings → About.

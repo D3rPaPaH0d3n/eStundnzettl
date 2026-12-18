@@ -36,9 +36,17 @@ import com.estundnzettl.app.data.sync.SyncVersionRow
     // v4: local-only causal sync journal (initially empty; never part of a backup export).
     // v5: reversible cross-ID holds. Existing entries, hashes, outbox bytes and receipts are unchanged.
     // v6: local, reversible review of unmarked examples. No change to entries or sync history.
-    version = 6,
+    // v7: explicit end date for on-call periods. Existing bookings keep a null end date.
+    version = 7,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
+    ],
 )
 abstract class AppDatabase : RoomDatabase() {
 

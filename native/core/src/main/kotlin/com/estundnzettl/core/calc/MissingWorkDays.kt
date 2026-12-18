@@ -45,7 +45,7 @@ fun findMissingWorkDays(
 ): List<MissingWorkDay> {
     // Ohne Soll (einfacher Modus) gibt es nichts zu vergessen
     if (userData?.simpleMode == true || through.isBefore(from)) return emptyList()
-    val byDate = entries.groupBy { it.date }
+    val byDate = entries.filterNot { it.type == EntryType.ON_CALL }.groupBy { it.date }
     val fulfilledByWeek = HashMap<LocalDate, Boolean>()
     val missing = ArrayList<MissingWorkDay>()
     var day = from
@@ -172,4 +172,5 @@ fun pendingMissingDayHint(
     if (acknowledgedThrough == null) recent else recent.filter { it.date.isAfter(acknowledgedThrough) }
 
 internal fun firstEntryDateOf(entries: List<Entry>): LocalDate? =
-    entries.minOfOrNull { it.date }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    entries.asSequence().filterNot { it.type == EntryType.ON_CALL }.minOfOrNull { it.date }
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

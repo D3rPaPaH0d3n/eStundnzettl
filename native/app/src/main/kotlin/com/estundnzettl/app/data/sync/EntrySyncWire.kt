@@ -1,6 +1,8 @@
 package com.estundnzettl.app.data.sync
 
 import com.estundnzettl.app.data.db.EntryRow
+import com.estundnzettl.app.data.toDomain
+import com.estundnzettl.core.backup.hasValidOnCallFields
 import com.estundnzettl.core.calc.intervalPauseMinutes
 import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.PauseInterval
@@ -28,30 +30,36 @@ internal fun digest(text: String): String {
     }
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 internal data class EntryValue(
     val type: String, val date: String, val start: String?, val end: String?, val pause: Int,
     val project: String?, val code: Int?, val netDuration: Int, val overnight: Boolean,
     val pauseIntervals: List<PauseInterval>,
+    // Omit null even with encodeDefaults: existing revisions and demo fingerprints are immutable.
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val endDate: String? = null,
 ) {
-    fun checkValid() {
+    fun checkValid(entryId: Long) {
         require(type in EntryType.entries.map { it.wireName }) { "Unknown entry type" }
         require(date.length == 10 && LocalDate.parse(date).toString() == date) { "Invalid entry date" }
         require((start == null || clock.matches(start)) && (end == null || clock.matches(end))) { "Invalid entry time" }
         require(project != "") { "Noncanonical empty project" }
         require(pause >= 0 && netDuration >= 0) { "Invalid entry duration" }
+        if (type == EntryType.ON_CALL.wireName || endDate != null) {
+            require(toRow(entryId).toDomain().hasValidOnCallFields()) { "Invalid on-call entry" }
+        }
         if (pauseIntervals.isNotEmpty()) require(intervalPauseMinutes(start.orEmpty(), end.orEmpty(), pauseIntervals) == pause) {
             "Invalid entry pause intervals"
         }
     }
 
     fun toRow(id: Long) = EntryRow(id, type, date, start, end, pause, project, code, netDuration, overnight,
-        pauseIntervals.takeIf { it.isNotEmpty() }?.let { entryJson.encodeToString(it) })
+        pauseIntervals.takeIf { it.isNotEmpty() }?.let { entryJson.encodeToString(it) }, endDate = endDate)
 }
 
 internal fun EntryRow.syncValue() = EntryValue(type, date, start?.ifEmpty { null }, end?.ifEmpty { null },
     pause, project?.ifEmpty { null }, code, netDuration, overnight,
-    pauseIntervals?.let { entryJson.decodeFromString<List<PauseInterval>>(it) }.orEmpty())
+    pauseIntervals?.let { entryJson.decodeFromString<List<PauseInterval>>(it) }.orEmpty(), endDate = endDate)
 
 /** A version is the SHA-256 of this canonical serialization. Equal seeds on different devices
  * are the same ancestor; parents express causality, never a clock or upload order. */
@@ -69,7 +77,7 @@ internal data class EntryRevision(
         require(parents == parents.distinct().sorted() && parents.all(hashPattern::matches)) { "Invalid parents" }
         require(parents.isNotEmpty() || (value != null && assertion == null)) { "Invalid entry root" }
         if (assertion != null) require(UUID.fromString(assertion).toString() == assertion && value != null)
-        value?.checkValid()
+        value?.checkValid(entryId)
     }
 
     fun asNode(version: String) = SyncVersionRow(version, entryId, value?.let { entryJson.encodeToString(it) }, parents.singleOrNull(), true, false)
@@ -137,6 +145,8 @@ internal fun List<EntryRevision>.batches(): List<SyncBatchRow> {
 /** Conservative three-way merge: accounting inputs and derived minutes are one inseparable group.
  * Project text and the overnight marker do not affect those calculations. Never merge by time. */
 internal fun mergeIndependent(base: EntryValue, values: List<EntryValue>): EntryValue? {
+    // A concurrent type switch must not carry a work edit (e.g. overnight) into an on-call period.
+    if (values.any { it.endDate != null } && values.any { it.endDate == null }) return null
     fun <T> choose(initial: T, field: (EntryValue) -> T): List<T> =
         values.map(field).distinct().filterNot { it == initial }
     fun accounting(v: EntryValue) = v.copy(project = null, overnight = false)

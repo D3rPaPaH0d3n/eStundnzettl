@@ -63,6 +63,8 @@ class DemoSession internal constructor(today: LocalDate = LocalDate.now()) {
             SaveEntryResult.RequiresProMode -> "toasts.entry.requiresProMode"
             is SaveEntryResult.StartEqualsEnd -> "toasts.entry.startEqualsEnd"
             is SaveEntryResult.InvalidPause -> "entryForm.invalidPause"
+            SaveEntryResult.InvalidOnCallRange -> "toasts.entry.invalidOnCallRange"
+            SaveEntryResult.OnCallOverlap -> "toasts.entry.onCallOverlap"
             is SaveEntryResult.Overlap -> "toasts.entry.overlap"
             is SaveEntryResult.Success -> {
                 entries = withUpsertedEntry(entries, result.entry)

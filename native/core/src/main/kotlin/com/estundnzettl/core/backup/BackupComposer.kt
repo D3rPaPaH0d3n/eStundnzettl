@@ -45,11 +45,13 @@ fun EntryId.toJson(): JsonPrimitive = when (this) {
 
 /** Entry → JSON, Feldbelegung identisch zu rowToEntry der TS-App. */
 fun Entry.toBackupJson(): JsonObject = buildJsonObject {
+    require(hasValidOnCallFields()) { "Invalid on-call entry" }
     put("id", id.toJson())
     put("type", type.wireName)
     put("date", date)
     put("start", start?.let { JsonPrimitive(it) } ?: JsonNull)
     put("end", end?.let { JsonPrimitive(it) } ?: JsonNull)
+    endDate?.let { put("endDate", it) }
     put("pause", pause)
     if (pauseIntervals.isNotEmpty()) put("pauseIntervals", buildJsonArray {
         pauseIntervals.forEach { interval -> add(buildJsonObject {

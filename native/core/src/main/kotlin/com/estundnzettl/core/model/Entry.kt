@@ -37,7 +37,8 @@ enum class EntryType(val wireName: String) {
      * sind: 0 Stunden, kein Zeitausgleich — nur, damit der Tag nicht als
      * vergessen gilt und im Bericht als "Frei" steht.
      */
-    @SerialName("day_off") DAY_OFF("day_off");
+    @SerialName("day_off") DAY_OFF("day_off"),
+    @SerialName("on_call") ON_CALL("on_call");
 
     companion object {
         /** Unknown/empty values fall back to WORK, matching `row.type || "work"`. */
@@ -68,6 +69,8 @@ data class Entry(
     val overnight: Boolean = false,
     /** When recorded, pause is the sum of these intervals, not a second deduction. */
     val pauseIntervals: List<PauseInterval> = emptyList(),
+    /** Exclusive end is [endDate] + [end]. Only on-call periods have an explicit end date. */
+    val endDate: String? = null,
 )
 
 data class WorkCode(val id: Int, val label: String)

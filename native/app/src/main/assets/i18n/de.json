@@ -146,6 +146,14 @@
     "noEntries": "Keine Einträge vorhanden.",
     "calendarWeek": "Kalenderwoche",
     "calendarWeekShort": "KW {{week}}",
+    "onCall": {
+      "from": "Von",
+      "to": "Bis",
+      "duration": "Dauer",
+      "starts": "ab {{time}}",
+      "ends": "bis {{time}}",
+      "allDay": "ganztägig"
+    },
     "total": "Gesamt",
     "pause": "Pause: {{minutes}} Min",
     "noPause": "Keine Pause",
@@ -217,6 +225,7 @@
     "overnight": "Nächtigung"
   },
   "entryTypes": {
+    "onCall": "Bereitschaft",
     "holiday": "Feiertag",
     "allDay": "Ganztags",
     "paidOff": "Bezahlt frei",
@@ -232,10 +241,13 @@
     "nextDay": "+1 Tag",
     "selectActivity": "Tätigkeit wählen",
     "entryTypeLabel": "Eintragstyp",
+    "from": "Von",
+    "to": "Bis",
     "asLast": "Wie zuletzt",
     "types": {
       "work": "Arbeit",
       "drive": "Fahrt",
+      "more": "Mehr",
       "sick": "Krank",
       "vacation": "Urlaub",
       "timeCompShort": "ZA",
@@ -292,8 +304,11 @@
     "easyExportButton": "PDF teilen oder speichern",
     "exportButton": "Senden",
     "fullMonth": "Gesamter Monat",
+    "onCallStart": "Bereitschaft Beginn",
+    "onCallEnd": "Bereitschaft Ende",
     "layoutPanel": {
       "title": "PDF-Anzeige",
+      "showOnCall": "Bereitschaft anzeigen",
       "subtitle": "Felder live ein-/ausblenden"
     },
     "columns": {
@@ -671,6 +686,8 @@
       "deleteAllFailed": "Einträge konnten nicht gelöscht werden",
       "requiresProMode": "Dieser Eintrag lässt sich im Profi-Modus bearbeiten.",
       "startEqualsEnd": "⚠️ Start- und Endzeit dürfen nicht gleich sein!",
+      "invalidOnCallRange": "Das Ende der Bereitschaft muss nach dem Beginn liegen.",
+      "onCallOverlap": "Für diesen Zeitraum ist bereits eine Bereitschaft eingetragen.",
       "overlap": "⚠️ Zeitüberschneidung!"
     },
     "appReset": "🧹 App vollständig zurückgesetzt",

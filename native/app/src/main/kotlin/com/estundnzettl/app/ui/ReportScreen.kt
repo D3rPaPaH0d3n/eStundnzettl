@@ -119,18 +119,20 @@ import com.estundnzettl.app.createReportShareDirectory
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.app.pdf.ReportPdfGenerator
 import com.estundnzettl.app.pdf.ReportPdfInput
+import com.estundnzettl.app.pdf.availableReportWeeks
 import com.estundnzettl.app.pdf.convertPhotoToPdf
+import com.estundnzettl.app.pdf.reportWeekRanges
 import com.estundnzettl.app.ui.settings.SettingsToggleRow
 import com.estundnzettl.app.ui.theme.AppColors
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.app.ui.theme.Palette
+import com.estundnzettl.core.calc.DateRange
 import com.estundnzettl.core.calc.applyEffectiveDurations
 import com.estundnzettl.core.calc.calculatePeriodStats
 import com.estundnzettl.core.calc.getOvertimeAccountStart
 import com.estundnzettl.core.calc.getEffectivePdfDisplay
 import com.estundnzettl.core.calc.getWeekNumber
-import com.estundnzettl.core.calc.getWeekRangeInMonth
 import com.estundnzettl.core.model.PdfDisplayConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -230,6 +232,7 @@ fun ReportScreen(viewModel: MainViewModel) {
 
     // Korrigierte Monats-Einträge inkl. Auto-Feiertage (Single Source of Truth)
     val entries = s.appData?.entriesWithHolidays ?: emptyList()
+    val onCallPeriods = if (simpleMode) emptyList() else s.appData?.onCallPeriods.orEmpty()
 
     // Komplette Liste mit Krank-Korrektur — für die Wochen-Stats
     val allCorrected = remember(s.appData, userData, locale, config) {
@@ -254,42 +257,29 @@ fun ReportScreen(viewModel: MainViewModel) {
         list.sortedWith(compareBy({ it.date }, { it.start ?: "" }))
     }
 
-    val availableWeeks = remember(entries) {
-        entries.map { getWeekNumber(LocalDate.parse(it.date)) }.distinct().sortedDescending()
+    val weekRanges = remember(month) { reportWeekRanges(month) }
+    val availableWeeks = remember(entries, onCallPeriods, weekRanges) {
+        availableReportWeeks(weekRanges, entries, onCallPeriods)
     }
 
     val dateFmt = remember(language) {
         DateTimeFormatter.ofPattern(if (language == "en") "MM/dd" else "dd.MM.")
     }
 
-    // KW-Label "01.07. - 07.07." — Port von getWeekLabel (inkl. JS-Datumslogik)
     fun weekLabel(week: Int): String {
-        val simple = LocalDate.of(month.year, 1, 1).plusDays(((week - 1) * 7).toLong())
-        val jsDay = simple.dayOfWeek.value % 7 // JS getDay(): 0 = Sonntag
-        val monday = if (jsDay <= 4) {
-            simple.plusDays((1 - jsDay).toLong())
-        } else {
-            simple.plusDays((8 - jsDay).toLong())
-        }
-        val sunday = monday.plusDays(6)
-        return "${monday.format(dateFmt)} - ${sunday.format(dateFmt)}"
+        val range = weekRanges[week] ?: return ""
+        return "${range.start.format(dateFmt)} - ${range.end.format(dateFmt)}"
     }
 
-    // Statistik-Zeitraum (Monat oder Woche des ersten gefilterten Eintrags)
-    val period = remember(filterWeek, month, filteredEntries) {
-        val week = filterWeek
-        if (week == null) {
-            month.atDay(1) to month.atEndOfMonth()
-        } else if (filteredEntries.isNotEmpty()) {
-            val range = getWeekRangeInMonth(LocalDate.parse(filteredEntries.first().date), month.atDay(1))
-            range.start to range.end
-        } else {
-            LocalDate.now() to LocalDate.now()
-        }
+    val period = remember(filterWeek, month) {
+        filterWeek?.let { weekRanges[it] } ?: DateRange(month.atDay(1), month.atEndOfMonth())
+    }
+    val filteredOnCallPeriods = remember(onCallPeriods, period) {
+        onCallPeriods.mapNotNull { it.clip(period.start, period.end) }
     }
 
     val stats = remember(entries, userData, period, allCorrected, locale, config) {
-        calculatePeriodStats(entries, userData, period.first, period.second, allCorrected, locale, config)
+        calculatePeriodStats(entries, userData, period.start, period.end, allCorrected, locale, config)
     }
 
     // ZA-Konto gehört nur in den Monatsbericht, nicht in den KW-Auszug
@@ -337,7 +327,9 @@ fun ReportScreen(viewModel: MainViewModel) {
     val layoutTogglesAvailable = !simpleMode && (userData?.expertMode == true) && config != null
 
     // ── PDF-Generierung + Vorschau-Render ───────────────────────────
-    var pdfBytes by remember(filteredEntries, userData, month, filterWeek, customNote, reportAttachments, config) { mutableStateOf<ByteArray?>(null) }
+    var pdfBytes by remember(filteredEntries, filteredOnCallPeriods, userData, month, filterWeek, customNote, reportAttachments, config) {
+        mutableStateOf<ByteArray?>(null)
+    }
     var previewDoc by remember { mutableStateOf<ReportPreviewDocument?>(null) }
     val currentPreviewDoc = previewDoc
     DisposableEffect(currentPreviewDoc) {
@@ -371,10 +363,11 @@ fun ReportScreen(viewModel: MainViewModel) {
         calculationConfig = config,
         overtimeAccount = overtimeAccount,
         vacationBalance = s.appData?.vacationBalance,
+        onCallPeriods = filteredOnCallPeriods,
     )
 
     LaunchedEffect(
-        filteredEntries, userData, month, filterWeek, stats,
+        filteredEntries, filteredOnCallPeriods, userData, month, filterWeek, stats,
         s.workCodes, reportAttachments, customNote, locale, config, allCorrected, i18n,
         overtimeAccount, s.appData?.vacationBalance,
     ) {
@@ -1593,6 +1586,14 @@ fun PdfDisplayToggles(viewModel: MainViewModel, showHeader: Boolean = true) {
                 checked = toggle.checked,
                 accent = colors.accentStrong,
                 onToggle = toggle.update,
+            )
+        }
+        if (s.userData?.simpleMode != true) {
+            SettingsToggleRow(
+                title = i18n.t("reports.layoutPanel.showOnCall"),
+                checked = display.showOnCall,
+                accent = colors.accentStrong,
+                onToggle = { value -> patch { it.copy(showOnCall = value) } },
             )
         }
     }

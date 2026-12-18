@@ -1,6 +1,7 @@
 package com.estundnzettl.core.backup
 
 import com.estundnzettl.core.calc.intervalPauseMinutes
+import com.estundnzettl.core.calc.onCallPeriod
 import com.estundnzettl.core.model.PauseInterval
 import com.estundnzettl.core.locale.isLocaleId
 import com.estundnzettl.core.model.Attachment
@@ -19,7 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * Die Normalisierung ist bewusst tolerant (Legacy-Formate mit `data.entries`,
  * `items`, `codes`, `files`, ... werden akzeptiert), die eigentliche
- * Validierung pro Entry prüft nur id/date/type — identisch zur TS-App.
+ * Validierung für Legacy-Einträge prüft nur id/date/type — identisch zur TS-App.
  */
 
 data class BackupAnalysis(
@@ -87,6 +88,11 @@ private fun entryIdOrNull(value: JsonElement?): EntryId? {
     return longOrNull(p)?.let { EntryId.of(it) }
 }
 
+/** Shared by backups, Room writes and sync. A dated period must never fall back to work. */
+fun Entry.hasValidOnCallFields(): Boolean = if (type == EntryType.ON_CALL) {
+    netDuration == 0 && pause == 0 && pauseIntervals.isEmpty() && !overnight && onCallPeriod() != null
+} else endDate == null
+
 /** isValidEntry der TS-App: id vorhanden, date/type nicht-leere Strings. */
 private fun isValidEntryJson(value: JsonElement): Boolean {
     val obj = value as? JsonObject ?: return false
@@ -114,6 +120,7 @@ private fun jsonToEntry(obj: JsonObject): Entry {
         date = stringOrNull(obj["date"]) ?: "",
         start = stringOrNull(obj["start"]),
         end = stringOrNull(obj["end"]),
+        endDate = stringOrNull(obj["endDate"]),
         pauseIntervals = if (minutes != null) intervals else emptyList(),
         pause = minutes ?: intOrNull(obj["pause"]) ?: 0,
         project = stringOrNull(obj["project"]),
@@ -132,7 +139,10 @@ private fun normalizeEntries(data: JsonElement): List<Entry> {
         data is JsonObject && data["items"] is JsonArray -> data["items"] as JsonArray
         else -> emptyList()
     }
-    return raw.filter { isValidEntryJson(it) }.map { jsonToEntry(it as JsonObject) }
+    return raw.mapNotNull { item ->
+        if (!isValidEntryJson(item)) return@mapNotNull null
+        jsonToEntry(item as JsonObject).takeIf(Entry::hasValidOnCallFields)
+    }
 }
 
 private fun normalizeSettings(data: JsonElement): JsonElement? {

@@ -151,8 +151,13 @@ fun DashboardScreen(
 
     val workCodeLabelMap = remember(workCodes) { workCodes.associate { it.id to it.label } }
 
-    val sortedWeeks = remember(appData, oldestFirst) {
-        dashboardWeeks(appData.entriesWithHolidays, appData.missingWorkDays, oldestFirst, appData.workedDates).entries.toList()
+    val monthOnCall = remember(currentMonth, appData.onCallPeriods, simpleMode) {
+        if (simpleMode) emptyList() else dashboardOnCall(currentMonth, appData.onCallPeriods)
+    }
+    val sortedWeeks = remember(appData, oldestFirst, monthOnCall) {
+        dashboardWeeks(
+            appData.entriesWithHolidays, appData.missingWorkDays, oldestFirst, appData.workedDates, monthOnCall,
+        ).entries.toList()
     }
 
     if (monthPickerOpen) {
@@ -186,6 +191,12 @@ fun DashboardScreen(
                     onOpenPicker = { monthPickerOpen = true },
                     onBookPayout = { minutes -> onBookOvertimePayout(currentMonth, minutes) },
                 )
+            }
+        }
+
+        if (monthOnCall.isNotEmpty()) {
+            item(key = "month-on-call") {
+                DashboardOnCallCard(monthOnCall, onEditEntry, onDeleteEntry, entrySyncAction)
             }
         }
 
@@ -993,6 +1004,7 @@ private fun WeekGroup(
     val monthEnd = currentMonth.atEndOfMonth()
     val clippedMonday = if (monday.isBefore(monthStart)) monthStart else monday
     val clippedSunday = if (sunday.isAfter(monthEnd)) monthEnd else sunday
+    val onCallMinutes = days.sumOf { day -> day.onCall.sumOf { it.minutes } }
     val weekStats = calculatePeriodStats(days.flatMap { it.entries }, userData, clippedMonday, clippedSunday, null, locale, config)
 
     val workMinutes = weekStats.totalIst
@@ -1048,7 +1060,7 @@ private fun WeekGroup(
                         lineHeight = 16.sp,
                     )
                 }
-                Row(
+                if (days.any { it.hasRegularData }) Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 4.dp),
@@ -1085,6 +1097,9 @@ private fun WeekGroup(
                             }
                         }
                     }
+                }
+                if (onCallMinutes > 0) {
+                    DashboardOnCallSummary(onCallMinutes, Modifier.padding(top = 4.dp))
                 }
             }
             val chevronRotation by androidx.compose.animation.core.animateFloatAsState(
@@ -1123,13 +1138,27 @@ private fun WeekGroup(
             ) {
                 days.forEach { day ->
                     if (day.entries.isEmpty()) {
-                        if (day.missing != null) MissingDayCard(day.missing, javaLocale, onAddEntry)
-                        else Text(t.t("dashboard.overnightContinuation", "date" to formatShortDate(day.date)), color = colors.textSecondary)
+                        if (day.missing != null) {
+                            MissingDayCard(day.missing, javaLocale, onAddEntry) {
+                                DashboardOnCallRows(day, onEditEntry, onDeleteEntry)
+                            }
+                        } else {
+                            if (day.overnightContinuation) {
+                                Text(
+                                    t.t("dashboard.overnightContinuation", "date" to formatShortDate(day.date)),
+                                    color = colors.textSecondary,
+                                )
+                            }
+                            if (day.onCall.isNotEmpty()) {
+                                AppCard(shadowElevation = 0.dp) {
+                                    DashboardOnCallRows(day, onEditEntry, onDeleteEntry)
+                                }
+                            }
+                        }
                         return@forEach
                     }
                     DayCard(
-                        dateStr = day.date.toString(),
-                        dayEntries = day.entries,
+                        day = day,
                         userData = userData,
                         locale = locale,
                         config = config,
@@ -1150,8 +1179,7 @@ private fun WeekGroup(
 
 @Composable
 private fun DayCard(
-    dateStr: String,
-    dayEntries: List<Entry>,
+    day: DashboardDay,
     userData: UserData?,
     locale: AppLocale,
     config: CalculationConfig?,
@@ -1164,27 +1192,26 @@ private fun DayCard(
     onManageAttachments: (Entry) -> Unit = {},
     entrySyncAction: @Composable (Entry) -> Unit,
 ) {
-    val daySum = calculateDisplayedDayMinutes(dayEntries)
+    val daySum = calculateDisplayedDayMinutes(day.entries)
     val dayTarget = if (!simpleMode) {
-        scheduledTarget(dateStr, userData, locale, config)
+        scheduledTarget(day.date.toString(), userData, locale, config)
     } else 0
     val dayBalance = if (dayTarget > 0) daySum - dayTarget else null
-    val date = LocalDate.parse(dateStr)
-    val sortedEntries = dayEntries.sortedBy { it.start ?: "" }
+    val sortedEntries = day.entries.sortedBy { it.start ?: "" }
     // Ein einzelner Eintrag: die ganze Karte wischt. Bei mehreren bleibt es
     // pro Zeile, sonst wäre unklar, welcher Eintrag gelöscht wird.
-    val cardEntry = sortedEntries.singleOrNull()?.takeIf { it.type != EntryType.PUBLIC_HOLIDAY }
+    val cardEntry = sortedEntries.singleOrNull()?.takeIf { it.type != EntryType.PUBLIC_HOLIDAY && day.onCall.isEmpty() }
 
     if (cardEntry != null) {
         SwipeToDelete(cardEntry.id, onDelete = { onDeleteEntry(cardEntry) }, shape = RoundedCornerShape(12.dp)) {
             DayCardContent(
-                date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = false, workCodeLabelMap, javaLocale,
+                day, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = false, workCodeLabelMap, javaLocale,
                 onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments, entrySyncAction,
             )
         }
     } else {
         DayCardContent(
-            date, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = true, workCodeLabelMap, javaLocale,
+            day, sortedEntries, daySum, dayBalance, simpleMode, rowSwipe = true, workCodeLabelMap, javaLocale,
             onEditEntry, onDeleteEntry, attachmentCounts, onManageAttachments, entrySyncAction,
         )
     }
@@ -1192,7 +1219,7 @@ private fun DayCard(
 
 @Composable
 private fun DayCardContent(
-    date: LocalDate,
+    day: DashboardDay,
     sortedEntries: List<Entry>,
     daySum: Int,
     dayBalance: Int?,
@@ -1210,7 +1237,8 @@ private fun DayCardContent(
     val t = LocalI18n.current
 
     DashboardEntryCard(
-        date, javaLocale,
+        day.date, javaLocale,
+        footer = { DashboardOnCallRows(day, onEditEntry, onDeleteEntry) },
         entries = {
             sortedEntries.forEachIndexed { index, entry ->
                 EntryRow(
@@ -1274,7 +1302,12 @@ private fun DayCardContent(
  * für genau diesen Tag.
  */
 @Composable
-private fun MissingDayCard(day: MissingWorkDay, javaLocale: JavaLocale, onAdd: (LocalDate) -> Unit) {
+private fun MissingDayCard(
+    day: MissingWorkDay,
+    javaLocale: JavaLocale,
+    onAdd: (LocalDate) -> Unit,
+    footer: @Composable () -> Unit,
+) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
 
@@ -1371,6 +1404,7 @@ private fun MissingDayCard(day: MissingWorkDay, javaLocale: JavaLocale, onAdd: (
                 )
             }
         }
+        footer()
     }
 }
 
@@ -1456,7 +1490,7 @@ private fun EntryRow(
  * vorher schien es dauerhaft durch die halbtransparente ZA-Zeile.
  */
 @Composable
-private fun SwipeToDelete(
+internal fun SwipeToDelete(
     entryId: EntryId,
     onDelete: () -> Unit,
     shape: Shape = RectangleShape,

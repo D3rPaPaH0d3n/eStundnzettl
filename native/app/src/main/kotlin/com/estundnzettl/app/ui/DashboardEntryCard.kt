@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.estundnzettl.app.ui.theme.LocalAppColors
 import com.estundnzettl.app.ui.theme.LocalI18n
 import com.estundnzettl.core.calc.WorkCodes
+import com.estundnzettl.core.calc.onCallPeriod
 import com.estundnzettl.core.format.formatTime
 import com.estundnzettl.core.model.Entry
 import com.estundnzettl.core.model.EntryType
@@ -39,6 +40,7 @@ internal fun DashboardEntryCard(
     javaLocale: Locale,
     showYear: Boolean = false,
     totals: @Composable () -> Unit = {},
+    footer: @Composable () -> Unit = {},
     entries: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalAppColors.current
@@ -79,6 +81,7 @@ internal fun DashboardEntryCard(
             Column(modifier = Modifier.weight(1f), content = entries)
             totals()
         }
+        footer()
     }
 }
 
@@ -92,6 +95,12 @@ internal fun DashboardEntryDetails(
 ) {
     val colors = LocalAppColors.current
     val t = LocalI18n.current
+    if (entry.type == EntryType.ON_CALL) {
+        val period = entry.onCallPeriod()
+        if (period != null) DashboardOnCallDetails(period, period.minutes, footer = footer)
+        else Text(t.t("entryTypes.onCall"), color = colors.textSecondary, modifier = Modifier.padding(12.dp))
+        return
+    }
     val isHoliday = entry.type == EntryType.PUBLIC_HOLIDAY
     val isTimeComp = entry.type == EntryType.TIME_COMP
     val hasExplicitTime = !entry.start.isNullOrEmpty() && !entry.end.isNullOrEmpty()

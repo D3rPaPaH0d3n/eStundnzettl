@@ -1,5 +1,38 @@
 [
  {
+  "version": "5.5.0",
+  "date": "18.12.2026",
+  "title": "Bereitschaft am Zettl",
+  "isMajor": false,
+  "playStoreText": "Bereitschaft am Zettl\n\n• Freitagmittag bis Montagfrüh? Im Profi-Modus reicht ein Eintrag unter „+“ → „Mehr“ → „Bereitschaft“.\n• 66 Stunden Bereitschaft, davon 45 Minuten im Einsatz? Buch den Einsatz wie gewohnt als Arbeit. Nur die 45 Minuten zählen als Arbeitszeit.\n• In der Übersicht siehst du die Bereitschaft extra. Im PDF ist der Zeitraum hellorange hinterlegt.\n• Arbeit und Fahrt bleiben direkt zur Auswahl. Alles andere findest du unter „Mehr“.",
+  "sections": [
+   {
+    "iconName": "Calendar",
+    "title": "Ein Eintrag fürs ganze Wochenende",
+    "items": [
+     "Im Profi-Modus tippst du auf „+“ → „Mehr“ → „Bereitschaft“. Wähl für Beginn und Ende jeweils Datum und Uhrzeit aus. Auch über mehrere Tage bleibt’s ein einziger Eintrag.",
+     "Arbeit und Fahrt kannst du weiterhin direkt auswählen. Unter „Mehr“ klappst du die Liste mit Krank, Urlaub, Zeitausgleich, Frei und Bereitschaft auf."
+    ]
+   },
+   {
+    "iconName": "Clock",
+    "title": "Und wenn’s Handy läutet?",
+    "items": [
+     "Von Freitag 12:00 bis Montag 06:00 bist du 66 Stunden in Bereitschaft. Wirst du am Samstag von 14:00 bis 14:45 gebraucht, buchst du den Einsatz ganz normal als Arbeit. Nur diese 45 Minuten zählen als Arbeitszeit.",
+     "Die Bereitschaft selbst ändert weder Soll noch Saldo oder Überstunden. Löschst du die Bereitschaft, bleibt dein Einsatz am Zettl."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "Auf einen Blick, auch im PDF",
+    "items": [
+     "In der Übersicht siehst du die gesamte Dauer und wie viele Stunden auf jede Woche entfallen.",
+     "Im PDF ist die Zeit von „Bereitschaft Beginn“ bis „Bereitschaft Ende“ hellorange hinterlegt. Deine Einsätze stehen mit Uhrzeit und Dauer im markierten Bereich."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.4.1",
   "date": "16.12.2026",
   "title": "Neuer Auftritt, vertrauter Stundenzettel",

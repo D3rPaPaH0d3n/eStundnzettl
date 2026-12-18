@@ -89,6 +89,7 @@ data class PdfDisplayConfig(
     val showCustomNote: Boolean = true,
     /** Zeitausgleichskonto-Block (Übertrag/Stand), nur bei aktivem Konto. */
     val showOvertimeAccount: Boolean = true,
+    val showOnCall: Boolean = true,
 )
 
 /**

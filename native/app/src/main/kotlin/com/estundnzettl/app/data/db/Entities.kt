@@ -32,6 +32,7 @@ data class EntryRow(
     /** Seit DB-Version 2; Standard 0, damit die AutoMigration bestehende Zeilen füllt. */
     @ColumnInfo(defaultValue = "0") val overnight: Boolean = false,
     val pauseIntervals: String? = null,
+    val endDate: String? = null,
 )
 
 /**

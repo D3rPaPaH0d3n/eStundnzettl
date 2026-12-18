@@ -157,6 +157,7 @@ fun getEntryDayContributions(
 }
 
 fun getEntryDayContributions(entry: Entry, splitEnabled: Boolean): Map<String, Int> {
+    if (entry.type == EntryType.ON_CALL) return emptyMap()
     val start = entry.start
     val end = entry.end
     // Duration-only records keep their historical proportional split. When we know
@@ -337,8 +338,8 @@ fun calculateEntryNetDuration(
     val isDrive = entryType == "drive" || code == WorkCodes.DRIVE
     val isSpecial = entryType == "vacation" || entryType == "sick" || entryType == "time_comp"
 
-    // "Frei" zählt nie — ohne diese Zeile fiele es unten aufs Tagessoll zurück
-    if (entryType == EntryType.DAY_OFF.wireName) return 0
+    // Informational markers must never fall back to the daily target.
+    if (entryType == EntryType.DAY_OFF.wireName || entryType == EntryType.ON_CALL.wireName) return 0
 
     if (entryType == "work" || isDrive) {
         val rawDuration = calculateRawDuration(startTime, endTime)
@@ -426,7 +427,7 @@ fun applyEffectiveDurations(
 
 fun calculateDisplayedDayMinutes(entries: List<Entry>): Int =
     entries.sumOf { entry ->
-        if (entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE) 0 else entry.netDuration
+        if (entry.type == EntryType.ON_CALL || (entry.type == EntryType.WORK && entry.code == WorkCodes.DRIVE)) 0 else entry.netDuration
     }
 
 fun buildDayBalanceMetaMap(
@@ -542,6 +543,7 @@ fun calculatePeriodStats(
             EntryType.PUBLIC_HOLIDAY -> holiday += dur
             EntryType.TIME_COMP -> timeComp += dur
             EntryType.DAY_OFF -> Unit
+            EntryType.ON_CALL -> continue
         }
 
         // dayActualMap für Wochen-Berechnung (exkl. Fahrzeit)
@@ -686,6 +688,7 @@ fun computeExpectedNetDuration(
     config: CalculationConfig? = null,
 ): Int? {
     if (userData?.simpleMode == true) return null // Stored history is never recalculated in Easy.
+    if (entry.type == EntryType.ON_CALL) return 0
     val start = entry.start
     val end = entry.end
 

@@ -4,6 +4,7 @@ import com.estundnzettl.core.locale.AppLocale
 import com.estundnzettl.core.locale.holidays.toDateString
 import com.estundnzettl.core.model.CalculationConfig
 import com.estundnzettl.core.model.Entry
+import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.model.OvertimeAccountConfig
 import com.estundnzettl.core.model.OvertimeAccountPayout
 import com.estundnzettl.core.model.UserData
@@ -96,7 +97,7 @@ private fun overtimeAccountCutoff(
         scheduledTarget(date.toDateString(), userData, locale, config)
 
     val todayStr = today.toDateString()
-    val todayDone = monthEntries.any { it.date == todayStr } || targetOf(today) <= 0
+    val todayDone = monthEntries.any { it.date == todayStr && it.type != EntryType.ON_CALL } || targetOf(today) <= 0
     val cutoff = if (todayDone) today else today.minusDays(1)
 
     var day = cutoff.plusDays(1)
@@ -211,7 +212,7 @@ fun suggestOvertimeAccount(
     if (config == null || userData?.simpleMode == true) return null
     if (config.overtimeAccount?.enabled == true) return null
     val previous = YearMonth.from(today).minusMonths(1)
-    val monthEntries = allEntries.filter { it.date.startsWith(previous.toString()) }
+    val monthEntries = allEntries.filter { it.type != EntryType.ON_CALL && it.date.startsWith(previous.toString()) }
     if (monthEntries.isEmpty()) return null
     val (balance, _) = evaluateAccountMonth(
         monthEntries, previous, previous.atEndOfMonth(), userData, locale, config,

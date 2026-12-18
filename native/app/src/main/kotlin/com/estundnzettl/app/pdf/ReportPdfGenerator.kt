@@ -17,6 +17,7 @@ import android.text.TextUtils
 import android.util.Base64
 import com.estundnzettl.app.i18n.I18n
 import com.estundnzettl.core.calc.DayBalanceMeta
+import com.estundnzettl.core.calc.OnCallPeriod
 import com.estundnzettl.core.calc.WorkCodes
 import com.estundnzettl.core.calc.buildDayBalanceMetaMap
 import com.estundnzettl.core.model.PdfDisplayConfig
@@ -69,6 +70,7 @@ data class ReportPdfInput(
     val overtimeAccount: OvertimeAccountMonth? = null,
     /** Urlaubsbilanz Stand Ende des Berichtsmonats (null = kein Anspruch). */
     val vacationBalance: VacationBalance? = null,
+    val onCallPeriods: List<OnCallPeriod> = emptyList(),
 )
 
 /**
@@ -93,6 +95,7 @@ class ReportPdfGenerator(
         val bgGray = Color.parseColor("#fafafa")
         val bgZebra = Color.parseColor("#f4f4f5")
         val bgBlueLight = Color.parseColor("#eff6ff")
+        val bgOnCall = Color.parseColor("#ffedd5")
         val textBlue = Color.parseColor("#1e40af")
         val textRed = Color.parseColor("#b91c1c")
         val textGreen = Color.parseColor("#15803d")
@@ -278,11 +281,12 @@ class ReportPdfGenerator(
         startPage()
 
         // ── Zeilen ──────────────────────────────────────────────────
-        input.entries.forEachIndexed { idx, e ->
-            val prev = input.entries.getOrNull(idx - 1)
+        var previousRecordDate: String? = null
+        fun drawRecord(record: ReportTableRow.Record) {
+            val e = record.entry
             val row = buildRow(
                 e = e,
-                sameDay = prev?.date == e.date,
+                sameDay = previousRecordDate == e.date,
                 showOvernight = !simple,
                 workCodeLabels = workCodeLabels,
                 attachments = attachmentsByEntry[e.id].orEmpty(),
@@ -292,11 +296,36 @@ class ReportPdfGenerator(
             )
             val newPage = ensureSpace(row.height)
             drawRow(
-                canvas!!, y, row, e, newPage,
+                canvas!!, y, row, e, newPage, record.background,
                 showCode, showBalance,
                 xDate, xTime, xProject, codeLeft, hoursRight, balanceRight,
             )
             y += row.height
+            previousRecordDate = e.date
+        }
+
+        for (line in input.tableRows(display.showOnCall)) {
+            when (line) {
+                is ReportTableRow.Record -> drawRecord(line)
+                is ReportTableRow.Band -> {
+                    val paint = textPaint(9f, C.textDark, bold = true)
+                    val height = 4f + paint.lineHeight + 4f + 0.5f
+                    ensureSpace(height)
+                    val c = canvas!!
+                    c.drawRect(PAD_L, y, CONTENT_RIGHT, y + height, fillPaint(C.bgOnCall))
+                    drawDate(c, line.date, xDate, y + 4f)
+                    val label = when (line.marker) {
+                        ReportTableRow.Marker.START -> t("reports.onCallStart")
+                        ReportTableRow.Marker.END -> t("reports.onCallEnd")
+                        ReportTableRow.Marker.DATE_ONLY -> null
+                    }
+                    if (label != null) {
+                        c.drawTextTop(line.time, xTime, y + 4f, paint)
+                        c.drawTextTop(label, xProject, y + 4f, paint)
+                    }
+                    y += height
+                }
+            }
         }
 
         // ── Summary (wrap=false → am Stück auf eine Seite) ──────────
@@ -773,12 +802,19 @@ class ReportPdfGenerator(
         )
     }
 
+    private fun drawDate(canvas: Canvas, date: String, x: Float, top: Float) {
+        val (wd, ds) = formatDateParts(date)
+        canvas.drawTextTop(wd, x, top, textPaint(9f, C.textBlack, bold = true))
+        canvas.drawTextTop(ds, x + 18f, top, textPaint(9f, C.textMedium))
+    }
+
     private fun drawRow(
         canvas: Canvas,
         top: Float,
         row: RowLayout,
         e: Entry,
         firstOnPage: Boolean,
+        background: ReportTableRow.Background,
         showCode: Boolean,
         showBalance: Boolean,
         xDate: Float,
@@ -788,10 +824,10 @@ class ReportPdfGenerator(
         hoursRight: Float,
         balanceRight: Float,
     ) {
-        // Hintergrund: Feiertag > Zebra
         val bg = when {
+            background == ReportTableRow.Background.ON_CALL -> C.bgOnCall
             e.type == EntryType.PUBLIC_HOLIDAY -> C.bgBlueLight
-            row.meta?.isEvenDay == true -> C.bgZebra
+            background == ReportTableRow.Background.DEFAULT && row.meta?.isEvenDay == true -> C.bgZebra
             else -> null
         }
         if (bg != null) {
@@ -802,9 +838,7 @@ class ReportPdfGenerator(
 
         // Datum (nur erste Zeile des Tages)
         if (!row.sameDay || firstOnPage) {
-            val (wd, ds) = formatDateParts(e.date)
-            canvas.drawTextTop(wd, xDate, contentTop, textPaint(9f, C.textBlack, bold = true))
-            canvas.drawTextTop(ds, xDate + 18f, contentTop, textPaint(9f, C.textMedium))
+            drawDate(canvas, e.date, xDate, contentTop)
         }
 
         // Zeit

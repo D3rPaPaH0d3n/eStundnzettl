@@ -60,6 +60,7 @@ import com.estundnzettl.core.calc.getDefaultCalculationConfig
 import com.estundnzettl.core.calc.keepingOvertimeAccountOf
 import com.estundnzettl.core.calc.getDefaultTimesForDate
 import com.estundnzettl.core.calc.latestEligibleWorkEntry
+import com.estundnzettl.core.calc.onCallPeriod
 import com.estundnzettl.core.calc.prepareEntryToSave
 import com.estundnzettl.core.calc.resolveDefaultWorkCode
 import com.estundnzettl.core.calc.validateWorkCodeDraft
@@ -194,6 +195,7 @@ data class FormUiState(
     /** Nächtigung (nur Arbeit). */
     val overnight: Boolean = false,
     val pauseIntervals: List<PauseInterval> = emptyList(),
+    val endDate: String? = null,
 )
 
 internal fun editForm(entry: Entry, defaultCode: () -> Int): FormUiState {
@@ -219,6 +221,10 @@ internal fun editForm(entry: Entry, defaultCode: () -> Int): FormUiState {
             pauseIntervals = entry.pauseIntervals,
             project = entry.project ?: "",
         )
+        entry.type == EntryType.ON_CALL -> form.copy(
+            startTime = entry.start ?: "06:00", endTime = entry.end ?: "16:30",
+            endDate = entry.endDate, pauseDuration = 0,
+        )
         specialManual -> form.copy(
             startTime = entry.start!!,
             endTime = entry.end!!,
@@ -232,6 +238,7 @@ internal fun editForm(entry: Entry, defaultCode: () -> Int): FormUiState {
 
 internal fun FormUiState.asInput() = EntryFormInput(
     entryType = entryType,
+    endDate = endDate,
     formDate = formDate,
     startTime = startTime,
     endTime = endTime,
@@ -596,7 +603,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             locale = s.locale,
             config = s.calculationConfig,
         )
-        _state.update { it.copy(appData = appData, dashboardOriginals = monthEntries) }
+        val originals = monthEntries.filterNot { it.type == EntryType.ON_CALL } + appData.onCallPeriods.map { it.entry }
+        _state.update { it.copy(appData = appData, dashboardOriginals = originals) }
     }
 
     // ─── Navigation & Monat ──────────────────────────────────
@@ -805,6 +813,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             SaveEntryResult.RequiresProMode -> emit(UiMessage("toasts.entry.requiresProMode"))
             is SaveEntryResult.StartEqualsEnd -> emit(UiMessage("toasts.entry.startEqualsEnd"))
             is SaveEntryResult.InvalidPause -> emit(UiMessage("entryForm.invalidPause"))
+            SaveEntryResult.InvalidOnCallRange -> emit(UiMessage("toasts.entry.invalidOnCallRange"))
+            SaveEntryResult.OnCallOverlap -> emit(UiMessage("toasts.entry.onCallOverlap"))
             is SaveEntryResult.Overlap -> emit(UiMessage("toasts.entry.overlap"))
             is SaveEntryResult.Success -> viewModelScope.launch {
                 val editing = form.editingEntry != null
@@ -829,7 +839,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     persistedLastCode = code
                     runCatching { settings.setRaw("last_code", JsonPrimitive(code)) }
                 }
-                if (s.userData?.simpleMode == true) setMonth(YearMonth.from(LocalDate.parse(result.entry.date))) else recompute()
+                val period = saved.onCallPeriod()
+                val month = s.currentMonth
+                if (s.userData?.simpleMode == true ||
+                    (period != null && period.clip(month.atDay(1), month.atEndOfMonth()) == null)
+                ) {
+                    setMonth(YearMonth.from(LocalDate.parse(saved.date)))
+                } else recompute()
                 runCatching { settings.delete(KEY_PENDING_TIMER_CAPTURE) }
                 emit(UiMessage(if (editing) "toasts.entry.updated" else "toasts.entry.saved"))
                 _state.update {

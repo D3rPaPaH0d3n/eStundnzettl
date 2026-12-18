@@ -146,6 +146,14 @@
     "noEntries": "No entries yet.",
     "calendarWeek": "Calendar week",
     "calendarWeekShort": "CW {{week}}",
+    "onCall": {
+      "from": "From",
+      "to": "To",
+      "duration": "Duration",
+      "starts": "from {{time}}",
+      "ends": "until {{time}}",
+      "allDay": "all day"
+    },
     "total": "Total",
     "pause": "Break: {{minutes}} min",
     "noPause": "No break",
@@ -217,6 +225,7 @@
     "overnight": "Overnight stay"
   },
   "entryTypes": {
+    "onCall": "On call",
     "holiday": "Holiday",
     "allDay": "All day",
     "paidOff": "Paid off",
@@ -232,10 +241,13 @@
     "nextDay": "+1 day",
     "selectActivity": "Select activity",
     "entryTypeLabel": "Entry type",
+    "from": "From",
+    "to": "To",
     "asLast": "Same as last",
     "types": {
       "work": "Work",
       "drive": "Drive",
+      "more": "More",
       "sick": "Sick",
       "vacation": "Vacation",
       "timeCompShort": "TO",
@@ -292,8 +304,11 @@
     "easyExportButton": "Share or save PDF",
     "exportButton": "Send",
     "fullMonth": "Entire month",
+    "onCallStart": "On-call start",
+    "onCallEnd": "On-call end",
     "layoutPanel": {
       "title": "PDF display",
+      "showOnCall": "Show on-call periods",
       "subtitle": "Toggle fields live"
     },
     "columns": {
@@ -671,6 +686,8 @@
       "deleteAllFailed": "Couldn't delete entries",
       "requiresProMode": "Switch to Pro mode to edit this entry.",
       "startEqualsEnd": "⚠️ Start and end time must not be equal!",
+      "invalidOnCallRange": "On-call duty must end after it starts.",
+      "onCallOverlap": "This overlaps another on-call period.",
       "overlap": "⚠️ Time overlap!"
     },
     "appReset": "🧹 App fully reset",

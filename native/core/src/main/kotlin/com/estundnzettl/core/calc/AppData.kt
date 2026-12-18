@@ -79,6 +79,7 @@ data class AppData(
     /** Tage ohne Eintrag in Vor- und laufendem Monat (Hinweis beim Start). */
     val recentMissingWorkDays: List<MissingWorkDay> = emptyList(),
     val workedDates: Set<LocalDate> = emptySet(),
+    val onCallPeriods: List<OnCallPeriod> = emptyList(),
 )
 
 /** Synthetische ID eines Auto-Feiertag-Eintrags (wie `auto-holiday-<date>`). */
@@ -101,6 +102,7 @@ fun buildEntriesWithHolidays(
 ): List<Entry> {
     val todayStr = today.toDateString()
     val realEntries = entries.filter { entry ->
+        if (entry.type == EntryType.ON_CALL) return@filter false
         val date = LocalDate.parse(entry.date)
         date.year == viewYear && date.monthValue == viewMonth1Based
     }
@@ -188,7 +190,9 @@ fun deriveAppData(
         entries, userData, viewYear, viewMonth1Based, today, locale, config,
     )
 
-    val correctedAllEntries = allEntries?.takeUnless { userData?.simpleMode == true }?.let {
+    val sourceEntries = allEntries ?: entries
+    val metadataEntries = sourceEntries.filterNot { it.type == EntryType.ON_CALL }
+    val correctedAllEntries = metadataEntries.takeIf { allEntries != null && userData?.simpleMode != true }?.let {
         applyEffectiveDurations(it, userData, locale, config)
     }
 
@@ -203,7 +207,6 @@ fun deriveAppData(
     )
     val overtime = stats.totalSaldo
     // Metadaten sind global; Dashboard-Statistiken bleiben monatsbezogen.
-    val metadataEntries = allEntries ?: entries
     val lastWorkEntry = metadataEntries
         .filter { if (userData?.simpleMode == true) it.isOrdinaryWork() else it.type == EntryType.WORK }
         .maxByOrNull { "${it.date}|${it.start.orEmpty()}|${it.end.orEmpty()}|${it.id}" }
@@ -244,5 +247,6 @@ fun deriveAppData(
         vacationBalance = vacationBalance,
         missingWorkDays = missingWorkDays,
         recentMissingWorkDays = recentMissingWorkDays,
+        onCallPeriods = sourceEntries.onCallPeriods(periodStart, periodEnd),
     )
 }

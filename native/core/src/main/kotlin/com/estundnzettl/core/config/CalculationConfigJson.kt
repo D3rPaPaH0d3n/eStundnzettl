@@ -89,7 +89,7 @@ private fun coerceHalfDayMode(v: JsonElement?, fallback: HalfDayConfig): HalfDay
 private val PDF_DISPLAY_KEYS = listOf(
     "showSummary", "showTargetTime", "showBalance", "showOvertimeSplit",
     "showVacationBalance", "showAttachmentsList", "showWorkCodeColumn", "showCustomNote",
-    "showOvertimeAccount", "embedAttachments",
+    "showOvertimeAccount", "embedAttachments", "showOnCall",
 )
 
 private fun coercePdfDisplay(v: JsonElement?, fallback: PdfDisplayConfig?): PdfDisplayConfig? {
@@ -111,6 +111,7 @@ private fun coercePdfDisplay(v: JsonElement?, fallback: PdfDisplayConfig?): PdfD
         showWorkCodeColumn = explicit["showWorkCodeColumn"] ?: true,
         showCustomNote = explicit["showCustomNote"] ?: true,
         showOvertimeAccount = explicit["showOvertimeAccount"] ?: true,
+        showOnCall = explicit["showOnCall"] ?: true,
     )
 }
 
@@ -236,6 +237,8 @@ fun CalculationConfig.toJson(): JsonObject = buildJsonObject {
             put("showWorkCodeColumn", display.showWorkCodeColumn)
             put("showCustomNote", display.showCustomNote)
             put("showOvertimeAccount", display.showOvertimeAccount)
+            // Preserve existing archive fingerprints for the default layout.
+            if (!display.showOnCall) put("showOnCall", false)
         })
     }
     overtimeAccount?.let { account ->

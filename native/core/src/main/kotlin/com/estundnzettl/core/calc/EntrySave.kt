@@ -30,6 +30,7 @@ data class EntryFormInput(
     /** Nächtigung — gilt nur für Arbeit, nicht für Fahrzeit oder Sondertypen. */
     val overnight: Boolean = false,
     val pauseIntervals: List<PauseInterval> = emptyList(),
+    val endDate: String? = null,
 )
 
 sealed class SaveEntryResult {
@@ -45,6 +46,9 @@ sealed class SaveEntryResult {
     object Overlap : SaveEntryResult()
 
     object InvalidPause : SaveEntryResult()
+
+    object InvalidOnCallRange : SaveEntryResult()
+    object OnCallOverlap : SaveEntryResult()
 }
 
 fun prepareEntryToSave(
@@ -60,6 +64,20 @@ fun prepareEntryToSave(
             form.entryType != "work" || form.code == WorkCodes.DRIVE || form.code == WorkCodes.ARRIVAL ||
                 form.editingEntry?.isOrdinaryWork() == false
         )) return SaveEntryResult.RequiresProMode
+    // On-call periods form their own timeline, independent of all time bookings.
+    if (form.entryType == EntryType.ON_CALL.wireName) {
+        val entry = Entry(
+            id = form.editingEntry?.id ?: EntryId.of(newEntryId), type = EntryType.ON_CALL,
+            date = form.formDate, start = form.startTime, end = form.endTime,
+            endDate = form.endDate ?: form.formDate,
+        )
+        val period = entry.onCallPeriod() ?: return SaveEntryResult.InvalidOnCallRange
+        if (entries.any { existing ->
+                val other = existing.onCallPeriod() ?: return@any false
+                existing.id != form.editingEntry?.id && other.start < period.end && period.start < other.end
+            }) return SaveEntryResult.OnCallOverlap
+        return SaveEntryResult.Success(entry, null)
+    }
     val isDrive = form.entryType == "drive"
     val isSpecial = form.entryType == "vacation" || form.entryType == "sick" ||
         form.entryType == "time_comp"
@@ -78,6 +96,7 @@ fun prepareEntryToSave(
             return SaveEntryResult.StartEqualsEnd
         }
         val hasOverlap = entries.any { existing ->
+            if (existing.type == EntryType.ON_CALL) return@any false
             if (form.editingEntry != null && existing.id == form.editingEntry.id) return@any false
             val exStart = existing.start ?: return@any false
             val exEnd = existing.end ?: return@any false

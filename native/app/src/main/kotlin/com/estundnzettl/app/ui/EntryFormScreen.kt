@@ -6,7 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -84,11 +87,7 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale as JavaLocale
 
-/**
- * Eintragsformular — Port von EntryForm.tsx: Typ-Auswahl (Arbeit, Fahrt,
- * Krank, Urlaub, ZA), Datum mit Tages-Steppern, Material-Zeit-Picker,
- * Pause, Tätigkeitscode-Auswahl (Dialog), Projekt mit Vorschlägen.
- */
+/** Eintragsformular für Arbeit, Fahrt, Abwesenheiten und Bereitschaft. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryFormScreen(
@@ -114,12 +113,13 @@ fun EntryFormScreen(
 
     val isSpecialType = form.entryType in listOf("vacation", "sick", "time_comp")
     val simpleMode = userData?.simpleMode == true
+    val isOnCall = !simpleMode && form.entryType == EntryType.ON_CALL.wireName
     val showTimeInputs = form.entryType == "work" || form.entryType == "drive" ||
         (isSpecialType && form.specialManualMode)
     val isArrival = form.entryType == "work" && form.code == WorkCodes.ARRIVAL
 
-    var showDatePicker by remember { mutableStateOf(false) }
-    var activeTimeField by remember { mutableStateOf<String?>(null) }
+    var activeDateField by remember { mutableStateOf<FormBoundary?>(null) }
+    var activeTimeField by remember { mutableStateOf<FormBoundary?>(null) }
     var showPausePicker by remember { mutableStateOf(false) }
     var showCodeDialog by remember { mutableStateOf(false) }
     var quickAddOpen by remember { mutableStateOf(false) }
@@ -146,30 +146,34 @@ fun EntryFormScreen(
         ?: t.t("entryForm.codePlaceholder")
 
     val formDate = runCatching { LocalDate.parse(form.formDate) }.getOrDefault(LocalDate.now())
+    val endDate = if (isOnCall) {
+        runCatching { LocalDate.parse(form.endDate ?: form.formDate) }.getOrDefault(formDate)
+    } else formDate
 
     // ─── Picker-Dialoge ──────────────────────────────────────
 
-    if (showDatePicker) {
+    activeDateField?.let { field ->
         WeekendDatePickerDialog(
-            initialDate = formDate,
+            initialDate = if (field == FormBoundary.END) endDate else formDate,
             locale = javaLocale,
             onConfirm = { date ->
-                onDateChanged(date.toDateString())
-                showDatePicker = false
+                if (field == FormBoundary.END) onUpdateForm { it.copy(endDate = date.toDateString()) }
+                else onDateChanged(date.toDateString())
+                activeDateField = null
             },
-            onDismiss = { showDatePicker = false },
+            onDismiss = { activeDateField = null },
         )
     }
 
     activeTimeField?.let { field ->
-        val current = if (field == "start") form.startTime else form.endTime
+        val isStart = field == FormBoundary.START
         // Material3-Uhr wie die Original-App (Material3TimePickerActivity)
         AppTimePickerDialog(
-            title = if (field == "start") t.t("entryForm.startTime") else t.t("entryForm.endTime"),
-            initial = current,
+            title = if (isStart) t.t("entryForm.startTime") else t.t("entryForm.endTime"),
+            initial = if (isStart) form.startTime else form.endTime,
             onConfirm = { value ->
                 onUpdateForm { f ->
-                    if (field == "start") f.copy(startTime = value) else f.copy(endTime = value)
+                    if (isStart) f.copy(startTime = value) else f.copy(endTime = value)
                 }
                 activeTimeField = null
             },
@@ -229,10 +233,10 @@ fun EntryFormScreen(
             .verticalScroll(scrollState)
             .onGloballyPositioned { scrollAnchors.content = it }
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.Bottom),
+        verticalArrangement = Arrangement.spacedBy(24.dp, if (isOnCall) Alignment.CenterVertically else Alignment.Bottom),
     ) {
         // Datums-Header
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+        if (!isOnCall) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = formDate.dayOfWeek.getDisplayName(TextStyle.FULL, javaLocale)
                     .replaceFirstChar { it.uppercase(javaLocale) },
@@ -287,33 +291,15 @@ fun EntryFormScreen(
                 }
 
                 // Easy has a single entry type; keep the familiar time and pause fields.
-                if (!simpleMode) Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.surfaceVariant)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TypeSegment(t.t("entryForm.types.work"), form.entryType == "work" && !isArrival, colors.textPrimary) {
-                        onSelectWorkType()
-                    }
-                    TypeSegment(t.t("entryForm.types.drive"), form.entryType == "drive" || isArrival, colors.accent) {
+                if (!simpleMode) EntryTypePicker(
+                    type = if (isArrival) "drive" else form.entryType,
+                    allowOnCall = !form.isLiveEntry,
+                    onWork = onSelectWorkType,
+                    onDrive = {
                         onUpdateForm { it.copy(entryType = "drive", code = WorkCodes.DRIVE, pauseDuration = 0, pauseIntervals = emptyList()) }
-                    }
-                    TypeSegment(t.t("entryForm.types.sick"), form.entryType == "sick", colors.danger) {
-                        onUpdateForm { it.copy(entryType = "sick") }
-                    }
-                    TypeSegment(t.t("entryForm.types.vacation"), form.entryType == "vacation", colors.info) {
-                        onUpdateForm { it.copy(entryType = "vacation") }
-                    }
-                    TypeSegment(t.t("entryForm.types.timeCompShort"), form.entryType == "time_comp", colors.special) {
-                        onUpdateForm { it.copy(entryType = "time_comp") }
-                    }
-                    TypeSegment(t.t("entryForm.types.dayOff"), form.entryType == "day_off", colors.textSecondary) {
-                        onUpdateForm { it.copy(entryType = "day_off") }
-                    }
-                }
+                    },
+                    onOther = { type -> onUpdateForm { it.copy(entryType = type.wireName) } },
+                )
 
                 // Frei: kein Zeitausgleich, nur "bewusst nicht gearbeitet"
                 if (form.entryType == "day_off") {
@@ -406,18 +392,28 @@ fun EntryFormScreen(
                                 .padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            TypeSegment(t.t("entryForm.mode.auto"), !form.specialManualMode, colors.textPrimary) {
+                            TypeSegment(t.t("entryForm.mode.auto"), !form.specialManualMode, colors.textPrimary, Modifier.weight(1f)) {
                                 onUpdateForm { it.copy(specialManualMode = false) }
                             }
-                            TypeSegment(t.t("entryForm.mode.manual"), form.specialManualMode, colors.textPrimary) {
+                            TypeSegment(t.t("entryForm.mode.manual"), form.specialManualMode, colors.textPrimary, Modifier.weight(1f)) {
                                 onUpdateForm { it.copy(specialManualMode = true) }
                             }
                         }
                     }
                 }
 
-                // Datum mit Steppern
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (isOnCall) {
+                    OnCallBoundary(
+                        label = t.t("entryForm.from"), date = formDate.formLabel(javaLocale), time = form.startTime,
+                        onPickDate = { activeDateField = FormBoundary.START },
+                        onPickTime = { activeTimeField = FormBoundary.START },
+                    )
+                    OnCallBoundary(
+                        label = t.t("entryForm.to"), date = endDate.formLabel(javaLocale), time = form.endTime,
+                        onPickDate = { activeDateField = FormBoundary.END },
+                        onPickTime = { activeTimeField = FormBoundary.END },
+                    )
+                } else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FieldLabel(t.t("entryForm.date"))
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -427,13 +423,10 @@ fun EntryFormScreen(
                             onDateChanged(formDate.minusDays(1).toDateString())
                         }
                         InputButton(
-                            value = "%s, %02d.%02d.%d".format(
-                                formDate.dayOfWeek.getDisplayName(TextStyle.SHORT, javaLocale),
-                                formDate.dayOfMonth, formDate.monthValue, formDate.year,
-                            ),
+                            value = formDate.formLabel(javaLocale),
                             icon = { Icon(Icons.Filled.CalendarMonth, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
                             modifier = Modifier.weight(1f),
-                        ) { showDatePicker = true }
+                        ) { activeDateField = FormBoundary.START }
                         StepperButton(Icons.AutoMirrored.Filled.KeyboardArrowRight) {
                             onDateChanged(formDate.plusDays(1).toDateString())
                         }
@@ -448,7 +441,7 @@ fun EntryFormScreen(
                             InputButton(
                                 value = form.startTime,
                                 icon = { Icon(Icons.Filled.Schedule, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
-                            ) { activeTimeField = "start" }
+                            ) { activeTimeField = FormBoundary.START }
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
@@ -468,7 +461,7 @@ fun EntryFormScreen(
                             InputButton(
                                 value = form.endTime,
                                 icon = { Icon(Icons.Filled.Schedule, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
-                            ) { activeTimeField = "end" }
+                            ) { activeTimeField = FormBoundary.END }
                         }
                     }
 
@@ -510,6 +503,7 @@ fun EntryFormScreen(
                                     icon = { Icon(Icons.AutoMirrored.Filled.List, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
                                     modifier = Modifier.weight(1f),
                                     centered = false,
+                                    maxLines = 1,
                                 ) { showCodeDialog = true }
                                 val overnightLabel = t.t("entryForm.overnight.title")
                                 Switch(
@@ -651,28 +645,46 @@ private fun FieldLabel(text: String) {
     )
 }
 
+private enum class FormBoundary { START, END }
+
+private fun LocalDate.formLabel(locale: JavaLocale) = "%s, %02d.%02d.%d".format(
+    dayOfWeek.getDisplayName(TextStyle.SHORT, locale), dayOfMonth, monthValue, year,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.TypeSegment(
+private fun OnCallBoundary(
     label: String,
-    selected: Boolean,
-    selectedColor: Color,
-    onClick: () -> Unit,
+    date: String,
+    time: String,
+    onPickDate: () -> Unit,
+    onPickTime: () -> Unit,
 ) {
     val colors = LocalAppColors.current
-    Text(
-        text = label,
-        color = if (selected) selectedColor else colors.textMuted,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) colors.surface else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FieldLabel(label)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = if (maxWidth >= 288.dp * LocalDensity.current.fontScale) 2 else 1,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                InputButton(
+                    value = date,
+                    icon = { Icon(Icons.Filled.CalendarMonth, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.weight(1.6f),
+                    onClick = onPickDate,
+                )
+                InputButton(
+                    value = time,
+                    icon = { Icon(Icons.Filled.Schedule, null, tint = colors.textFaint, modifier = Modifier.size(18.dp)) },
+                    modifier = Modifier.weight(1f),
+                    onClick = onPickTime,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -740,6 +752,7 @@ private fun InputButton(
     icon: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     centered: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
     onClick: () -> Unit,
 ) {
     val colors = LocalAppColors.current
@@ -758,7 +771,7 @@ private fun InputButton(
             color = colors.textPrimary,
             fontWeight = FontWeight.Bold,
             textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-            maxLines = 1,
+            maxLines = maxLines,
             modifier = Modifier.weight(1f),
         )
         icon?.invoke()

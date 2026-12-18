@@ -15,6 +15,9 @@ import com.estundnzettl.core.calc.calculateOvertimeAccount
 import com.estundnzettl.core.calc.calculateVacationBalance
 import com.estundnzettl.core.calc.calculatePeriodStats
 import com.estundnzettl.core.calc.filterEntriesForMonth
+import com.estundnzettl.core.calc.getEffectivePdfDisplay
+import com.estundnzettl.core.calc.onCallPeriods
+import com.estundnzettl.core.model.EntryType
 import com.estundnzettl.core.calc.generateHolidayEntries
 import com.estundnzettl.core.calc.hashMonthContent
 import com.estundnzettl.core.calc.OvertimeAccountMonth
@@ -109,9 +112,10 @@ class PdfArchiveManager(
             return runCatching { Instant.parse(timestamp) }.getOrNull()
         }
 
-        internal fun hasEntries(entries: List<Entry>, month: YearMonth = YearMonth.now()): Boolean {
+        internal fun hasEntries(entries: List<Entry>, month: YearMonth = YearMonth.now(), showOnCall: Boolean = true): Boolean {
             val prefix = "$month-"
-            return entries.any { it.date.startsWith(prefix) }
+            return entries.any { it.type != EntryType.ON_CALL && it.date.startsWith(prefix) } ||
+                (showOnCall && entries.onCallPeriods(month.atDay(1), month.atEndOfMonth()).isNotEmpty())
         }
 
         const val KEY_LAST_MONTH = "pdf_archive_last_month"
@@ -229,7 +233,7 @@ class PdfArchiveManager(
             return MonthResult(ym, skipped = true, filename = filename)
         }
 
-        if (prevHash.isNullOrEmpty() && !hasEntries(data.entries, YearMonth.of(year, month))) {
+        if (prevHash.isNullOrEmpty() && !hasEntries(data.entries, YearMonth.of(year, month), data.showOnCall)) {
             return MonthResult(ym, skipped = true, filename = filename)
         }
 
@@ -292,6 +296,7 @@ class PdfArchiveManager(
         return ReportPdfGenerator(i18n).generate(
             ReportPdfInput(
                 entries = monthEntries,
+                onCallPeriods = if (data.showOnCall) data.entries.onCallPeriods(periodStart, periodEnd) else emptyList(),
                 userData = data.userData,
                 monthDate = YearMonth.of(year, month),
                 filterWeek = null,
@@ -418,6 +423,9 @@ class PdfArchiveManager(
 
     // ─── Kompletter Lauf (Port von performRun) ──────────────────────
 
+    private val Data.showOnCall: Boolean
+        get() = userData?.simpleMode != true && getEffectivePdfDisplay(calculationConfig).showOnCall
+
     suspend fun performRun(data: Data, source: String, force: Boolean = false, rewrite: Boolean = false): RunOutcome {
         if (rewrite) runLock.lock() else if (!runLock.tryLock()) {
             Log.i(TAG, "performRun ($source) — bereits laufend, skip.")
@@ -431,7 +439,7 @@ class PdfArchiveManager(
 
             val now = LocalDate.now()
             val currentYM = YearMonth.from(now)
-            val hasEntries = hasEntries(data.entries, currentYM)
+            val hasEntries = hasEntries(data.entries, currentYM, data.showOnCall)
             val action = archiveAction(values[KEY_LAST_RUN] == now.toString(), force, rewrite,
                 hasEntries, receipt(values, targets.key))
             if (action == ArchiveAction.SKIP_TODAY) {

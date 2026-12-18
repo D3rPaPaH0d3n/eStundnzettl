@@ -74,11 +74,11 @@ fun generateHolidayEntries(
     return holidays
 }
 
-/** Alle Entries des Kalendermonats, sortiert nach Datum + Startzeit. */
+/** Time bookings only. The report draws overlapping on-call periods separately. */
 fun filterEntriesForMonth(entries: List<Entry>, year: Int, month: Int): List<Entry> {
     val prefix = "$year-${pad2(month)}"
     return entries
-        .filter { it.date.startsWith(prefix) }
+        .filter { it.type != EntryType.ON_CALL && it.date.startsWith(prefix) }
         .sortedWith(compareBy({ it.date }, { it.start ?: "" }))
 }
 
@@ -129,6 +129,12 @@ fun hashMonthContent(
         val first = LocalDate.of(year, month, 1)
         val monday = getISOWeekMonday(first)
         val last = first.withDayOfMonth(first.lengthOfMonth())
+        if (userData?.simpleMode != true && getEffectivePdfDisplay(config).showOnCall) {
+            val periods = entries.onCallPeriods(first, last)
+            if (periods.isNotEmpty()) putJsonArray("onCall") {
+                periods.forEach { add(it.start.toString() + "/" + it.end.toString()) }
+            }
+        }
         val initial = userData.daysAt(monday.toString(), locale)
         val legacyImplicit = userData?.workDays == null ||
             (userData.implicitWorkDaysOrigin && userData.changeAt(monday.toString()) == null)

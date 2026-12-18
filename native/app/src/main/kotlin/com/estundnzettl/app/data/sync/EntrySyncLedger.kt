@@ -446,6 +446,7 @@ private class HistoryText(private val en: Boolean) {
         val v = decodeValue(raw)
         val type = when (v.type) {
             "work" -> if (en) "Work" else "Arbeit"
+            "on_call" -> if (en) "On call" else "Bereitschaft"
             "day_off" -> if (en) "Day off" else "Frei"
             "time_comp" -> if (en) "Time off in lieu" else "Zeitausgleich"
             "sick" -> if (en) "Sick leave" else "Krank"
@@ -456,8 +457,13 @@ private class HistoryText(private val en: Boolean) {
         val project = v.project?.let { if (full || it.length <= 640) it else it.take(480) + " … " + it.takeLast(120) }
         val breaks = if (full) v.pauseIntervals else v.pauseIntervals.take(12)
         val intervals = breaks.joinToString { "${it.start}–${it.end}" } + if (breaks.size < v.pauseIntervals.size) " … (${v.pauseIntervals.size})" else ""
-        return listOfNotNull(v.date, type, project, if (v.start != null || v.end != null) "${v.start ?: "?"}–${v.end ?: "?"}" else null,
-            "${v.netDuration} min", if (v.pause != 0) "${if (en) "Break" else "Pause"} ${v.pause} min" else null,
+        val time = when {
+            v.endDate != null -> "${v.start} – ${v.endDate} ${v.end}"
+            v.start != null || v.end != null -> "${v.start ?: "?"}–${v.end ?: "?"}"
+            else -> null
+        }
+        return listOfNotNull(v.date, type, project, time, if (v.endDate == null) "${v.netDuration} min" else null,
+            if (v.pause != 0) "${if (en) "Break" else "Pause"} ${v.pause} min" else null,
             intervals.ifEmpty { null },
             v.code?.let { "Code $it" }, if (v.overnight) (if (en) "Overnight" else "Nächtigung") else null).joinToString(" · ")
     }

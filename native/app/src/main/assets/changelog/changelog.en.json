@@ -1,5 +1,38 @@
 [
  {
+  "version": "5.5.0",
+  "date": "2026-12-18",
+  "title": "On-call duty on your timesheet",
+  "isMajor": false,
+  "playStoreText": "On-call duty on your timesheet\n\n• On call from Friday noon to Monday morning? One entry covers the whole weekend. In Pro, tap + → More → On call.\n• On call for 66 hours with a 45-minute callout? Log the callout as Work. Only those 45 minutes count as working time.\n• The dashboard shows on-call hours separately. Your PDF highlights the period in light orange.\n• Work and Drive are still one tap away. Find the other options under More.",
+  "sections": [
+   {
+    "iconName": "Calendar",
+    "title": "One entry for the whole weekend",
+    "items": [
+     "In Pro, tap + → More → On call and choose a start and end date and time. Even if you’re on call for several days, you only need one entry.",
+     "Work and Drive are still one tap away. Tap More to see the other entry types, including On call."
+    ]
+   },
+   {
+    "iconName": "Clock",
+    "title": "What if the phone rings?",
+    "items": [
+     "Being on call from noon on Friday to 06:00 on Monday adds up to 66 hours. If you’re called out on Saturday from 14:00 to 14:45, log the callout as Work. Only those 45 minutes count as working time.",
+     "On-call duty itself doesn’t change your target hours, balance or overtime. If you delete the on-call period, the work entry stays on your timesheet."
+    ]
+   },
+   {
+    "iconName": "FileText",
+    "title": "On your dashboard and in your PDF",
+    "items": [
+     "See the total duration on your dashboard and how many on-call hours fall in each week.",
+     "Your PDF highlights the time between “On-call start” and “On-call end” in light orange. Callouts appear in the highlighted area with their times and duration."
+    ]
+   }
+  ]
+ },
+ {
   "version": "5.4.1",
   "date": "2026-12-16",
   "title": "A new look, the same timesheet",

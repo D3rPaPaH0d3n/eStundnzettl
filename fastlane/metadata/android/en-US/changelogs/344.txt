@@ -1,0 +1,6 @@
+On-call duty on your timesheet
+
+• On call from Friday noon to Monday morning? One entry covers the whole weekend. In Pro, tap + → More → On call.
+• On call for 66 hours with a 45-minute callout? Log the callout as Work. Only those 45 minutes count as working time.
+• The dashboard shows on-call hours separately. Your PDF highlights the period in light orange.
+• Work and Drive are still one tap away. Find the other options under More.

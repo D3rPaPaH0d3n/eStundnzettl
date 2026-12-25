@@ -19,12 +19,10 @@
 #   - Kein Play-Store-Upload
 #   - Kein Commit/Push (lesender Workflow)
 #
-# WICHTIG — KEYSTORE-IDENTITÄT
-#   Wir signieren mit dem GLEICHEN Keystore wie der Play-Store-Workflow.
-#   Das ist Absicht: Android erkennt eine App nur dann als "die selbe",
-#   wenn die Signatur identisch ist. Würden wir hier einen anderen
-#   Keystore nehmen, könnten User nicht von der GitHub-APK auf die
-#   Play-Store-Version (oder umgekehrt) updaten ohne Deinstallation.
+# WICHTIG — SIGNATUREN
+#   Die GitHub-APK wird mit dem Play-Uploadschlüssel signiert. Google Play
+#   signiert die ausgelieferten APKs mit einem anderen App-Signaturschlüssel.
+#   Für direkte Updates müssen Nutzer bei ihrer bisherigen Bezugsquelle bleiben.
 #
 # SECRETS (gleicher Pool wie deploy-play-store.yml):
 #   - KEYSTORE_BASE64    → Base64-encoded Keystore (.jks)
@@ -238,6 +236,10 @@ jobs:
             echo ""
             echo "### Installation"
             echo ""
+            echo "> **Schon installiert?** Hol dir Updates weiterhin dort, wo du eStundnzettl installiert hast. Die GitHub-APK und die Version aus dem Google Play Store sind unterschiedlich signiert. Android erlaubt deshalb kein direktes Update von der einen auf die andere."
+            echo ">"
+            echo "> **Vor einem Wechsel:** Erstelle unter **Einstellungen → Backup & Export** ein vollständiges Backup. Speichere es außerhalb der App und prüfe, ob du auf die Datei zugreifen kannst. Eine Deinstallation löscht die lokalen App-Daten."
+            echo ""
             echo "1. APK herunterladen (\`${{ steps.version.outputs.apk_name }}\`)."
             echo "2. Optional: SHA-256 verifizieren:"
             echo "   \`\`\`"
@@ -245,8 +247,6 @@ jobs:
             echo "   \`\`\`"
             echo "3. Auf dem Android-Gerät \"Installation aus unbekannten Quellen\" für deinen Browser/Datei-Manager erlauben."
             echo "4. APK öffnen und installieren."
-            echo ""
-            echo "**Hinweis:** Die GitHub-APK ist mit dem gleichen Keystore signiert wie die Play-Store-Version. Ein Wechsel zwischen den Bezugsquellen (in beide Richtungen) ist ohne Datenverlust möglich."
           } >> "$NOTES_FILE"
 
           echo "notes_file=$NOTES_FILE" >> $GITHUB_OUTPUT
